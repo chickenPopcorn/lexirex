@@ -86,3 +86,9 @@ The Lively build uses the 4 × 3 pose sheet. The master, WebP and built-in Image
 [Replay the helm](http://127.0.0.1:52492/k-lively.html?all=1#captain). The captain makes one small steering correction. Draw the stationary torso first, then the forearm and the wheel about a common axle. The hand already contains the top handle, so omit that handle from the wheel layer.
 
 The original portrait remains the reduced-motion fallback. The separate painted layers live under `.private/story/helm-clear.*`. The original separation and transparency cleanup prompts for built-in ImageGen are `.private/story/helm.txt` and `.private/story/helm-clear.txt`.
+
+### Porch
+
+[Replay the rocking chair](http://127.0.0.1:52492/k-lively.html?all=1#porch). In the Lively deck the chair makes two diminishing swings. The door, railing and steps stay still. The ordinary Story deck and reduced-motion setting retain the original illustration.
+
+Keep the empty porch plate, painted pose pair and prompts under `.private/story/porch*`. The two 288 × 332 crops come from the 1774 × 887 watercolor pair at (430, 300) and (1316, 300). The forward crop includes a 1px offset for even WebP coordinates. The [chair renderer](porch.js) uses the painted chair parts and measured joint positions in both views. The Lively check verifies that the backrest moves on replay, the surrounding porch stays fixed and the chair returns to rest.

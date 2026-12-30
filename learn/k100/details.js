@@ -342,12 +342,7 @@ detail('treetop.n.01',2350,'A little leaf drifts down from the top of the tree.'
   washArt();const a=windowed(t,.06,.95);
   layer(()=>drift(126+95*a+11*Math.sin(3*TAU*a),49+117*a-22*Math.sin(Math.PI*a),8*a,1.06));
 });
-detail('porch.n.01',2300,'Soft evening light spreads across the porch boards.',t=>{
-  washArt();
-  pen.save();pen.clip(new Path2D('M61 155L174 161L203 204L56 211Z'));
-  sweep(t,44,175,168,0,40,70,.34,.8);pen.restore();
-  flash(87,111,1,.43*windowed(t,.3,.9),23,51);
-});
+detail('porch.n.01',3670,'The empty chair rocks back and forth on the porch and settles.',rockingChair);
 // Body parts and clothing
 // Six paintings share the same inner corner. Close quickly, hold the
 // lashes together for a beat, then ease back to the open pose.

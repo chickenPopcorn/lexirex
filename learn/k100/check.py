@@ -80,6 +80,33 @@ with sync_playwright() as api:
     assert len(report)==100 and sum(bool(x) for x in report.values())==(100 if lively else len(plan))
     problems={k:v for k,v in report.items() if v and (v['cropped'] or not v['changed'] or v['min']<200)}
     print('Frame issues:',problems)
+    if lively:
+        # Check the live replay control, not just the isolated scene. A light
+        # sweep across the boards also changes pixels but leaves the backrest still.
+        p.locator("#jump").select_option("porch")
+        p.locator("#repeat").click()
+        p.wait_for_function("clock && !canvas.hidden")
+        p.evaluate("""async()=>{
+          clock.pause();
+          const sample=async t=>{
+            clock.currentTime=t*clock.effect.getTiming().duration;
+            await new Promise(requestAnimationFrame);
+            return pen.getImageData(0,0,canvas.width,canvas.height).data;
+          };
+          const rest=await sample(0), back=await sample(.118), forward=await sample(.36);
+          const end=await sample(.9999);
+          let backrest=0;
+          for(let i=0;i<rest.length;i+=4){
+            const x=(i/4)%canvas.width, y=Math.floor(i/(canvas.width*4));
+            if(Math.abs(back[i+1]-forward[i+1])>12){
+              if(x<565||x>777||y<300||y>533)throw Error('Moving porch background');
+              if(y<390)backrest++;
+            }
+            if(Math.abs(rest[i+1]-end[i+1])>12)throw Error('Chair did not settle');
+          }
+          if(backrest<500)throw Error('Stationary rocking chair');
+        }""")
+        p.keyboard.press("Escape")
     # Exercise the player as well as the renderers, including rapid
     # replacement and aborts while drawing.
     if not lively:
