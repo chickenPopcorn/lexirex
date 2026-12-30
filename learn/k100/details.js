@@ -166,8 +166,35 @@ detail('robin.n.01',robinDuration,'The robin blinks, looks down, hops with its w
     region('robin',[(frame%4)*362,Math.floor(frame/4)*362,362,362],-ax,-ay,362,362);
   });
 });
-detail('parrot.n.01',1990,'A patch of sunlight passes over the parrot’s feathers.',t=>{
-  washArt();sweep(t,163,57,-90,141,59,23,.43,.72);
+// A perched animal moves against a fixed support. Reuse the original
+// toes and twig for every exposure, leaving the blue flight feathers free.
+const parrotDuration=3370;
+const parrotPoses=[
+  // Start time in ms, cell in the 4 x 3 sheet.
+  [0,0],[245,1],[330,0],                         // blink
+  [520,2],[636,3],[974,2],                      // inquisitive tilt
+  [1102,4],[1230,5],[1495,4],[1580,6],          // preen and fluff
+  [1760,7],[1870,8],[2050,7],[2155,9],[2250,6], // wing fan
+  [2380,0],[2515,10],[2610,11],[2725,10],[2800,0],
+  [2980,1],[3065,0]
+];
+sheetOf['accent-parrot.n.01']='parrot';
+detail('parrot.n.01',parrotDuration,'The parrot tilts its head, preens its shoulder and spreads a blue wing on its perch.',t=>{
+  const ms=t*parrotDuration;
+  let frame=0;
+  for(const [at,cell] of parrotPoses){
+    if(ms<at)break;
+    frame=cell;
+  }
+  const x=(frame%4)*362, y=Math.floor(frame/4)*362;
+  pose(125,120,0,.69,()=>{
+    pen.translate(-181,-181);
+    region('parrot',[x,y,362,362],0,0,362,362);
+    // Follow the lower belly and avoid cutting across the trailing wing.
+    pen.clip(new Path2D('M141 239 L169 223 Q186 186 230 192 L281 198 V264 H141Z'));
+    pen.globalCompositeOperation='source-over';
+    region('parrot',[0,0,362,362],0,0,362,362);
+  });
 });
 detail('lizard.n.01',1860,'A tiny forked tongue flicks out twice.',t=>{
   washArt();

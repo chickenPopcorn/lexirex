@@ -59,7 +59,10 @@ def build():
         raise ValueError("Each remaining sense must have exactly one detail")
     # Additional painted poses live only in the Lively build. Leave the
     # original deck and its reduced-motion posters available offline.
-    wildlife = {"robin": uri("image/webp", (ART / "robin.webp").read_bytes())}
+    wildlife = {
+        bird: uri("image/webp", (ART / (bird + ".webp")).read_bytes())
+        for bird in ("robin", "parrot")
+    }
     lively = page.replace("{{DETAILS}}", "Object.assign(media,"+encode(wildlife)+");\n"+details)
     page = page.replace("{{DETAILS}}","")
     if re.search(r"\{\{[A-Z]+\}\}",page):

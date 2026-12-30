@@ -40,3 +40,9 @@ The standard build produces both versions. Run `LEXIREX_LIVELY=1 uv run --no-pro
 [Replay the robin](http://127.0.0.1:52492/k-lively.html?all=1#robin) to review the first animal-specific update. The robin uses a 4 × 3 sheet of twelve watercolor poses. A blink and glance lead into a crouch, a short hop with a wing assist, then a lifted breast and two beak movements. Align the standing poses at the toes and animate the shadow independently of the body. Preserve the original painting for reduced motion and fallback.
 
 The additional sheet is embedded only in the Lively preview. Keep the WebP, PNG master and prompt from built-in ImageGen under `.private/story/robin.*`. A new version of the painting needs a fresh check of the toe positions, wing clearance and contact frames. This trial changes only the robin.
+
+### Parrot motion study
+
+[Replay the parrot](http://127.0.0.1:52492/k-lively.html?all=1#parrot). The parrot blinks, turns its head, preens one shoulder, spreads its near wing and opens its beak. The little pauses are intentional. The talons and perch reuse a single section of the first painting. Keep that section below the moving flight feathers.
+
+Keep the 4 × 3 sheet and built-in ImageGen prompt in the private `.private/story/parrot.*` files. Only the Lively build includes these poses. The other versions and reduced motion retain the original painting.
