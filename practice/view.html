@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LexiRex · Practice</title>
+<style>
+/*FONTS*/
+/* COLORS */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--ground);color:var(--ink);font:400 22px/1.3 Book,Georgia,serif;display:grid;min-height:100svh;place-items:center;padding:18px}
+main{width:min(100%,850px);min-width:0}
+section{background:var(--paper);border-radius:15px;box-shadow:0 2px 3px #40371f0a,0 12px 38px -14px #544c3230;padding:24px clamp(18px,4vw,45px);text-align:center}
+button,a{border:0;background:none;color:inherit;display:inline-flex;align-items:center;justify-content:center;font:inherit;min-height:48px;gap:9px;cursor:pointer;padding:0;text-decoration:none;touch-action:manipulation}
+button:disabled{cursor:default}
+button:focus-visible,a:focus-visible{outline:2px solid var(--active);outline-offset:3px}
+h1{color:var(--action)}
+h1,h2,p{margin:0;font-weight:400;text-wrap:balance}
+h1{font-size:clamp(32px,5.5vw,52px);line-height:1.05;letter-spacing:.01em;outline:none}
+h2{font-size:clamp(33px,5vw,48px)}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+svg.speaker{height:auto;flex:none;color:var(--action)}
+button:is(:hover,:active,.playing) .speaker{color:var(--active)}
+svg.arrow{width:48px;height:auto;fill:currentColor;stroke:none}
+.leaves{fill:var(--action)}.wash{opacity:.63}
+.back svg{transform:scaleX(-1)}
+.navbar .back{color:var(--action)}
+.navbar,.bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:20px;color:var(--secondary)}
+.navbar{margin-bottom:6px}
+.bottom{margin-top:18px;min-height:56px}
+.navbar a:hover,.bottom button:hover,.listen-btn:hover,.menu a:hover{color:var(--active)}
+#progress{font-variant-numeric:lining-nums tabular-nums;letter-spacing:.08em}
+#round{margin-top:14px}
+.prompt{font:clamp(18px,2.6vw,23px)/1.35 Text,Georgia,serif;color:var(--secondary)}
+.listen-btn{font-size:22px;color:var(--action);padding:0 14px}
+.choice{border:1px solid var(--line);border-radius:12px;background:var(--paper);transition:background .16s,border-color .16s;min-height:48px}
+@media(hover:hover){.choice:enabled:not([aria-disabled=true],.paper-card):hover{border-color:#8c9474;background:#f8f8ec}}
+.choice.correct{border-color:#73845a;background:#eef3e5;color:var(--success)}
+.choice.wrong{border-color:#ae6038;background:#fff0e4;color:var(--retry)}
+#feedback{text-align:left;flex:1;color:var(--retry);font-size:clamp(18px,2.7vw,22px)}
+#feedback.success{color:var(--success)}
+#advance{flex-shrink:0;color:var(--action);font-size:22px}
+#soundStatus{font-size:17px;color:var(--retry)}
+.menu{max-width:620px;margin:auto;padding-bottom:32px}
+.menu h1{margin:12px 0 22px}
+.menu a{display:flex;gap:20px;justify-content:space-between;border-top:1px solid var(--line);padding:5px 0;font-size:clamp(23px,4.3vw,30px);text-align:left}
+.menu .reader{width:auto;height:clamp(68px,12svh,100px);mix-blend-mode:multiply}
+.menu .arrow{margin-left:auto;color:var(--action)}
+.menu a:hover .arrow{color:inherit}
+.finished{padding:32px 0}
+.finished img{display:block;max-width:66%;height:155px;object-fit:contain;mix-blend-mode:multiply;margin:auto auto 16px}
+.finished button,.finished a{color:var(--action);margin:12px 15px 0}
+@media(max-width:550px){
+body{padding:10px;align-items:start}section{padding:22px 14px 10px}
+.navbar{font-size:18px;margin-bottom:3px}
+.menu{padding-bottom:18px}.menu a{gap:10px}
+.menu a .arrow{width:34px;flex-shrink:0}
+.bottom{margin-top:10px;flex-wrap:wrap;gap:6px}
+#feedback{min-width:145px}
+#advance{font-size:19px}
+#advance svg{width:36px}
+}
+@media(prefers-reduced-motion:reduce){.choice{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<div class="navbar">
+<a id="back" class="back" href="index.html">Word cards</a>
+<span id="progress"></span>
+</div>
+<section>
+<img class="reader" hidden alt="LexiRex" width="85" height="85">
+<h1 tabindex="-1" id="heading"></h1>
+<div id="round"></div>
+<p id="soundStatus" role="status"></p>
+<div class="bottom" hidden>
+<p id="feedback" role="status"></p>
+<button id="advance" hidden></button>
+</div>
+</section>
+</main>
+<script>
+'use strict';
+const content=/*MEDIA*/;
+const arrow=/*ARROW*/;
+const speaker=/*SPEAKER*/;
+/*ACTIVITIES*/
+/*SHELL*/
+</script>
+</body>
+</html>

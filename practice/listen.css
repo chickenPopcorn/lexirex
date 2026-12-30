@@ -1,0 +1,4 @@
+.lf-activity {width:100%;text-align:center}
+@container(min-width:536px){
+ .paper-deck.two-choices{grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,560px);margin:auto}
+}

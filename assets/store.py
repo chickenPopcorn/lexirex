@@ -1,0 +1,68 @@
+"""The file holds private evidence and recordings. Never serve this directory."""
+
+import hashlib
+import json
+import sqlite3
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+DEFAULT = ROOT / ".private/k/lexirex.sqlite3"
+
+
+def connect(path=DEFAULT):
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    db = sqlite3.connect(path, timeout=10)
+    db.row_factory = sqlite3.Row
+    db.execute("PRAGMA foreign_keys=ON")
+    version = db.execute("PRAGMA user_version").fetchone()[0]
+    if version == 0:
+        db.executescript((HERE / "schema.sql").read_text())
+        version = 1
+    if version == 1:
+        db.executescript((HERE / "002_review.sql").read_text())
+    elif version != 2:
+        raise ValueError(f"Unsupported schema {version}")
+    return db
+
+
+def put(db, data, mime):
+    digest = hashlib.sha256(data).hexdigest()
+    db.execute(
+        "INSERT INTO media VALUES(?,?,?) ON CONFLICT(sha256) DO NOTHING",
+        (digest, mime, data),
+    )
+    return digest
+
+
+def master(db, kind, data, mime, generator, prompt, metadata):
+    digest = put(db, data, mime)
+    db.execute(
+        """INSERT INTO asset(kind,media_hash,generator,prompt,metadata,state)
+                VALUES(?,?,?,?,?,'draft') ON CONFLICT DO NOTHING""",
+        (kind, digest, generator, prompt, json.dumps(metadata)),
+    )
+    return db.execute(
+        "SELECT id FROM asset WHERE kind=? AND media_hash=? AND sense_id IS NULL",
+        (kind, digest),
+    ).fetchone()[0]
+
+
+def attach(db, asset_id, data, mime, generator, metadata, parent=None):
+    row = db.execute(
+        "SELECT state, media_hash FROM asset WHERE id=?", (asset_id,)
+    ).fetchone()
+    if not row:
+        raise ValueError("Unknown asset")
+    if row["state"] != "planned":
+        if row["media_hash"] == hashlib.sha256(data).hexdigest():
+            return
+        raise ValueError("Create a new version instead of overwriting an asset")
+    digest = put(db, data, mime)
+    changed = db.execute(
+        """UPDATE asset SET state='draft',media_hash=?,generator=?,metadata=?,parent_id=?
+                          WHERE id=? AND state='planned'""",
+        (digest, generator, json.dumps(metadata), parent, asset_id),
+    )
+    if changed.rowcount != 1:
+        raise ValueError("Asset was changed by another process")

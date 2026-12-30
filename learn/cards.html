@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LexiRex · Word cards</title>
+<style>
+/* FONTS */
+* {box-sizing:border-box}
+/* COLORS */
+body{margin:0;color:var(--ink);background:var(--ground);font-family:Book,Georgia,serif;-webkit-font-smoothing:antialiased}
+main{display:grid;place-items:center;align-content:center;min-height:100svh;padding:16px 12px}
+.deck{position:relative;width:min(100%,clamp(490px,68svh,655px));min-width:0;max-width:calc(100vw - 24px)}
+article{display:flex;position:relative;flex-direction:column;align-items:center;justify-content:space-between;width:100%;padding:clamp(22px,4svh,42px) clamp(20px,5vw,56px);background:var(--paper);border-radius:15px;box-shadow:0 2px 3px #40371f0a,0 12px 38px -14px #544c3230;isolation:isolate;touch-action:pan-y}
+h1,blockquote,figure,p{margin:0}
+h1{font:400 clamp(55px,8.4svh,88px)/1.02 Book,Georgia,serif;font-variant-ligatures:none;letter-spacing:.025em}
+header{text-align:center}
+button{cursor:pointer;border:0;background:none;padding:0;color:inherit;font:inherit;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;min-height:48px;min-width:50px}
+button:focus-visible{outline:2px solid var(--active);outline-offset:2px}
+button:active{transform:scale(.96)}
+.learn-say{margin:1px auto 0;gap:11px;color:var(--secondary);font:clamp(21px,2.85svh,27px)/1 Phon,serif;padding:0 10px;}
+svg{width:25px;height:25px;stroke:currentColor;stroke-width:1.55;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.learn-say .speaker{color:var(--action);width:24px;height:auto;flex:none}
+.learn-say:is(:hover,.playing),.learn-say:is(:hover,.playing) .speaker,nav button:hover{color:var(--active)}
+figure{width:100%;height:clamp(173px,32svh,324px);margin:clamp(9px,1.5svh,20px) 0 clamp(15px,2.7svh,28px);mix-blend-mode:multiply}
+.learn-word{margin:auto;letter-spacing:inherit;font-variant-ligatures:inherit}
+.learn-word:hover{color:var(--active)}
+img{width:100%;height:100%;object-fit:contain;display:block}
+blockquote{font:400 clamp(22px,3.22svh,32px)/1.35 Text,Georgia,serif;text-align:center;letter-spacing:.001em;max-width:28ch;text-wrap:balance;min-height:4.05em;display:grid;align-items:center}
+mark{color:inherit;background:transparent;text-decoration:underline;text-decoration-color:var(--underline);text-decoration-thickness:1.5px;text-underline-offset:.15em}
+footer{width:100%;text-align:center;color:var(--secondary);margin-top:clamp(13px,2.4svh,24px)}
+.learn-quote{display:grid;align-items:center;min-height:4.05em;line-height:inherit;text-wrap:balance}
+.learn-quote:active{transform:none}
+.learn-quote.playing mark{background:var(--spoken)}
+@media(max-height:750px) and (min-width:526px){figure{height:27svh;margin:8px 0 12px}}
+cite{display:block;font:italic clamp(17px,2.3svh,22px)/1.25 Book,Georgia,serif}
+small{display:block;isolation:isolate;white-space:nowrap;font:clamp(14px,1.8svh,17px)/1.4 Book,Georgia,serif;letter-spacing:.065em;margin-top:4px}
+nav{display:flex;align-items:center;justify-content:space-between;color:var(--secondary);font:19px Book,Georgia,serif;font-variant-numeric:lining-nums tabular-nums;letter-spacing:.1em;margin:10px auto 0;width:min(100%,340px)}
+nav button{color:var(--action);width:80px;height:56px;border-radius:12px}
+nav svg{width:62px;height:auto;fill:currentColor;stroke:none;overflow:visible}
+#prev svg{transform:scaleX(-1)}
+nav .leaves{fill:var(--action)}
+nav .wash{opacity:.63}
+@media(min-width:740px) and (min-height:681px), (min-width:1030px){
+ .deck{max-width:calc(100vw - 170px - 2 * var(--gutter));--folio:50px;--gutter:clamp(15px,calc(5vw - 25px),55px)}
+ nav{margin:0 auto;height:var(--folio);justify-content:center}
+ nav button{position:absolute;top:calc((100% - var(--folio) - 64px)/2);height:64px}
+ #prev{right:calc(100% + var(--gutter))}
+ #next{left:calc(100% + var(--gutter))}
+}
+.learn-status{font:16px Text,serif;color:var(--retry)}
+@media(max-width:525px){
+main{padding:12px}article{padding:clamp(20px,4svh,36px) 22px clamp(20px,3.5svh,34px)}
+figure{height:min(30svh,54vw);margin:16px 0 22px}
+h1{font-size:clamp(49px,15vw,70px)}
+blockquote{min-height:4.05em;display:grid;font-size:clamp(20px,5.65vw,25px)}
+footer{margin-top:10px}cite{font-size:17px}nav{margin-top:6px}nav svg{width:54px}
+}
+@media(max-height:680px) and (min-width:640px){
+.deck{width:min(765px,92vw)}
+article{display:grid;grid-template-columns:48% 52%;grid-template-rows:auto auto auto;padding:24px;justify-items:center}
+figure{grid-area:1/1/4/2;height:38svh}header,blockquote,footer{grid-column:2}blockquote{font-size:22px;margin-top:10px}
+}
+@media(min-width:640px) and (max-height:680px) and (max-width:1000px){
+ nav{margin-top:4px}
+ nav button{height:52px}
+}
+@media(max-height:540px) and (min-width:640px){
+ main{padding-block:6px}article{padding-block:12px}h1{font-size:46px}
+ blockquote{font-size:20px;margin:0}footer{margin-top:4px}
+}
+@media(prefers-reduced-motion:no-preference){button{transition:color .16s,transform .16s}}
+
+/* REMEMBER_CSS */
+/* STOCK */
+</style></head>
+<body>
+<main>
+<div class="deck">
+<div class="stage">
+<article aria-label="LexiRex word cards. Swipe or use the left arrow to feed Rex a known word. Swipe or use the right arrow to keep practicing." aria-keyshortcuts="ArrowLeft K ArrowRight P">
+<header><h1 aria-live="polite"><button id="word" class="learn-word" type="button"></button></h1>
+<button id="say" class="learn-say"><!-- SPEAKER --><span id="ipa"></span></button><p id="status" class="learn-status" role="status"></p></header>
+<figure><img id="art" alt=""></figure>
+<blockquote><button id="quote" class="learn-quote" type="button"></button></blockquote>
+<footer><cite id="title"></cite><small id="ref"></small>
+</footer>
+</article>
+<section id="finished" hidden>
+<svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="25" fill="var(--seal)" stroke="none"/><path d="M15 29Q20 32 24 38Q31 26 41 18" stroke="var(--paper)" stroke-width="4"/></svg>
+<h2 tabindex="-1">All caught up!</h2>
+<p>You've marked every word as remembered.</p>
+<button id="see-all" type="button">Review remembered words</button>
+</section>
+</div>
+<nav aria-label="Word actions"><button id="prev" aria-label="Feed Rex and mark known"></button><span id="count"></span><span id="swipe-hint" hidden></span>
+<span id="notice" hidden><span id="confirmation" role="status"></span><button type="button" id="undo">Undo</button></span><button id="next" aria-label="Keep practicing"></button></nav>
+</div>
+<div class="links">
+<button id="saved" type="button" hidden></button>
+<a class="to-practice" href="practice.html">Practice</a>
+</div>
+<p id="storage-note" role="status"></p>
+<dialog id="library" aria-labelledby="library-title">
+<div class="library-head"><h2 id="library-title">Remembered</h2>
+<button id="close" aria-label="Close" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19"/></svg></button></div>
+<p>Bring a word back to Learn and Practice.</p>
+<ul id="saved-words"></ul>
+</dialog>
+</main>
+<script>
+/* MEMORY_JS */
+const deck=CARDS;
+const el=id=>document.getElementById(id);
+const arrow=`<svg aria-hidden="true" viewBox="0 0 68 36">
+ <path d="M4 20Q24 14 60 17.5L61 19Q32 16.6 5 21.5Q3 21.4 4 20Z"/>
+ <path d="M45 6.3Q55 13.6 65 18.1Q54.4 22.5 45.8 30.1Q44 30.4 44.7 28.2Q52.6 20.7 60.1 18Q51.3 13.6 44.4 7.9Q43.6 6.3 45 6.3Z"/>
+ <g class="leaves">
+  <path class="wash" d="M21 17.5Q10.5 18.1 5.4 9.6Q14.8 8.6 21 17.5Z"/>
+  <path d="M21 17.5Q12.5 15.4 5.4 9.6Q14.6 10 21 17.5Z"/>
+  <path class="wash" d="M13 19.3Q10 27 1.3 28.6Q3.5 21.8 13 19.3Z"/>
+  <path d="M13 19.3Q6 22.4 1.3 28.6Q3.5 21.8 13 19.3Z"/>
+ </g>
+</svg>`;
+el('prev').innerHTML=el('next').innerHTML=arrow;
+let i=1;
+let current=null;
+function stopAudio(){
+ if(current)current.pause();
+ current=null;
+ for(const id of ['say','quote'])el(id).classList.remove('playing');
+}
+function playClip(mode){
+ stopAudio();
+ el('status').textContent='';
+ const card=deck[i];
+ const clip=new Audio(card[mode]);
+ current=clip;
+ function sync(){
+    if(current!==clip)return;
+    const sentence=mode==='sentence'||(mode==='full'&&clip.currentTime>=card.sentenceStart);
+    el('say').classList.toggle('playing',!sentence);
+    el('quote').classList.toggle('playing',sentence);
+ }
+ clip.onplaying=sync;
+ clip.ontimeupdate=sync;
+ clip.onended=()=>{if(current===clip)stopAudio()};
+ clip.play().catch(error=>{
+    if(current!==clip)return;
+    stopAudio();
+    if(error.name!=='AbortError' && !(mode==='full' && error.name==='NotAllowedError')){
+       el('status').textContent='Audio unavailable.';
+    }
+ });
+}
+function showCard(){
+ const {word,ipa,src,alt,line,title,ref}=deck[i];
+ const at=line.indexOf(word);
+ const mark=document.createElement('mark');mark.textContent=word;
+ el('word').textContent=word;
+ el('ipa').textContent='/'+ipa+'/';
+ el('art').src=src;el('art').alt=alt;
+ const words=document.createElement('span');words.append(line.slice(0,at),mark,line.slice(at+word.length));el('quote').replaceChildren(words);
+ el('title').textContent=title;el('ref').textContent=ref;
+ el('say').setAttribute('aria-label','Hear '+word);
+ el('status').textContent='';
+}
+/* EFFECTS_JS */
+/* SWIPE_JS */
+/* REMEMBER_JS */
+el('say').onclick=el('word').onclick=()=>playClip('voice');
+el('quote').onclick=()=>playClip('sentence');
+window.addEventListener('pagehide',stopAudio);
+document.addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey||library.open)return;if(e.key==='Escape')stopAudio();});
+display(i,!demo);
+</script></body></html>

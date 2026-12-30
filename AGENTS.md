@@ -1,0 +1,54 @@
+# Working on LexiRex
+
+Read [PRODUCT.md](PRODUCT.md) for the current decisions and [DESIGN.md](DESIGN.md) for the approved card, typography, spacing, imagery and interaction rules. The design guide includes machine-readable YAML. Keep it aligned with the UI when an approved change lands. [SCOPE.md](SCOPE.md) describes the pilot plan. [Research findings](research/FINDINGS.md) explain the inventory and its limits. Later user decisions take priority over early proposals.
+
+## Kindergarten v0
+
+Let the learner choose a level only. Start Learn with every available word in that level and exclude remembered senses from normal rotation. Do not show a word picker. Keep the editorial review library separate.
+
+The signed-in prototype lives in `web/`. Follow [the v0 guide](web/README.md). Check the existing loopback preview at port 52508 before starting a server. `npm start` builds the private 100-word prototype and serves only the generated app with its local preview endpoints. Keep the learner database separate from editorial SQLite. Use a separate LexiRex Supabase configuration. No publication or live schema changes without a request.
+
+Use [the shared stock](design/stock.css) for Learn, practice cards and spelling tiles. Use the fine grain and 2px edge of A with the warmer ivory face of B. Preserve artwork colors. The older three-card demo is still available for regression checks.
+
+## What is here
+
+- Independent vocabulary web app for an early multilingual reader. Keep activities short, playful and easy to use on a family tablet. The parent reviews one activity at a time.
+- The approved local Learn demo contains three cards. The working local template is `learn/cards.html`, its builder is `.private/design/render.py`, and its generated standalone page is `.private/cards/index.html`. Edit the source and rebuild. Never hand-edit the generated file.
+- Serve only the generated demo folder on loopback. For an existing local build use `python3 -m http.server 52491 --bind 127.0.0.1 --directory .private/cards`. Check for an already running preview before starting another server.
+- The local builder needs Python, Poppler, FFmpeg, private assets and the user-supplied edition as its first argument. A fresh clone will lack these files. Keep a public-safe fixture path for shared work. Never paste a private path into committed files.
+- Practice modules live under `practice/`. Preserve Learn when editing Practice. Use shared controls, feedback, audio and word data. Stop audio and remove listeners on transitions. Avoid duplicate IDs and unscoped activity CSS. Distinguish isolated code, browser-tested behavior, user approval and deployment.
+- Keep the demo usable without a service or network calls. Deployment, bulk generation and review scheduling remain open. Do not assume a framework or a production build exists.
+
+## Non-negotiable content boundaries
+
+- Public repository, private family use. No child identifiers, learning records, full texts, restricted data, private excerpts, audio reading those excerpts, screenshots containing them, credentials or personal file paths in Git. Keep them under ignored `.private/` or outside the repo. Check staged diffs and ignored paths before publishing. Serve neither the repository root nor the research folder.
+- Use exact, edition-verified text and highlight its actual span. Preserve punctuation, location, edition and rights. Original exercises are separate. If a suitable passage is missing, mark it pending. A purchase alone does not establish redistribution rights.
+- Keep one inventory with separate senses, evidence, suitability, book occurrences and learner outcomes. The discovery pool includes unsuitable terms. Never auto-publish raw lists to a child. Names and inflections need context. Infer neither independent reading nor mastery from coverage percentages.
+- Practice is tap or type only. No microphone, voice recognition, automatic speaking assessment or required parent grading. Do not restore rejected modes. Keep pronunciation and sentence playback independent and offline. No client secrets.
+
+## Verification and handoff
+
+- Run `python3 -m unittest discover -s research -v` for the audit. Tests needing local snapshots may skip on a clean checkout. Check [source terms](research/sources.json) before fetching anything. Keep grade counts and book-token coverage distinct.
+- Check changed JavaScript with `node --check`. Exercise correct and incorrect answers, retries, completion, replay, keyboard controls, duplicate letters, phone layout, card switching and no overlapping sound.
+- Use the exact approved prompts in [design/illustration-prompts.md](design/illustration-prompts.md) as a quality reference. Avoid regenerating assets just to explore a layout. Do not launch large paid jobs or publish changes without a user request.
+- Update the relevant guide when the user changes a decision. Do not put conversation transcripts, private notes or tentative proposals into the project rules.
+
+## Approved printed cards
+
+Use the [Moss & Linen guide](DESIGN.md#moss--linen) and [shared CSS variables](design/colors.css) for the app interface. Run `python3 design/palette.py` to check consistency and text contrast without the private assets. Preserve the original colors of vocabulary illustrations and keep palette choices out of their generation prompts.
+
+All six practice activities use the shared paper cards. For new answer choices, start from [the shared paper styles](design/paper-card.css) and [the button helper](design/paper-card.js). Listen & Find is the approved reference. Use its rim, four-layer shadow and steady hit target for new physical pieces. Keep the Learn page and existing activities unchanged unless requested. The [design guide](DESIGN.md) documents compact layouts, success and retry feedback, and reduced motion. Rebuild and check Practice after changing shared styles.
+
+## Practice review build
+
+After rebuilding Learn, run `python3 practice/build.py` to assemble the offline preview with app icons. The builder needs the local three-card HTML, the watercolor sheets `groups.webp`, `things.webp` and `animals.webp` under `.private/design/`, and the recordings and definition text under `.private/pronounce/practice/`. Serve the output using the command above. From the word cards, choose Practice. The menu links to the six activities with hashes `#listen`, `#match`, `#spell`, `#meaning`, `#odd` and `#relations` on `practice.html`.
+
+Run `uv run --no-project --with playwright python practice/check.py` with Chromium installed. Set `CHROMIUM_PATH` to a local Chromium executable when needed. Also run `uv run --no-project --with playwright python practice/check_spelling.py` for mouse and touch drops, cancellation, repeated letters and reduced motion. The checks open offline pages and write screenshots under ignored `.private/practice-check/`. Practice rounds use the bundled demo items and reset on leaving. There is no learner database or scoring history in the preview. When expanding beyond the demo, replace the three-card assumptions with reviewed, compatible choice sets.
+
+## Remembered words
+
+Keep stable vocabulary sense IDs across Learn and Practice. The local flag in `learn/memory.js` records a learner's own choice separately from exercise results. The animation comparison at `compare.html` is for review only and must leave stored progress untouched. Run `uv run --no-project --with playwright python learn/check.py` against the local preview to check both animations, touch gestures, reduction of motion, filtering and recovery.
+
+## Kindergarten content store
+
+Use [the local asset pipeline](assets/README.md) for the first 100 harder K words. The SQLite database and private inputs live under ignored `.private/k/`. Reuse the audited spelling inventory. Preserve sense IDs, source evidence, exact book spans, media versions, generation prompts and review status. Keep the parent review export separate from the learner deck. Do not publish the raw data or automatically promote drafts. Run `python3 -m unittest discover -s assets -t . -v` and verify the local data with `python3 -m assets.verify`.

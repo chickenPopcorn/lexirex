@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LexiRex · Kindergarten review</title>
+<style>
+/* FONTS */
+/* COLORS */
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font:20px/1.35 Book,Georgia,serif}
+main{width:min(1190px,92%);margin:36px auto 54px}
+header,nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}
+header{border-bottom:1px solid #bfb7a6;padding-bottom:21px}
+h1,h2,p{margin:0;font-weight:400}
+h1{font-size:clamp(34px,5vw,55px);line-height:1.15}
+#summary{color:var(--secondary);font-size:19px;margin-top:6px}
+button,select,input{font:inherit;color:var(--action);min-height:44px;background:none;padding:0;border:none}
+button,select{cursor:pointer}
+input,select{border-bottom:1px solid #918573;max-width:100%;color:var(--ink)}
+input{width:220px}
+nav{margin:16px 0 23px}
+#count{color:var(--secondary)}
+button:is(:hover,.playing){color:var(--active)}
+button:disabled{color:var(--ink);cursor:default}
+:focus-visible{outline:2px solid var(--active);outline-offset:3px}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(247px,100%),1fr));gap:24px}
+article{background:var(--paper);border-radius:14px;box-shadow:0 1px 1px #5a47292b,0 3px var(--line),0 5px 4px #5947240a,0 12px 23px -12px #5e492e36;padding:18px 18px 14px;text-align:center;display:flex;align-items:center;flex-direction:column;width:100%;max-width:410px}
+img,.blank{height:175px;width:100%;object-fit:contain;mix-blend-mode:multiply;display:block}
+h2{margin-top:8px;line-height:1.06;font-size:34px}
+.title{color:var(--ink)}
+.phon{font:20px Phon,serif;color:var(--secondary);display:flex;align-items:center;gap:9px}
+.speaker{color:var(--action);width:23px;flex:none}
+button:is(:hover,.playing) .speaker{color:inherit}
+.meaning{font:17px/1.4 Text,serif;color:var(--ink);text-wrap:balance;margin:5px 0 16px}
+.note{font:15px/1.4 Text,serif;color:var(--retry);margin-bottom:10px}
+footer{margin-top:auto;color:var(--secondary);font-size:16px;width:100%}
+details{color:var(--ink)}
+summary{color:var(--action);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+details p{font:16px/1.42 Text,serif;margin:10px 0}
+mark{background:var(--spoken);color:inherit}
+cite{color:var(--secondary)}
+@media(max-width:560px){main{width:90%;margin-top:22px}header,nav{gap:7px}input{width:100%}#cards{gap:18px;justify-items:center}img{height:200px}}
+</style></head><body>
+<main>
+<header><div><h1>Kindergarten · First 100</h1><p id="summary"></p></div>
+<input type="search" id="search" placeholder="Find a word" aria-label="Find a word"></header>
+<nav><select id="filter" aria-label="Show words"><option value="all">All words</option><option value="checked">With a book sentence</option><option value="missing">Needs a book sentence</option><option value="flag">Check illustration</option><option value="voice">Check definition voice</option><option value="n">Nouns</option><option value="v">Verbs</option><option value="adj">Adjectives</option></select>
+<span id="count" role="status"></span></nav>
+<div id="cards"></div><p role="alert" id="error"></p>
+</main>
+<template id="card"><article class="stock"><h2><button class="title"></button></h2><button class="phon"><!-- SPEAKER --><span></span></button><button class="meaning"></button><footer></footer></article></template>
+<template id="licenses"><!-- LICENSES --></template>
+<script>
+const words=/* RECORDS */;
+const find=id=>document.getElementById(id);
+const player=new Audio();
+let speaking=[];
+function stop(){player.pause();speaking.forEach(b=>b.classList.remove('playing'));speaking=[]}
+player.onended=stop;
+window.addEventListener('pagehide',stop);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
+function listen(buttons,src){
+ for(const b of buttons){
+  if(!src){b.disabled=true;continue}
+  b.onclick=()=>{
+   stop();find('error').textContent='';
+   buttons.forEach(btn=>btn.classList.add('playing'));
+   speaking=buttons;player.src=src;
+   player.play().catch(e=>{if(e.name!=='AbortError'&&speaking===buttons){stop();find('error').textContent='This recording could not play.'}});
+  };
+ }
+}
+function element(tag,content){const el=document.createElement(tag);el.textContent=content;return el}
+function card(w){
+ const a=find('card').content.firstElementChild.cloneNode(true);
+ const item=s=>a.querySelector(s);
+ if(w.illustration){
+  const image=new Image();image.alt='';image.src=w.illustration;a.prepend(image);
+ }else{const placeholder=element('p','Illustration pending');placeholder.className='blank';a.prepend(placeholder)}
+ item('.title').textContent=w.spelling;
+ item('.phon span').textContent='/'+w.ipa+'/';
+ item('.phon').setAttribute('aria-label','Hear '+w.spelling);
+ item('.meaning').textContent=w.gloss;
+ listen([item('.phon'),item('.title')],w.word_audio);
+ listen([item('.meaning')],w.gloss_audio);
+ if(w.flag){const note=element('p',w.flag);note.className='note';item('footer').before(note)}
+ if(w.voice_note){
+  const note=element('p','Check definition voice');
+  note.className='voice note';note.title=w.voice_note;item('footer').before(note);
+ }
+ if(w.example){
+  const x=w.example, d=element('details',''), line=element('p','');
+  const text=x.display_text;
+  line.append(text.slice(0,x.hit_start),element('mark',text.slice(x.hit_start,x.hit_end)),text.slice(x.hit_end));
+  d.append(element('summary','Book sentence'),line,element('cite',x.title+' · '+x.location));
+  item('footer').append(d);
+ }else item('footer').textContent='Book sentence pending';
+ return a;
+}
+function render(){
+ stop();
+ const query=find('search').value.toLowerCase().trim(), f=find('filter').value;
+ const visible=words.filter(w=>w.spelling.includes(query)&&(f==='all'||f===w.pos||(f==='checked'&&w.example)||(f==='missing'&&!w.example)||(f==='voice'&&w.voice_note)||(f==='flag'&&w.flag)));
+ find('cards').replaceChildren(...visible.map(card));
+ find('count').textContent=visible.length+' of '+words.length;
+}
+find('filter').querySelector('[value="voice"]').hidden=!words.some(w=>w.voice_note);
+find('summary').textContent='Drafts for review · '+words.filter(w=>w.illustration).length+' illustrations · '+words.filter(w=>w.word_audio).length+' US pronunciations · '+words.filter(w=>w.gloss_audio).length+' spoken meanings';
+find('search').oninput=find('filter').onchange=render;
+render();
+</script></body></html>

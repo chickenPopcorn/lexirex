@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="speaker" viewBox="0 0 48 42" aria-hidden="true" focusable="false">
+  <g fill="currentColor" stroke="none">
+    <!-- A pale first wash, with pigment gathered along the lower edge. -->
+    <path opacity=".36" d="M2 15Q3 13.7 11 14C16 11 20 6.4 26 3Q24 19 26 38Q18 31 10.5 28L2 27Q.6 21 2 15Z"/>
+    <path opacity=".47" d="M2 16L9 15Q13 14 17 10L15 14 24 7C20 15 24 18 22 23L24 35Q18 28 10 27L2 26Z"/>
+    <path opacity=".66" d="M2 24Q5 25 10 24L11 18Q13 25 17 26L16 24 24 31 25 37Q15 29 10 28L2 27Z"/>
+    <path d="M2 14Q6 13 10 13.3C14 11.6 20 5.5 25.4 2.5Q27 2 26.8 5C25 16 25.5 27 26.9 37Q27 40 24.7 39Q17 32 10 28.8L2 28Q.2 26 1.4 17L3 26Q9 25.4 12 27L23.6 34.1Q21.2 20 24 6Q17 12 11 15L2.5 16Z"/>
+    <path opacity=".34" d="M4 18L7 17 9 26 6 25ZM12 22Q16 19 20 13L18 20 21 17 20 25 22 31Q16 23 12 22Z"/>
+    <path fill="#fff3cf" opacity=".54" d="M2 16L9 15 12 14 11 16 18 12 15 16Q10 19 8 17L6 19 6 17Z"/>
+    <!-- Each sound wave is a tapered stroke with a translucent second pass. -->
+    <path opacity=".34" d="M30 10Q42 18 32 31Q36 19 30 10ZM37 4Q55 20 38 38Q50 21 37 4Z"/>
+    <path d="M30 10.5C31 9.6 37 14.8 36.5 21Q36.3 27 30 31.5C32 27 33.4 24.6 32.9 19.8Q33 16.8 30 10.5ZM37 4C41 5.4 47.6 13.8 46.1 23Q44.8 32 36.7 38C41.5 30.7 43.4 26 42.6 18.5Q42 12 37 4Z"/>
+  </g>
+</svg>

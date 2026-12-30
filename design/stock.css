@@ -1,0 +1,47 @@
+/* Fine cotton paper over the warm ivory face. Keep the texture under the ink. */
+:root {
+  --stock-grain: url('watercolor-paper.webp');
+  --stock-shadow: 0 1px 1px #5a47292b, 0 2px 0 #ded4bc, 0 5px 4px #5947240a, 0 12px 21px -9px #5947243a;
+}
+.stock,
+.stage article,
+.paper-face,
+.menu,
+#finished,
+#library {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--paper);
+}
+.stock,
+.stage > article,
+.menu,
+#finished,
+#library {
+  box-shadow: var(--stock-shadow);
+}
+:is(.stock, .stage article, .paper-face, .menu, #finished, #library)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: var(--stock-grain) 37% 47% / 440px auto;
+  opacity: 0.51;
+  mix-blend-mode: multiply;
+  box-shadow:
+    inset 0 2px 1px #fffefa,
+    inset 1px 0 1px #fffdf8,
+    inset 0 -1px 1px #ab98794d;
+}
+.stage .outgoing,
+#finished {
+  position: absolute;
+}
+:nth-child(2n) > .paper-face::before {
+  background-position: 75% 14%;
+}
+:nth-child(3n) > .paper-face::before {
+  background-position: 15% 85%;
+}
