@@ -10,6 +10,7 @@ cat > .private/pilot.json <<'JSON'
 [
   {
     "word": "sprout",
+    "wordBreaks": "sprout",
     "pos": "n",
     "ipa": "spraʊt",
     "gloss": "A tiny plant just starting to grow.",
@@ -24,7 +25,7 @@ python3 -m assets.generation plan pilot .private/pilot.json
 python3 -m assets.generation status pilot
 ```
 
-Use a fresh batch name for each new selection. The ordered JSON array has one record per spelling. Use lowercase English words, `n`, `v`, `adj` or `adv`, and US IPA without slashes. `poster` is the zero-based still column from 0 through 3. Choose the action from [the player's timing patterns](../../../../learn/k100/sequence.js) in use by [the motion plan](../../../../learn/k100/plan.json). Examples include `grow`, `blink`, `hit`, `hop` and `turn`. Specify four successive poses and an anchor in `scene`. Describe the visible action in `alt`. Confirm that any subject-specific mechanics suit the new subject.
+Use a fresh batch name for each new selection. The ordered JSON array has one record per spelling. Include [dictionary word breaks](word-breaks.md) for each sense. For example, `"word": "sunflower"` pairs with `"wordBreaks": "sun·flow·er"`. The narrator sees only `word`. Use lowercase English words, `n`, `v`, `adj` or `adv`, and US IPA without slashes. `poster` is the zero-based still column from 0 through 3. Choose the action from [the player's timing patterns](../../../../learn/k100/sequence.js) in use by [the motion plan](../../../../learn/k100/plan.json). Examples include `grow`, `blink`, `hit`, `hop` and `turn`. Specify four successive poses and an anchor in `scene`. Describe the visible action in `alt`. Confirm that any subject-specific mechanics suit the new subject.
 
 For a real stretch batch, run `python3 -m assets.generation candidates` against `.private/k/lexirex.sqlite3` and add `--check-inventory` to `plan`. That check uses the original 5.60–6.00 rating band, K sensitivity and source evidence, and excludes every previously selected spelling.
 

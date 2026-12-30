@@ -58,7 +58,8 @@ def manifest(folder):
     data = read(folder / "manifest.json")
     # The ID-to-time mapping is positional. Guard against stale or edited job files.
     cards = validate(
-        [{k: v for k, v in c.items() if k not in ("id", "duration")} for c in data["cards"]]
+        [{k: v for k, v in c.items() if k not in ("id", "duration")} for c in data["cards"]],
+        legacy=True,
     )
     if cards != data["cards"] or list(requests(cards)) != data["jobs"]:
         raise ValueError("Batch plan changed. Prepare a new revision.")
@@ -160,6 +161,10 @@ def assemble(folder, data, out, clips):
             ]
             entry = {k: card[k] for k in ("id", "word", "ipa", "alt")}
             entry.update(meaning=card["gloss"], src=uri("image/webp", picture))
+            if "wordBreaks" in card:
+                entry["wordBreaks"] = card["wordBreaks"]
+            else:
+                flags.append("legacy card: check dictionary divisions")
             for kind, field in (("word", "voice"), ("gloss", "meaningVoice")):
                 take = clips.get((sid, kind))
                 if take is None:
@@ -174,6 +179,7 @@ def assemble(folder, data, out, clips):
                 {
                     "sense_id": sid,
                     "spelling": card["word"],
+                    "wordBreaks": card.get("wordBreaks"),
                     "ipa": card["ipa"],
                     "gloss": card["gloss"],
                     "illustration": entry["src"],
@@ -181,7 +187,10 @@ def assemble(folder, data, out, clips):
                     "gloss_audio": entry.get("meaningVoice"),
                 }
             )
-            review.append({"id": sid, "ipa": card["ipa"], "flags": flags, "decision": "pending"})
+            review.append({
+                "id": sid, "ipa": card["ipa"], "wordBreaks": card.get("wordBreaks"),
+                "divisionReview": "pending", "flags": flags, "decision": "pending",
+            })
     write(out / "review.json", review)
     write(out / "plan.json", plan)
     write(out / "deck.json", {"deck": deck})

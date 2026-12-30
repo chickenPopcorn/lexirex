@@ -54,7 +54,19 @@ test('relational cutover keeps sync versions, privacy, completed rounds and roll
   await assert.rejects(queryAs(db,null,'select public.lexirex_catalog()'),/permission denied/);
   const catalog = async id => (await queryAs(db,id,'select public.lexirex_catalog() as data'))[0].data;
   assert.equal(await catalog(other),null);
+  await db.exec(await sql('migrations/006_word_breaks'));
+  const apply = rows => db.query('select lexirex.apply_word_breaks($1::jsonb)', [JSON.stringify(rows)]);
+  const row = {id:x, spelling:pack.cards[0].spelling};
+  const printed = row.spelling.slice(0, 1) + '·' + row.spelling.slice(1);
+  await assert.rejects(apply([{...row, wordBreaks:'wrong'}]),/check constraint/);
+  await assert.rejects(apply([{...row, wordBreaks:printed},{...row, wordBreaks:printed}]),/duplicate/);
+  await assert.rejects(queryAs(db,owner,"select lexirex.apply_word_breaks('[]')"),/permission denied/);
+  await apply([{...row, wordBreaks:printed}]);
+  assert.equal(await catalog(other),null);
   const result = await catalog(owner);
+  assert.equal(result.deck[0].wordBreaks,printed);
+  assert.equal(result.deck[0].word,row.spelling);
+  assert.equal(result.deck[1].wordBreaks,null);
   assert.deepEqual(result.deck.map(c=>c.id),pack.cards.map(c=>c.id));
   for (const a of pack.assets) assert.equal(
     a.sense_id ? result.deck.find(c=>c.id===a.sense_id)[a.slot] : result.extras[a.slot], a.path,

@@ -27,6 +27,7 @@ def render(items, plan, assets, fonts="", licenses="", *, sequences_only=False):
     """Render a private review deck, optionally from a standalone batch of four-pose rows."""
     page = (HERE / "deck.html").read_text()
     styles = fonts + (ROOT / "design/colors.css").read_text()
+    styles += (ROOT / "design/word-breaks.css").read_text()
     details = "" if sequences_only else (HERE/"details.js").read_text()
 
     def encode(value):
@@ -40,7 +41,7 @@ def render(items, plan, assets, fonts="", licenses="", *, sequences_only=False):
         "PAINT": (HERE/"paint.js").read_text(),
         "POSES": (HERE/"poses.js").read_text(),
         "DETAILS": details + "\n" + (HERE/"sequence.js").read_text(),
-        "DECK": (HERE/"deck.js").read_text(),
+        "DECK": (ROOT / "design/word-breaks.js").read_text() + "\n" + (HERE/"deck.js").read_text(),
         "CARDS": encode(items), "PLAN": encode(plan), "MEDIA": encode(assets),
     }.items():
         page = page.replace("{{"+key+"}}",value)
@@ -70,7 +71,7 @@ def build():
     review = (DEFAULT.parent / "review.html").read_text()
     fonts, licenses = typography()
     fields = ("sense_id", "spelling", "ipa", "gloss", "illustration", "word_audio", "gloss_audio")
-    items = [{field: r.get(field) for field in fields} for r in records]
+    items = [{field: r.get(field) for field in (*fields, "wordBreaks")} for r in records]
     if not all(all(row[f] for f in fields if f != "gloss_audio") for row in items):
         raise ValueError("Missing draft word, definition or media")
     page = render(items, plan, assets, fonts, licenses)

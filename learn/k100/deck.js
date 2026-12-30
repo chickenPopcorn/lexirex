@@ -103,7 +103,7 @@ function present(speak=true,run=true){
   field.value=card.spelling;
   const item=recipe();
   el('count').textContent=(words.indexOf(card)+1)+' / '+words.length;
-  el('word').textContent=card.spelling;
+  printHeadword(el('word'),card.spelling,card.wordBreaks);
   el('ipa').textContent='/'+card.ipa+'/';
   el('hear').setAttribute('aria-label','Hear '+card.spelling);
   el('gloss').textContent=card.gloss;

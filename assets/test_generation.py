@@ -28,6 +28,7 @@ MEDIA = all(importlib.util.find_spec(n) for n in ("numpy", "scipy", "PIL")) and 
 def card(word="fern"):
     return {
         "word": word,
+        "wordBreaks": word,
         "pos": "n",
         "ipa": "fɝn",
         "gloss": "A plant with long leaves.",
@@ -96,6 +97,20 @@ class Planning(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Missing inputs"):
             build(self.folder)
 
+    def test_printed_breaks_are_required_but_never_spoken(self):
+        row = card("sunflower")
+        row.pop("wordBreaks")
+        with self.assertRaisesRegex(ValueError, "wordBreaks"):
+            prepare(self.folder, [row])
+        for bad in ("sun·flour", "·sunflower", "sun·flower·", "sun··flower", "sun.flower"):
+            with self.assertRaises(ValueError):
+                prepare(self.folder, [dict(row, wordBreaks=bad)])
+        prepare(self.folder, [dict(row, wordBreaks="sun·flow·er")])
+        data = manifest(self.folder)
+        self.assertEqual(data["cards"][0]["wordBreaks"], "sun·flow·er")
+        word = next(job for job in data["jobs"] if job["kind"] == "word")
+        self.assertEqual(word["request"]["transcript"][0]["text"], "Sunflower.")
+
     def test_validation(self):
         for bad in ("../tmp", "x/y", "..", ""):
             with self.assertRaises(ValueError):
@@ -163,6 +178,8 @@ class Processing(unittest.TestCase):
         self.assertEqual(original.read_bytes(), before)
         self.assertEqual(read(out / "plan.json")["seed.n.01"][5][0], [0, 256, 256, 256])
         self.assertEqual(len(read(out / "metadata.json")["assets"]), 6)
+        self.assertEqual(read(out / "metadata.json")["cards"][0]["wordBreaks"], "fern")
+        self.assertEqual(read(out / "review.json")[0]["divisionReview"], "pending")
         self.assertIn("data:audio/mpeg;base64,", (out / "review.html").read_text())
         self.assertTrue(all(c["decision"] == "pending" for c in read(out / "review.json")))
 

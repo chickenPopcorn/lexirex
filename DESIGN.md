@@ -133,6 +133,7 @@ Use the named faces in the frontmatter. The prototype aliases them as Book, Phon
 ## Layout
 
 - Center a single card. At normal heights its width is the smaller of available space and `clamp(490px, 68svh, 655px)`. Leave room on both sides for navigation.
+- Show dictionary divisions permanently on the Learn and Review headword using [the shared renderer](design/word-breaks.js) and [moss middle dots](design/word-breaks.css). Set the dots in the same book face, with no extra spaces. Use the undivided spelling for accessible names, audio, example text and practice. The heading stays still during speech.
 - From top to bottom show the word, pronunciation, picture, sentence, italic book title and location. Reserve 4.05em for up to three balanced lines of sentence text at 28ch. Let longer text expand. Avoid moving controls between turns.
 - Fit the entire illustration inside a `clamp(173px, 32svh, 324px)` area and use multiply over the paper. Preserve the edges of wings, ears and small objects. In short landscape layouts the picture sits left and the text sits right.
 - At widths up to 525px use 12px page gutters, 22px horizontal card padding, a 49–70px word, 20–25px sentence and 17px source. Let the illustration use the smaller of 30svh and 54vw.

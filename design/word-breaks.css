@@ -1,0 +1,9 @@
+.printed-headword {
+  white-space: nowrap;
+  pointer-events: none;
+}
+.division-dot::before {
+  content: "·";
+  color: var(--action);
+  padding-inline: .014em;
+}

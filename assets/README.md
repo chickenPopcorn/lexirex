@@ -5,6 +5,7 @@ The SQLite file lives at `.private/k/lexirex.sqlite3`. It contains restricted re
 ## What the rows mean
 
 - `source` pins an edition or dataset by its digest and terms. `word` records the audited spelling and K estimate. `evidence` keeps the contributing records and their source row numbers.
+- `word_division` stores the [printed headword](../.agents/skills/lexirex-word-generation/references/word-breaks.md) by sense. A missing row still needs review. An undivided spelling is an explicit decision.
 - `sense` identifies one meaning with its part of speech, US IPA, original definition and visual brief. One spelling can have several senses. Keep IDs stable when editing descriptions.
 - `batch` and `selection` record an editorial choice and its production order. The first 100 come from the upper end of the K acquisition estimates, 5.60 to 6.00 years with both grade calculations yielding K. This is a difficulty proxy. Order groups paintings for production, not instruction.
 - `passage` retains the exact source span, display text and highlighted token. See [the extractor](passages.py) for offset conventions. A checked sentence passed an initial meaning screen and still needs parent review. Missing or unsuitable examples remain pending. Preserve the exact text and its location. Only make sentence recordings for suitable examples with appropriate rights.

@@ -8,6 +8,7 @@
 
 | Check | Evidence to record | Result and evidence |
 | --- | --- | --- |
+| Printed breaks | Confirm the dictionary entry and sense. Check the dots on phone and desktop before and after playback. | Pending |
 | Meaning | With the label hidden, what do you see? Which visible clue distinguishes the sense? | Pending |
 | Painting | Compare silhouette, wash, angle, light, anatomy and scale with the reference at phone size and enlarged. Check every crop. | Pending |
 | Motion | Watch once at speed. Does the eye follow the intended cause, contact and result? Include the time of the strongest moment. | Pending |

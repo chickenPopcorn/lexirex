@@ -1,7 +1,7 @@
 """Browser integration checks with a disposable Postgres instance and two independent clients."""
 
-import os
 import json
+import os
 import socket
 import subprocess
 from pathlib import Path
@@ -43,13 +43,22 @@ def test(browser, base):
     def hit(p, word):
         p.get_by_role("button", name=word, exact=True).click()
 
-    total = len(json.loads((HERE.parent / ".private/v0-catalog.json").read_text())["deck"])
+    deck = json.loads((HERE.parent / ".private/v0-catalog.json").read_text())["deck"]
+    total = len(deck)
     assert total in (100, 200)
     p = device()
     L = p.locator
     expect(L("h1")).to_have_text("Choose your grade")
     hit(p, "Kindergarten")
     expect(L(".headword")).to_have_text("sunflower")
+    if deck[0].get("wordBreaks"):
+        expect(L(".headword")).to_have_accessible_name("sunflower")
+        expect(L(".headword .division-dot")).to_have_count(2)
+        assert L(".headword .division-dot").first.evaluate(
+            "(el) => getComputedStyle(el, '::before').content.includes('·')"
+        )
+        p.keyboard.press("Escape")
+        expect(L(".headword .division-dot")).to_have_count(2)
     expect(L(".count")).to_have_text(f"1 / {total}")
     synced(p)
     # Rex follows the pointer in both directions without making a choice until release.

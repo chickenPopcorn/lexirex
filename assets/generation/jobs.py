@@ -5,6 +5,7 @@ import re
 import sqlite3
 from contextlib import closing
 
+from assets.division import validate_breaks
 from assets.store import ROOT, first_sense_id
 
 # Reuse the timings already exercised by the shipped player.
@@ -49,19 +50,22 @@ def candidates(database):
         ]
 
 
-def validate(rows):
+def validate(rows, *, legacy=False):
     if not isinstance(rows, list) or not rows:
         raise ValueError("Expected a nonempty array of word records")
     times = {v[4]: v[1] for v in read(PLAN).values() if len(v) == 6}
     cards, seen = [], set()
     for n, row in enumerate(rows, 1):
-        if not isinstance(row, dict) or set(row) != FIELDS:
-            raise ValueError(f"Row {n} needs exactly {sorted(FIELDS)}")
+        expected = FIELDS if legacy and isinstance(row, dict) and "wordBreaks" not in row else FIELDS | {"wordBreaks"}
+        if not isinstance(row, dict) or set(row) != expected:
+            raise ValueError(f"Row {n} needs exactly {sorted(expected)}")
         if any(not isinstance(row[k], str) or not row[k].strip() for k in FIELDS - {"poster"}):
             raise ValueError(f"Row {n} needs nonempty text fields")
         word = row["word"]
         if not re.fullmatch(r"[a-z]+(?:[ '-][a-z]+)*", word) or word in seen:
             raise ValueError(f"Invalid or duplicate spelling in row {n}")
+        if "wordBreaks" in row:
+            validate_breaks(word, row["wordBreaks"])
         if row["pos"] not in {"n", "v", "adj", "adv"} or row["action"] not in times:
             raise ValueError(f"Unknown part of speech or motion in row {n}")
         if type(row["poster"]) is not int or not 0 <= row["poster"] < 4:

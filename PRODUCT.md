@@ -32,6 +32,8 @@ Short child-led or shared sessions on a family device. Allow listening and tappi
 
 ## Capabilities and Constraints
 
+Keep dictionary word breaks visible on the headword at all times, for example *sun·flow·er*. Keep spoken pronunciation, IPA, sentences, and spelling practice independent of those printed dots.
+
 Show one large word card at a time with previous and next controls. A card combines a word, sound button, IPA pronunciation, relevant picture and exact book sentence with the word highlighted. Cite the book and chapter or location. The picture illustrates the meaning and is distinct from the source passage. Avoid fabricated quotations. Keep private reading material and learner records out of public assets. Favor large readable text, large targets and reduced motion.
 
 ## Known words

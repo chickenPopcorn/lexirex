@@ -1,5 +1,5 @@
 import { $, bar, button, link, node, picture, play, stop } from './ui.js';
-import { arrow, bindCardArrows, bindSwipe, departure, speaker } from './widgets.js';
+import { arrow, bindCardArrows, bindSwipe, departure, speaker, printHeadword } from './widgets.js';
 import { activeWords, nextCard } from './sync.js';
 import { illustration } from './motion.js';
 
@@ -67,8 +67,8 @@ export function reader({ deck, sheets, progress, signal, review, home }) {
     }
     stop();
     document.title = card.word + ' · LexiRex';
-    title.textContent = card.word;
-    title.style.setProperty('--letters', Math.max(7, card.word.length));
+    printHeadword(title, card.word, card.wordBreaks);
+    title.style.setProperty('--letters', Math.max(7, card.word.length + title.querySelectorAll('.division-dot').length * 0.5));
     say.setAttribute('aria-label', 'Hear ' + card.word);
     phon.textContent = '/' + card.ipa + '/';
     img.src = card.src;

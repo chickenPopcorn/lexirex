@@ -9,6 +9,7 @@ import shutil
 import sqlite3
 from pathlib import Path
 
+from assets.division import divisions
 from assets.store import SENSE_ID
 
 WEB = Path(__file__).resolve().parent
@@ -28,6 +29,7 @@ def uri(data, mime):
 def words(db, preview=False):
     """Allowlist only learner fields. Private passages and research evidence never enter this file."""
     result = []
+    printed = divisions(db)
     allowed = ("approved", "draft") if preview else ("approved",)
     for sense in db.execute("""SELECT s.*,w.spelling,b.batch_id FROM selection b JOIN sense s ON b.sense_id=s.id
         JOIN word w ON w.id=s.word_id WHERE b.batch_id IN ('k-stretch-01','k-stretch-02') AND w.grade=0
@@ -45,6 +47,8 @@ def words(db, preview=False):
             "meaning": sense["gloss"],
             "alt": sense["image_description"],
         }
+        if sense["id"] in printed:
+            item["wordBreaks"] = printed[sense["id"]]
         fields = {
             "illustration": ("src", "image/webp"),
             "word_audio": ("voice", "audio/mpeg"),
@@ -186,7 +190,7 @@ def build(preview=False):
     )
     style += "\n" + "\n".join(
         f.read_text()
-        for f in (DESIGN / "paper-card.css", DESIGN / "stock.css", WEB / "app.css")
+        for f in (DESIGN / "paper-card.css", DESIGN / "stock.css", WEB / "app.css", DESIGN / "word-breaks.css")
     )
     (out / "app.css").write_text(style)
     arrow = (
@@ -200,12 +204,13 @@ def build(preview=False):
         f.read_text()
         for f in [
             DESIGN / "paper-card.js",
+            DESIGN / "word-breaks.js",
             LEARN / "effects.js",
             LEARN / "swipe.js",
             *[PRACTICE / f"{n}.js" for n in MODULES],
         ]
     )
-    widgets += "\nexport {paperCard,departure,bindSwipe,bindCardArrows," + ",".join(MODULES) + "};\n"
+    widgets += "\nexport {printHeadword,paperCard,departure,bindSwipe,bindCardArrows," + ",".join(MODULES) + "};\n"
     widgets += (
         "export const arrow="
         + json.dumps(arrow)

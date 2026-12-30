@@ -16,6 +16,8 @@ Production uses [private R2 storage and the media Worker](media/README.md) for l
 
 Use the repository skill [$lexirex-word-generation](.agents/skills/lexirex-word-generation/SKILL.md) for word batches, watercolor sheets, timed narration and pronunciation checks. The [batch commands](.agents/skills/lexirex-word-generation/references/batch.md) work from the repository root. Check for existing receipts before submitting jobs. Keep draft output in `.private/generation/` and require human review before release.
 
+Every new word requires [dictionary division review](.agents/skills/lexirex-word-generation/references/word-breaks.md). Keep printed dots in the separate `wordBreaks` display field, with plain spelling for all exercises and speech.
+
 Start with the [watercolor and animation pipeline](design/watercolor-pipeline.md) for any new word picture, animation or visual correction. Use the [approved examples](design/illustration-prompts.md) and inspect the current painting before generating a revision. Keep the subject's natural pigments independent of the app palette.
 
 1. Prepare one sense with `python3 -m learn.k100.art brief <sense-id>`. Describe the intended clue, action, fixed anchor and outcome. Keep the reference, sent ImageGen prompt, master, crop, version and review notes private.

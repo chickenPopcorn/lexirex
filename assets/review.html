@@ -50,6 +50,7 @@ cite{color:var(--secondary)}
 <template id="card"><article class="stock"><h2><button class="title"></button></h2><button class="phon"><!-- SPEAKER --><span></span></button><button class="meaning"></button><footer></footer></article></template>
 <template id="licenses"><!-- LICENSES --></template>
 <script>
+/* WORD BREAKS */
 const words=/* RECORDS */;
 const find=id=>document.getElementById(id);
 const player=new Audio();
@@ -83,7 +84,7 @@ function card(w){
   link.setAttribute('aria-label','Open '+w.spelling+' card');
   item('footer').before(link);
  }
- item('.title').textContent=w.spelling;
+ printHeadword(item('.title'),w.spelling,w.wordBreaks);
  item('.phon span').textContent='/'+w.ipa+'/';
  item('.phon').setAttribute('aria-label','Hear '+w.spelling);
  item('.meaning').textContent=w.gloss;

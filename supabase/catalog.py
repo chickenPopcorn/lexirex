@@ -4,6 +4,7 @@ import base64
 import hashlib
 import re
 
+from assets.division import validate_breaks
 from assets.store import SENSE_ID
 
 
@@ -50,6 +51,8 @@ def unpack(pack, *, allow_text_only=False):
                 "ordinal": n,
             }
         )
+        if "wordBreaks" in card:
+            items[-1]["wordBreaks"] = validate_breaks(card["word"], card["wordBreaks"])
         for key in ("src", "voice", "meaningVoice"):
             if allow_text_only and key == "meaningVoice" and key not in card:
                 continue

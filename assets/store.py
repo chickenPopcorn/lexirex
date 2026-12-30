@@ -35,7 +35,10 @@ def connect(path=DEFAULT):
         version = 1
     if version == 1:
         db.executescript((HERE / "002_review.sql").read_text())
-    elif version != 2:
+        version = 2
+    if version == 2:
+        db.executescript((HERE / "003_word_breaks.sql").read_text())
+    elif version != 3:
         raise ValueError(f"Unsupported schema {version}")
     return db
 
