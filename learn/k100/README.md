@@ -102,3 +102,9 @@ The private assets are the empty porch plate, two reference poses and the transp
 [Replay the kitten](http://127.0.0.1:52492/k-lively.html?all=1#furry). The kitten tilts its head, gives two quick shakes, pauses with fluffed fur, curls its tail and blinks. The coat follows the head, and the near front paw anchors each exposure. End on the starting pose. Reduced motion keeps the original illustration.
 
 Keep the 4 × 3 sheet, WebP and built-in ImageGen prompt under `.private/story/furry.*`.
+
+### Adventure
+
+[Replay the hawk](http://127.0.0.1:52492/k-lively.html?all=1#adventure). Two wingbeats, a glide and one more stroke take the bird over the peak. Keep the head aligned across the ten painted exposures and leave the explorer and mountain stationary. Reduced motion uses the original mountain scene.
+
+Keep the 5 × 2 sheet, 960 × 384 transparent WebP and built-in ImageGen prompt under `.private/story/hawk.*`.

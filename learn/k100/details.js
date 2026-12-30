@@ -697,16 +697,29 @@ detail('mistake.n.01',2000,'The view moves down to the mismatched shoes.',t=>{
   const a=windowed(t,.12,.69);
   flash(92+42*a,191,31,.69*pulse(t));
 });
-detail('adventure.n.01',2520,'A distant bird glides past the mountain peak.',t=>{
+// Eye landmarks in each of the ten 192 px flight exposures. The
+// folded recovery stroke is faster than the long, extended downstroke.
+const hawkEyes=[
+  [143,104],[140,104],[129,104],[136,105],[133,105],
+  [139,92],[136,92],[128,94],[137,94],[139,94]
+];
+const flightDuration=3840;
+sheetOf['accent-adventure.n.01']='hawk';
+detail('adventure.n.01',flightDuration,'A hawk beats its wings, rises over the mountain and glides into the distance.',t=>{
   washArt();
-  layer(()=>{
-    const u=windowed(t,.035,.97),x=89+121*u,y=42-21*Math.sin(Math.PI*u);
-    pose(x,y,.12-.3*u,1.26,()=>{
-      pen.globalAlpha=Math.sin(Math.PI*t);
-      const dy=-5+4*Math.sin(4*TAU*u);
-      pen.beginPath();pen.moveTo(-12,dy);pen.quadraticCurveTo(-4,dy,0,1);
-      pen.quadraticCurveTo(4,dy,12,dy);pen.strokeStyle='#534b40';pen.lineWidth=2.15;pen.stroke();
-    });
+  // Two strokes on approach, a short coast and a final push up to the ridge.
+  const ms=t*flightDuration;
+  const cycles=ms<1220?clamp((ms-135)/1085)*2 : 2+clamp((ms-1480)/580);
+  const phase=cycles%1;
+  const frame=[2,3,4,5,6,7,8,9,0,1][indexAt(phase,[.12,.23,.34,.45,.54,.62,.70,.8,.9])];
+  const [ex,ey]=hawkEyes[frame];
+  const x=-20+320*t-39*t*t;
+  const y=37-35*windowed(t,.04,.665)+24*windowed(t,.68,1);
+  const pitch=.14-.23*pulse(clamp(t/.665))+.21*pulse(clamp((t-.68)/.32));
+  const size=.214-.079*ease(t);
+  pose(x,y+1.25*Math.sin(phase*TAU),pitch,size,()=>{
+    pen.globalAlpha=windowed(t,.01,.13)*(1-windowed(t,.86,.99));
+    region('hawk',[(frame%5)*192,frame<5?0:192,192,192],-ex,-ey,192,192);
   });
 });
 detail('laughter.n.01',1900,'The friends rock back with two little laughs.',t=>{
