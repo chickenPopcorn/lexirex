@@ -43,6 +43,8 @@ Run `uv run --no-project --with playwright python learn/check_story.py` to compa
 
 ### Kindergarten word cards
 
+Use [$lexirex-word-generation](.agents/skills/lexirex-word-generation/SKILL.md) in Codex or follow the [batch commands](.agents/skills/lexirex-word-generation/references/batch.md). A clean checkout can prepare image prompts and timed narration scripts from your own words. Supply the generated PNG and WAV masters to build a local, animated review deck. The workflow keeps all media outside Git.
+
 [Generate and evaluate a watercolor or animation](design/watercolor-pipeline.md) · [Review checklist](learn/k100/review.md)
 
 [Browse all 200 animated words](http://127.0.0.1:52492/k-lively.html) · [Review grid](http://127.0.0.1:52492/k-review.html) · [Build and test](learn/k100/README.md)

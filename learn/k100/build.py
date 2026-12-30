@@ -23,6 +23,32 @@ def sheet_files():
             "hare-poses": PRIVATE / "motion-lab/hare-poses.webp"}
 
 
+def render(items, plan, assets, fonts="", licenses="", *, sequences_only=False):
+    """Render a private review deck, optionally from a standalone batch of four-pose rows."""
+    page = (HERE / "deck.html").read_text()
+    styles = fonts + (ROOT / "design/colors.css").read_text()
+    details = "" if sequences_only else (HERE/"details.js").read_text()
+
+    def encode(value):
+        return json.dumps(value, separators=(',', ':')).replace("<", r"\u003c")
+    for key, value in {
+        "STYLES": styles,
+        "LICENSES": '<template id="licenses">'+licenses+'</template>',
+        "SPEAKER": (ROOT / "design/speaker.svg").read_text(),
+        "ARROW": (ROOT / "learn/cards.html").read_text().split("const arrow=`")[1].split("`;")[0],
+        "SCENES": (SOURCE/"scenes.js").read_text(),
+        "PAINT": (HERE/"paint.js").read_text(),
+        "POSES": (HERE/"poses.js").read_text(),
+        "DETAILS": details + "\n" + (HERE/"sequence.js").read_text(),
+        "DECK": (HERE/"deck.js").read_text(),
+        "CARDS": encode(items), "PLAN": encode(plan), "MEDIA": encode(assets),
+    }.items():
+        page = page.replace("{{"+key+"}}",value)
+    if re.search(r"\{\{[A-Z]+\}\}",page):
+        raise ValueError("Unfilled template")
+    return page
+
+
 def build():
     OUT.mkdir(parents=True, exist_ok=True)
     plan = json.loads((HERE / "plan.json").read_text())
@@ -41,31 +67,13 @@ def build():
         raise ValueError("Duplicate animation name")
     assets = {key: uri("image/webp", path.read_bytes()) for key, path in sheet_files().items()
               if len(ids) == 200 or not key.startswith("k2-")}
-    page = (HERE / "deck.html").read_text()
     review = (DEFAULT.parent / "review.html").read_text()
     fonts, licenses = typography()
-    styles = fonts + (ROOT / "design/colors.css").read_text()
     fields = ("sense_id", "spelling", "ipa", "gloss", "illustration", "word_audio", "gloss_audio")
     items = [{field: r.get(field) for field in fields} for r in records]
     if not all(all(row[f] for f in fields if f != "gloss_audio") for row in items):
         raise ValueError("Missing draft word, definition or media")
-    def encode(value):
-        return json.dumps(value, separators=(',', ':')).replace("<", r"\u003c")
-    for key, value in {
-        "STYLES": styles,
-        "LICENSES": '<template id="licenses">'+licenses+'</template>',
-        "SPEAKER": (ROOT / "design/speaker.svg").read_text(),
-        "ARROW": (ROOT / "learn/cards.html").read_text().split("const arrow=`")[1].split("`;")[0],
-        "SCENES": (SOURCE/"scenes.js").read_text(),
-        "PAINT": (HERE/"paint.js").read_text(),
-        "POSES": (HERE/"poses.js").read_text(),
-        "DETAILS": (HERE/"details.js").read_text() + "\n" + (HERE/"sequence.js").read_text(),
-        "DECK": (HERE/"deck.js").read_text(),
-        "CARDS": encode(items), "PLAN": encode(plan), "MEDIA": encode(assets),
-    }.items():
-        page = page.replace("{{"+key+"}}",value)
-    if re.search(r"\{\{[A-Z]+\}\}",page):
-        raise ValueError("Unfilled template")
+    page = render(items, plan, assets, fonts, licenses)
     (OUT / "k-lively.html").write_text(page)
     # Existing bookmarks should land on the same word in the single deck.
     (OUT / "k-story.html").write_text(
