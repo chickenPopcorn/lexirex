@@ -11,7 +11,7 @@ from pathlib import Path
 
 from assets.context import phrases
 from assets.division import divisions
-from assets.store import SENSE_ID
+from assets.store import SENSE_ID, existing
 from assets.wordlist import load_selection
 
 WEB = Path(__file__).resolve().parent
@@ -85,9 +85,7 @@ def words(db, preview=False):
 
 
 def catalog(preview=False):
-    db = sqlite3.connect(
-        (PRIVATE / "k/lexirex.sqlite3").as_uri() + "?mode=ro", uri=True
-    )
+    db = sqlite3.connect(existing().as_uri() + "?mode=ro", uri=True)
     db.row_factory = sqlite3.Row
     try:
         deck = words(db, preview)
@@ -133,8 +131,8 @@ def settings(preview):
     def value(name):
         return os.getenv(name, env.get(name, ""))
 
-    url = value("LEXIREX_SUPABASE_URL").rstrip("/")
-    key = value("LEXIREX_SUPABASE_PUBLISHABLE_KEY")
+    url = value("TALESAURUS_SUPABASE_URL").rstrip("/")
+    key = value("TALESAURUS_SUPABASE_PUBLISHABLE_KEY")
     if (url or key) and (
         not re.fullmatch(r"https://[a-z0-9.-]+", url)
         or not key.startswith("sb_publishable_")

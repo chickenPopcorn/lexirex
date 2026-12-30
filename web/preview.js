@@ -6,10 +6,10 @@ import { createClient } from '@supabase/supabase-js';
 import { isReviewer } from './local-catalog.js';
 const google = process.argv.includes('--google');
 const root = google ? 'dist/' : '.private/v0/';
-const port = Number(process.env.LEXIREX_PORT || (google ? 52510 : 52508));
+const port = Number(process.env.TALESAURUS_PORT || (google ? 52510 : 52508));
 const host = '127.0.0.1:' + port;
 const config = google ? (await import('../dist/config.js')).default : null;
-if (google && (!config?.url || !config.key || !process.env.LEXIREX_LOCAL_REVIEWER_ID)) {
+if (google && (!config?.url || !config.key || !process.env.TALESAURUS_LOCAL_REVIEWER_ID)) {
   throw new Error('Set the Talesaurus project and local reviewer in .env.local.');
 }
 const verifier = google
@@ -19,7 +19,7 @@ const verifier = google
   : null;
 const db = google
   ? null
-  : await openPreview(process.env.LEXIREX_TEST === '1' ? undefined : '.private/v0-progress');
+  : await openPreview(process.env.TALESAURUS_TEST === '1' ? undefined : '.private/v0-progress');
 const types = {
   html: 'text/html',
   js: 'text/javascript',
@@ -56,7 +56,7 @@ const server = createServer(async (req, res) => {
       if (
         !(await isReviewer(
           req.headers.authorization,
-          process.env.LEXIREX_LOCAL_REVIEWER_ID,
+          process.env.TALESAURUS_LOCAL_REVIEWER_ID,
           verifier.auth,
         ))
       )

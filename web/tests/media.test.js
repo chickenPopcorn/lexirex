@@ -26,12 +26,16 @@ test('R2 session requires an assigned Supabase user, serves only K media and sup
   const read = (url, opts={}) => worker.fetch(new Request(new URL(url, mediaOrigin),opts),env);
   const request = (who) => read('/session',{method:'POST',headers:{Authorization:'Bearer '+who}});
   t.mock.method(globalThis, 'fetch', async (url,options) => {
-    assert.equal(url,env.SUPABASE_URL+'/rest/v1/rpc/lexirex_catalog');
+    assert.equal(url,env.SUPABASE_URL+'/rest/v1/rpc/talesaurus_catalog');
     assert.equal(options.headers.apikey,'test');
     assert.equal(options.redirect,'manual');
     return Response.json(options.headers.Authorization==='Bearer owner'?manifest:null);
   });
   assert.equal((await read('/session',{method:'POST'})).status,401);
+  const site = await read('/session',{method:'POST',headers:{origin:'https://vocab.pollos.us'}});
+  assert.equal(site.status,401);
+  assert.equal(site.headers.get('access-control-allow-origin'),'https://vocab.pollos.us');
+  assert.equal((await read('/session',{method:'POST',headers:{origin:'https://lexirex.pollos.us'}})).status,403);
   assert.equal((await request('other')).status,403);
   assert.equal((await read('/'+art)).status,403);
   const ticket = await (await request('owner')).json();

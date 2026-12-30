@@ -2,7 +2,7 @@
 import os
 from playwright.sync_api import sync_playwright, expect
 
-root = os.environ.get("LEXIREX_URL", "http://127.0.0.1:52491").rstrip("/")
+root = os.environ.get("TALESAURUS_URL", "http://127.0.0.1:52491").rstrip("/")
 errors = []
 
 

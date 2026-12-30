@@ -1,6 +1,6 @@
 # Local Kindergarten library
 
-The SQLite file lives at `.private/k/lexirex.sqlite3`. It contains restricted research data, book excerpts and recordings. Do not commit, publish or serve the database. The public code contains the schema, importer, empty review template and synthetic tests. Running the importer requires local inputs. A fresh public clone intentionally lacks them.
+The SQLite file lives at `.private/k/talesaurus.sqlite3`. It contains restricted research data, book excerpts and recordings. Do not commit, publish or serve the database. The public code contains the schema, importer, empty review template and synthetic tests. Running the importer requires local inputs. A fresh public clone intentionally lacks them.
 
 The [whole-level word list](../.agents/skills/talesaurus-word-generation/references/word-list.md) selects teaching targets before media planning. Raw inventory counts, source evidence and historical assets remain available for audits. The local web catalog applies the private selection by sense ID.
 

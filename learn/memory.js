@@ -1,7 +1,7 @@
 // Separate self-reported familiarity from answers and spelling scores.
 // Store one key per sense so two tabs updating different words never overwrite each other.
 const remembered = (() => {
-  const prefix = 'lexirex.known.v1.';
+  const prefix = 'talesaurus.known.v1.';
   const fallback = new Map();
   function has(card) {
     if (fallback.has(card.id)) return fallback.get(card.id);

@@ -6,7 +6,7 @@
 
 Web. A private family learning experience on phone, tablet and desktop.
 
-The public app shell targets `https://lexirex.pollos.us/` on GitHub Pages. Cloudflare manages the DNS-only CNAME from `lexirex` to `chickenpopcorn.github.io`. Keep the private review build on loopback.
+The public app shell targets `https://vocab.pollos.us/` on GitHub Pages. Cloudflare manages the DNS-only CNAME from `vocab` to `chickenpopcorn.github.io`. Keep the private review build on loopback.
 
 ## Stack
 

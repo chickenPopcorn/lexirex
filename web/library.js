@@ -1,5 +1,5 @@
 // Only metadata and expiring URLs are held in memory. The browser requests media on use.
-export const mediaOrigin = 'https://lexirex-media.rxie25.workers.dev';
+export const mediaOrigin = 'https://talesaurus-media.rxie25.workers.dev';
 
 export async function loadMedia(manifest, bucket, authorize) {
   const deck = manifest.deck.map((card) => ({ ...card }));
@@ -66,7 +66,7 @@ export async function loadMedia(manifest, bucket, authorize) {
 
 // A separate queue keeps a delayed result upload from blocking card edits.
 export function completedRounds(account, send, storage = localStorage) {
-  const prefix = 'lexirex.round.' + account + '.';
+  const prefix = 'talesaurus.round.' + account + '.';
   let running, retry, closed = false;
   const keys = () => Object.keys(storage).filter((key) => key.startsWith(prefix));
   const queue = {

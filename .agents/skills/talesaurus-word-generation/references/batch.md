@@ -33,7 +33,7 @@ Use a fresh batch name for each new selection. The ordered JSON array has one re
 
 Check [sense context](context-phrases.md) on each row. Add `contextPhrase` whenever the word needs a phrase to identify this meaning. Keep `word` and `wordBreaks` limited to the target. Record the context decision in `contextReview` after checking the rendered card.
 
-For a real stretch batch, run `python3 -m assets.generation candidates` against `.private/k/lexirex.sqlite3` and add `--check-inventory` to `plan`. That check uses the original 5.60–6.00 rating band, K sensitivity and source evidence, and excludes every previously selected spelling.
+For a real stretch batch, run `python3 -m assets.generation candidates` against `.private/k/talesaurus.sqlite3` and add `--check-inventory` to `plan`. That check uses the original 5.60–6.00 rating band, K sensitivity and source evidence, and excludes every previously selected spelling.
 
 ## Model handoff and recovery
 

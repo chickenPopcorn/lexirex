@@ -2,11 +2,11 @@ import { loadMedia, completedRounds, mediaOrigin } from './library.js';
 import config from './config.js';
 
 const local = config.preview && location.hostname === '127.0.0.1';
-const previewKey = 'lexirex.preview.session';
+const previewKey = 'talesaurus.preview.session';
 const client =
   !config.preview && config.url && config.key
     ? globalThis.supabase.createClient(config.url, config.key, {
-        auth: { flowType: 'pkce', storageKey: 'lexirex.auth.v0' },
+        auth: { flowType: 'pkce', storageKey: 'talesaurus.auth.v0' },
       })
     : null;
 export const configured = Boolean(client);
@@ -67,7 +67,7 @@ export function transport(user) {
   if (local) return (data) => request(user, './sync', data);
   return async (data) => {
     const { data: result, error } = await client
-      .rpc('lexirex_sync', data)
+      .rpc('talesaurus_sync', data)
       .abortSignal(AbortSignal.timeout(25000));
     if (error) throw error;
     return result;
@@ -107,7 +107,7 @@ export async function library(user) {
     if (response.ok) return response.json();
     if (response.status !== 403) throw Error('Local library unavailable.');
   }
-  const bucket = client.storage.from('lexirex');
+  const bucket = client.storage.from('talesaurus');
   // A private v0 deck replaces the release for its owner. Storage enforces ownership.
   const read = async (path) => {
     const { data, error } = await bucket.download(path, {}, { cache: 'no-store' });
@@ -115,17 +115,17 @@ export async function library(user) {
     if (['403', '404'].includes(String(error.statusCode)) || error.code === 'NoSuchKey') return null;
     throw error;
   };
-  const { data: manifest, error } = await client.rpc('lexirex_catalog')
+  const { data: manifest, error } = await client.rpc('talesaurus_catalog')
     .abortSignal(AbortSignal.timeout(25000));
   if (error) throw error;
   // Legacy packs remain available for rollback and accounts without a relational deck.
   const catalog = manifest
     ? await loadMedia(manifest, bucket,
-        location.origin === 'https://lexirex.pollos.us' ? () => mediaTicket(user) : null)
+        location.origin === 'https://vocab.pollos.us' ? () => mediaTicket(user) : null)
     : (await read('decks/' + user.id + '.json')) ?? (await read('catalog.json'));
   if (manifest) {
     catalog.rounds = completedRounds(user.id, async (round) => {
-      const result = await client.rpc('lexirex_finish', round).abortSignal(AbortSignal.timeout(25000));
+      const result = await client.rpc('talesaurus_finish', round).abortSignal(AbortSignal.timeout(25000));
       if (result.error) throw result.error;
     });
   }

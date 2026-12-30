@@ -8,7 +8,7 @@ from contextlib import closing
 from assets.context import validate_phrase
 from assets.division import validate_breaks
 from assets.english import PARTS_OF_SPEECH, is_number, usage_reason
-from assets.store import ROOT
+from assets.store import ROOT, existing
 from assets.wordlist import key, load_selection
 
 # Reuse the timings already exercised by the shipped player.
@@ -44,7 +44,7 @@ def candidates(database):
     for entry in selected.values():
         target = eligible if entry["status"] == "keep" else excluded
         target.add(entry.get("inventory", entry["word"]).lower())
-    with closing(sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+    with closing(sqlite3.connect(existing(database).resolve().as_uri() + "?mode=ro", uri=True)) as db:
         return [
             row[0]
             for row in db.execute("""

@@ -1,6 +1,6 @@
 # Private Kindergarten media
 
-The public Pages build contains the player, drawing code, brand art and UI. The signed-in client reads the catalog and writes progress through Supabase. The private R2 Standard bucket `lexirex-media` serves the learner illustrations, recordings, practice media and motion sheets through [the media Worker](worker.js).
+The public Pages build contains the player, drawing code, brand art and UI. The signed-in client reads the catalog and writes progress through Supabase. The private R2 Standard bucket `talesaurus-media` serves the learner illustrations, recordings, practice media and motion sheets through [the media Worker](worker.js).
 
 ## Publish a verified export
 
@@ -21,6 +21,8 @@ Deploy using `wrangler deploy -c media/wrangler.jsonc --secrets-file "$PRIVATE_C
 The production site sends the current Supabase access token to the fixed Worker session endpoint. The Worker calls the database catalog function under that user's permissions. A nonempty authorized catalog permits a signed, one-hour K media grant. Protect signed URLs like bearer credentials. The app renews at 45 minutes. Revocation blocks renewal. Responses are privately cacheable until expiry. Both paths support audio range requests. Anonymous, invalid and unassigned requests must be rejected. Keep the bucket private even when CORS is configured.
 
 If the Worker is unreachable or returns a server error during cutover, the app can request stills and audio through the existing Supabase Storage policies. A denied grant never takes this path. Preserve the previous storage objects and account pack for rollback until retirement is separately confirmed. The private examples policy remains separate.
+
+The [rename cutover](../supabase/MIGRATION.md#rename-cutover) lists the steps that move the earlier buckets and Worker to these names.
 
 Run `npm test` for grants, paths, ranges, client renewal and access controls. Run the [app checks](../web/README.md#checks) for touch, keyboard, playback, swipe, Rex, Undo and practice. Check the deployed reader with an assigned account, verify media loads from the Worker and confirm a failed sheet leaves the original still visible. Do not change learner progress to test the live deployment.
 
