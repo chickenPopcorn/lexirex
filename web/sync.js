@@ -7,7 +7,7 @@ function currentFields(fields) {
   return Object.fromEntries(Object.entries(fields).filter(([key]) => !key.startsWith('member:')));
 }
 
-// Same contract as lexirex_sync in 001_progress.sql.
+// Same contract as public.talesaurus_sync.
 export function validSenseId(id) {
   return typeof id === 'string' && /^[a-z0-9._-]{1,96}$/.test(id);
 }
@@ -24,7 +24,7 @@ export class Progress {
     this.id = user.id;
     this.send = send;
     this.storage = storage;
-    this.prefix = 'lexirex.v0.' + user.id + '.';
+    this.prefix = 'talesaurus.v0.' + user.id + '.';
     this.confirmed = {};
     this.conflictPrefix = this.prefix + 'conflict.';
     this.queue = [];

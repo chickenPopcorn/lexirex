@@ -50,7 +50,7 @@ def test(browser, base):
     selection = private / "generation/wordlist/selection.json"
     excluded = {row["id"] for row in json.loads(selection.read_text())["entries"]
                 if row["status"] != "keep"} if selection.exists() else set()
-    db = sqlite3.connect((private / "k/lexirex.sqlite3").as_uri() + "?mode=ro", uri=True)
+    db = sqlite3.connect((private / "k/talesaurus.sqlite3").as_uri() + "?mode=ro", uri=True)
     try:
         original = [row[0] for row in db.execute("""
             SELECT sense_id FROM selection WHERE batch_id IN ('k-stretch-01','k-stretch-02')
@@ -389,7 +389,7 @@ if __name__ == "__main__":
     proc = subprocess.Popen(
         ["node", "web/preview.js"],
         cwd=HERE.parent,
-        env=dict(os.environ, LEXIREX_PORT=str(port), LEXIREX_TEST="1"),
+        env=dict(os.environ, TALESAURUS_PORT=str(port), TALESAURUS_TEST="1"),
         stdout=subprocess.PIPE,
         text=True,
     )

@@ -12,7 +12,7 @@ from assets.store import ROOT
 from supabase.catalog import unpack
 from learn.k100.build import sheet_files
 
-BUCKET = "lexirex-media"
+BUCKET = "talesaurus-media"
 PRIVATE = ROOT / ".private"
 MOTION = "motion/K/v1.json"
 

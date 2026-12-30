@@ -1,4 +1,5 @@
 // Local preview only. Run the original sync contract against embedded Postgres. The migration test starts here.
+// Migration 001 keeps the names it was applied with, so this file calls lexirex_sync.
 import { PGlite } from '@electric-sql/pglite';
 import { readFile } from 'node:fs/promises';
 

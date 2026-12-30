@@ -8,10 +8,20 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-DEFAULT = ROOT / ".private/k/lexirex.sqlite3"
+DEFAULT = ROOT / ".private/k/talesaurus.sqlite3"
 
 
-# Same alphabet and length as the cursor and known fields in lexirex_sync.
+def existing(path=DEFAULT):
+    """Return the library path, or say what to do when the private file is missing."""
+    if path.exists():
+        return path
+    old = path.with_name("lexirex.sqlite3")
+    if old.exists():
+        raise FileNotFoundError(f"Rename {old.name} to {path.name} in {path.parent}. The app was renamed.")
+    raise FileNotFoundError(f"No private library at {path}. See assets/README.md.")
+
+
+# Same alphabet and length as the cursor and known fields in talesaurus_sync.
 SENSE_ID = re.compile(r"[a-z0-9._-]{1,96}")
 
 
@@ -32,6 +42,8 @@ def sense_id(word, pos, number):
 
 
 def connect(path=DEFAULT):
+    if path.name == DEFAULT.name and path.with_name("lexirex.sqlite3").exists():
+        existing(path)  # Never start an empty library beside one under the old name.
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     db = sqlite3.connect(path, timeout=10)
     db.row_factory = sqlite3.Row

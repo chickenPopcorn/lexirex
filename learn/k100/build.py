@@ -5,7 +5,7 @@ import re
 import sqlite3
 from pathlib import Path
 from assets.review import export, typography, uri
-from assets.store import DEFAULT, ROOT
+from assets.store import DEFAULT, ROOT, existing
 
 HERE = Path(__file__).resolve().parent
 PRIVATE = ROOT / ".private"
@@ -53,7 +53,7 @@ def render(items, plan, assets, fonts="", licenses="", *, sequences_only=False):
 def build():
     OUT.mkdir(parents=True, exist_ok=True)
     plan = json.loads((HERE / "plan.json").read_text())
-    db = sqlite3.connect(DEFAULT.resolve().as_uri() + "?mode=ro", uri=True)
+    db = sqlite3.connect(existing().resolve().as_uri() + "?mode=ro", uri=True)
     db.row_factory = sqlite3.Row
     try:
         records = export(db, DEFAULT.parent, story_ids=set(plan))

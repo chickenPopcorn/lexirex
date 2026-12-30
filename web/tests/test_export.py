@@ -67,8 +67,8 @@ class ExportTests(unittest.TestCase):
         with patch.dict(
             "os.environ",
             {
-                "LEXIREX_SUPABASE_URL": "https://example.com",
-                "LEXIREX_SUPABASE_PUBLISHABLE_KEY": "sb_secret_TEST",
+                "TALESAURUS_SUPABASE_URL": "https://example.com",
+                "TALESAURUS_SUPABASE_PUBLISHABLE_KEY": "sb_secret_TEST",
             },
         ):
             with self.assertRaises(ValueError):

@@ -1,9 +1,9 @@
 {
-  "name": "lexirex-media",
+  "name": "talesaurus-media",
   "main": "worker.js",
   "compatibility_date": "2026-05-01",
   "workers_dev": true,
   "preview_urls": false,
   "observability": { "enabled": false },
-  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "lexirex-media" }]
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "talesaurus-media" }]
 }

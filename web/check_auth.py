@@ -22,7 +22,7 @@ def test(browser, origin):
     errors = []
     p.on("pageerror", lambda exc: errors.append(str(exc)))
     account = "11111111-1111-4111-8111-111111111111"
-    host = "https://lexirex-mock.supabase.co"
+    host = "https://talesaurus-mock.supabase.co"
     calls = []
     private_deck = False
     relational = False
@@ -81,17 +81,17 @@ def test(browser, origin):
                     },
                 }
             )
-        if path == "/rest/v1/rpc/lexirex_finish":
+        if path == "/rest/v1/rpc/talesaurus_finish":
             rounds.append(req.post_data_json)
             return route.fulfill(status=204, headers=headers)
-        if path == "/storage/v1/object/sign/lexirex":
+        if path == "/storage/v1/object/sign/talesaurus":
             return reply(
                 [
-                    {"path": x, "signedURL": "/object/sign/lexirex/" + x}
+                    {"path": x, "signedURL": "/object/sign/talesaurus/" + x}
                     for x in req.post_data_json["paths"]
                 ]
             )
-        if path.startswith("/storage/v1/object/sign/lexirex/"):
+        if path.startswith("/storage/v1/object/sign/talesaurus/"):
             return route.fulfill(
                 status=200,
                 headers=headers,
@@ -100,7 +100,7 @@ def test(browser, origin):
                     Path(__file__).resolve().parent.parent / "dist/favicon-32.png"
                 ).read_bytes(),
             )
-        if path == "/rest/v1/rpc/lexirex_catalog" and relational:
+        if path == "/rest/v1/rpc/talesaurus_catalog" and relational:
             return reply(
                 {
                     "deck": [
@@ -118,9 +118,9 @@ def test(browser, origin):
                     "extras": {},
                 }
             )
-        if path == "/rest/v1/rpc/lexirex_catalog":
+        if path == "/rest/v1/rpc/talesaurus_catalog":
             return route.fulfill(status=204, headers=headers)
-        if path == "/rest/v1/rpc/lexirex_sync":
+        if path == "/rest/v1/rpc/talesaurus_sync":
             assert req.post_data_json["learner"] == account
             return reply(
                 {
@@ -181,7 +181,7 @@ def test(browser, origin):
     other.goto(origin + "/#account")
     expect(other.locator("h1")).to_have_text("Account")
     p.evaluate(
-        """id => localStorage.setItem('lexirex.v0.' + id + '.conflicts',
+        """id => localStorage.setItem('talesaurus.v0.' + id + '.conflicts',
             JSON.stringify({'known:cat.n.01': true}))""",
         account,
     )
@@ -201,7 +201,7 @@ def test(browser, origin):
     p.reload()
     expect(p.locator(".sp-bank")).to_be_visible()
     assert not any("/decks/" in path for path in calls)
-    assert "/storage/v1/object/sign/lexirex" in calls
+    assert "/storage/v1/object/sign/talesaurus" in calls
     p.keyboard.type("x")
     expect(p.locator("#feedback")).to_have_text("Try another letter.")
     p.keyboard.type("cat")
@@ -210,7 +210,7 @@ def test(browser, origin):
     p.locator("#advance").click()
     expect(p.locator(".finished")).to_be_visible()
     p.wait_for_function(
-        "!Object.keys(localStorage).some(k=>k.startsWith('lexirex.round.'))"
+        "!Object.keys(localStorage).some(k=>k.startsWith('talesaurus.round.'))"
     )
     assert len(rounds) == 1 and rounds[0]["game"] == "spell"
     assert rounds[0]["results"] == [

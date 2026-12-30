@@ -129,7 +129,7 @@ test('empty, removed, remembered, and wrapped cursor', () => {
 test('legacy choices cannot hide grade words or reset the learner’s place', async () => {
   const storage = new Storage();
   const account = { id: 'returning' };
-  const prefix = 'lexirex.v0.returning.';
+  const prefix = 'talesaurus.v0.returning.';
   storage.setItem(prefix + 'conflicts', JSON.stringify({ 'member:a': true, 'known:b': true }));
   storage.setItem(
     prefix + 'edit.old',
@@ -186,7 +186,7 @@ test('another tab saving a cursor cannot erase a pending choice or revive a reso
 
 test('a rejected sense ID cannot strand valid offline edits on reload', async () => {
   const storage = new Storage();
-  const prefix = 'lexirex.v0.' + second + '.edit.';
+  const prefix = 'talesaurus.v0.' + second + '.edit.';
   for (const [time, changes] of [
     { cursor: { value: 'ice cream.n.01' } },
     { 'known:bat (club).n.01': { value: true }, 'known:bee.n.01': { value: true } },
@@ -228,7 +228,7 @@ test('late replay of a resolved offline edit cannot reopen the conflict', async 
   const operation = crypto.randomUUID();
   const key = 'known:oak.n.01';
   shared.setItem(
-    'lexirex.v0.' + first + '.edit.' + operation,
+    'talesaurus.v0.' + first + '.edit.' + operation,
     JSON.stringify({ operation, time: 1, changes: { [key]: { value: true } } }),
   );
   const result = { fields: { [key]: { value: false, id: 'newer' } }, conflicts: { [key]: true } };

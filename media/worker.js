@@ -1,6 +1,6 @@
 // Only the grade-wide, content-addressed K assets belong under media/K/.
 // Book examples, progress and account identifiers never enter this bucket.
-const SITE = 'https://lexirex.pollos.us';
+const SITE = 'https://vocab.pollos.us';
 const OBJECT = /^\/media\/K\/[a-f0-9]{64}\.(webp|mp3)$/;
 const enc = new TextEncoder();
 const cors = {
@@ -12,7 +12,7 @@ const cors = {
   'Cache-Control': 'private, no-store',
 };
 const empty = (status) => new Response(null, { status, headers: cors });
-const grant = (exp) => enc.encode('lexirex/media/K/v1/' + exp);
+const grant = (exp) => enc.encode('talesaurus/media/K/v1/' + exp);
 
 async function signingKey(env) {
   return crypto.subtle.importKey('raw', enc.encode(env.MEDIA_SECRET),
@@ -24,7 +24,7 @@ async function session(request, env) {
   if (!auth?.startsWith('Bearer ')) return empty(401);
   // Use the caller's token and the publishable key. The database checks
   // deck_access for auth.uid(), including revocations, on every renewal.
-  const response = await fetch(env.SUPABASE_URL + '/rest/v1/rpc/lexirex_catalog', {
+  const response = await fetch(env.SUPABASE_URL + '/rest/v1/rpc/talesaurus_catalog', {
     method: 'POST', redirect: 'manual',
     headers: { Authorization: auth, apikey: env.SUPABASE_PUBLISHABLE_KEY, 'Content-Type': 'application/json' },
     body: '{}',

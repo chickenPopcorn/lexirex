@@ -1,3 +1,4 @@
+-- Undoes 005 under the original names. After 008, run rollback_008.sql first.
 -- BEGIN before this script. Reapply 001_progress.sql and COMMIT in the same transaction.
 set local lock_timeout='5s';
 lock table lexirex.learners, public.lexirex_progress in access exclusive mode;

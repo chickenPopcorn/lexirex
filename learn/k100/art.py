@@ -11,7 +11,7 @@ import tempfile
 from contextlib import closing
 from pathlib import Path
 
-from assets.store import DEFAULT, ROOT
+from assets.store import DEFAULT, ROOT, existing
 
 HERE = Path(__file__).resolve().parent
 PRIVATE = ROOT / ".private"
@@ -25,7 +25,7 @@ STYLE = (
 
 def reference(sid, folder, database=DEFAULT):
     """Export only the selected illustration, its provenance and visual brief."""
-    with closing(sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+    with closing(sqlite3.connect(existing(database).resolve().as_uri() + "?mode=ro", uri=True)) as db:
         db.row_factory = sqlite3.Row
         row = db.execute("""
             SELECT s.id, s.pos, s.gloss, s.image_description, a.version, a.state, a.note, a.metadata,

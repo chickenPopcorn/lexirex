@@ -19,7 +19,7 @@ For measured sheets, the first six fields of a plan entry are the renderer name,
 
 ## Local build
 
-Use an isolated copy of the first batch at `.private/k/lexirex.sqlite3`. The original images and audio stay in that store. The builder uses SQLite read-only. Keep the private typefaces, font licenses and pose sheets alongside the local build. The six base sheets in `.private/story/` are named hands, movement, change, play, nature and banana. Each has a PNG master, the built-in ImageGen prompt as TXT and a WebP export. The hare uses the earlier `.private/motion-lab/hare-poses.webp`. Do not commit private input or output files.
+Use an isolated copy of the first batch at `.private/k/talesaurus.sqlite3`. The original images and audio stay in that store. The builder uses SQLite read-only. Keep the private typefaces, font licenses and pose sheets alongside the local build. The six base sheets in `.private/story/` are named hands, movement, change, play, nature and banana. Each has a PNG master, the built-in ImageGen prompt as TXT and a WebP export. The hare uses the earlier `.private/motion-lab/hare-poses.webp`. Do not commit private input or output files.
 
 Run from the worktree root.
 

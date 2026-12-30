@@ -6,7 +6,7 @@ from pathlib import Path
 from .batch import read_selection, us_definition_slot
 from .context import phrases, save_phrases
 from .division import divisions, save_divisions
-from .store import attach, connect, first_sense_id, master
+from .store import DEFAULT, attach, connect, existing, first_sense_id, master
 
 
 class SenseIdTests(unittest.TestCase):
@@ -52,6 +52,19 @@ class StoreTests(unittest.TestCase):
                 )
             db.execute("""INSERT INTO asset(sense_id,kind,prompt,generator)
                         VALUES('animal','illustration','paint','pending')""")
+
+    def test_a_missing_library_is_named_and_never_replaced(self):
+        path = self.path.with_name(DEFAULT.name)
+        with self.assertRaisesRegex(FileNotFoundError, "No private library"):
+            existing(path)
+        path.with_name("lexirex.sqlite3").touch()
+        for read in (existing, connect):
+            with self.assertRaisesRegex(FileNotFoundError, "Rename lexirex.sqlite3 to talesaurus.sqlite3"):
+                read(path)
+        self.assertFalse(path.exists())
+        path.symlink_to(self.path)
+        self.assertEqual(existing(path), path)
+        connect(path).close()
 
     def test_phrases_are_specific_to_the_sense_and_gloss(self):
         row = dict(id="equipment", spelling="bat", gloss="equipment", contextPhrase="a baseball bat")
