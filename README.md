@@ -43,6 +43,8 @@ Run `uv run --no-project --with playwright python learn/check_story.py` to compa
 
 ### Kindergarten Story review
 
+[Generate and evaluate a watercolor or animation](design/watercolor-pipeline.md) · [Review checklist](learn/k100/review.md)
+
 [Browse 34 animated words](http://127.0.0.1:52492/k-story.html#peek) · [Review all 100](http://127.0.0.1:52492/k-review.html) · [Build and test](learn/k100/README.md)
 
 These drafts are separate from Learn. The review deck uses the existing pronunciation, definition and original art for each sense, with an optional short watercolor animation.

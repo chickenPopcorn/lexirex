@@ -2,9 +2,11 @@
 
 This branch adds a read-only review deck to the [Kindergarten library](../../assets/README.md). It runs independently of Learn, Practice and remembered words. It preserves all review flags, draft status and recordings. Only the review grid includes checked book examples. The cards use the short definitions so that every word can be reviewed.
 
+[Watercolor and animation pipeline](../../design/watercolor-pipeline.md) · [Brief and proof commands](art.py) · [Per-sense review record](review.md)
+
 ## What moves
 
-[The plan](plan.json) keys each sequence to one sense, with a renderer, duration in milliseconds and description. The first batch has 34 short sequences. The other 66 keep their existing paintings. Use motion when a change of state, path, contact or physical property is easier to understand over time. For a few nouns the animation illustrates a use or distinguishing detail. Keep the rest still, especially when movement would draw attention away from the word or the key distinction is a sound.
+[The plan](plan.json) keys each sequence to one sense, with a renderer, duration in milliseconds and description. The first batch has 34 short sequences. The other 66 stay still in Story and have individual movements in Lively. Use motion when a change of state, path, contact or physical property is easier to understand over time. For a few nouns the animation illustrates a use or distinguishing detail. In Lively, use a smaller action when the main distinction is a sound or an object’s appearance.
 
 - [Painted poses](poses.js) cover movement, hand actions, and time lapses. The drawings deliberately hold at points of contact. Compare the handoff between feet and hands in *cartwheel* and the strip pulled down the right side in *peel*.
 - [Painting details](paint.js) use the original illustrations for water, wind, light, wingbeats and suspended objects. Check the rain at the umbrella tips and the cork at the waterline.
@@ -13,7 +15,7 @@ This branch adds a read-only review deck to the [Kindergarten library](../../ass
 
 ## Local build
 
-Use an isolated copy of the first batch at `.private/k/lexirex.sqlite3`. The original images and audio stay in that store. The builder uses SQLite read-only. Keep the private typefaces, font licenses and pose sheets alongside the local build. The six new sheets in `.private/story/` are named hands, movement, change, play, nature and banana. Each has a PNG master, the built-in ImageGen prompt as TXT and a WebP export. The hare uses the earlier `.private/motion-lab/hare-poses.webp`. Do not commit private input or output files.
+Use an isolated copy of the first batch at `.private/k/lexirex.sqlite3`. The original images and audio stay in that store. The builder uses SQLite read-only. Keep the private typefaces, font licenses and pose sheets alongside the local build. The six base sheets in `.private/story/` are named hands, movement, change, play, nature and banana. Each has a PNG master, the built-in ImageGen prompt as TXT and a WebP export. The hare uses the earlier `.private/motion-lab/hare-poses.webp`. Do not commit private input or output files.
 
 Run from the worktree root.
 
@@ -23,15 +25,15 @@ uv run --no-project --with playwright python -m learn.k100.check
 uv run --no-project --with playwright python -m assets.check_review
 ```
 
-Use the same Chromium setup and loopback server as [Story Learn](../../README.md#story-animation-preview). The build writes two standalone files in `.private/cards/`. Keep them together so links work offline. The generated review checklist is in `.private/story/review.csv`. The editorial notes in `.private/story/decisions.csv` are a separate snapshot of this review.
+Use the same Chromium setup and loopback server as [Story Learn](../../README.md#story-animation-preview). The Lively build also needs the private sheets listed in [build.py](build.py) and the studies below. The build writes three standalone files in `.private/cards/`. Keep them together so links work offline. The generated review checklist is in `.private/story/review.csv`. The editorial notes in `.private/story/decisions.csv` are a separate snapshot of this review.
 
 Open [Stories](http://127.0.0.1:52492/k-story.html#peek) or the [review grid](http://127.0.0.1:52492/k-review.html). Select All 100 for the complete set. The word menu is alphabetical, while the page arrows follow batch order. Tap a word to hear it with its action, tap the painting to replay silently, or tap the definition for its recording. Swipe or use arrow keys to navigate. Escape stops playback. None of these actions records progress.
 
 ## Lively comparison
 
-[The additional 66](http://127.0.0.1:52492/k-lively.html) use the existing watercolor paintings with a short movement, a change in light or a closer view of one detail. [All 100](http://127.0.0.1:52492/k-lively.html?all=1) interleaves them with the original 34 Story sequences in batch order. The original `k-story.html` still omits the new movements. The two previews share the deck controls and the same audio. Neither records progress.
+[The additional 66](http://127.0.0.1:52492/k-lively.html) combine small movements in the original paintings with dedicated new poses and layered scenes. [All 100](http://127.0.0.1:52492/k-lively.html?all=1) interleaves them with the original 34 Story sequences in batch order. The original `k-story.html` still omits the new movements. The two previews share the deck controls and the same audio. Neither records progress.
 
-Each entry in [details.js](details.js) supplies the sense, duration, accessible description and drawing routine. Treat the smaller movements as invitations to look, not as demonstrations of the definition. For example, the toy truck stays still while light moves across the grain. The sound words retain their existing word and definition recordings, with no new sound effects. Keep the original paintings for reduced motion, as in the Story deck.
+Each entry in [details.js](details.js) supplies the sense, duration, accessible description and drawing routine. Treat the smaller movements as invitations to look, not as demonstrations of the definition. For example, the toy truck rolls and slows while the grain remains visible on its turning wheels. The sound words retain their existing word and definition recordings, with no new sound effects. Keep the original paintings for reduced motion, as in the Story deck.
 
 The standard build produces both versions. Run `LEXIREX_LIVELY=1 uv run --no-project --with playwright python -m learn.k100.check` to exercise all 100 motions. This checks playback and layout, but judging the relevance of a detail still requires a reader.
 
