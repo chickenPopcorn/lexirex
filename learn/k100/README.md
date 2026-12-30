@@ -64,3 +64,9 @@ The 4 × 3 sheet, master and built-in ImageGen prompt live under `.private/story
 [Replay the blink](http://127.0.0.1:52492/k-lively.html?all=1#eyelash). Six painted poses show the upper lashes closing over the eye and returning a little more slowly. The final open pose is identical to the first. Keep the original painting for reduced motion.
 
 The Lively build uses the 3 × 2 sheet, master and built-in ImageGen prompt stored under `.private/story/eyelash.*`.
+
+### Cucumber
+
+[Replay the cucumber](http://127.0.0.1:52492/k-lively.html?all=1#cucumber). Three overlapping slices spread from a stack to reveal the seeds. Keep the whole cucumber in the same position. The moving slices are drawn back to front so the green rims stay distinct. Reduced motion keeps the original painting.
+
+The Lively sheet has one whole cucumber above three separate slices on transparent paper. Its master, WebP export and built-in ImageGen prompt live under `.private/story/cucumber.*`.

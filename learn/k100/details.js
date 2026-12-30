@@ -409,8 +409,39 @@ detail('ponytail.n.01',2010,'The ponytail sways from its tie.',t=>{
   });
   cut('M85 52Q100 40 97 28L106 26L114 38L103 56L90 59Z');
 });
-detail('cucumber.n.01',1850,'A cool gleam travels over the pale cut slices.',t=>{
-  washArt();sweep(t,204,136,-98,55,17,50,.26,.89);
+// Three isolated slices slip off a small stack. Keep the intact
+// cucumber fixed and always render the nearest slice last.
+sheetOf['accent-cucumber.n.01']='cucumber';
+const slices=[
+  // cell, release time, center on stack, center at rest, radius
+  [2,.37,166,150,190,150,34],
+  [1,.23,159,142,150,161,37],
+  [0,.09,152,134,107,181,41],
+];
+detail('cucumber.n.01',2190,'Three cucumber slices fan out, showing their pale centers and tiny seeds.',t=>{
+  region('cucumber',[0,0,1254,790],-1,33,228,143.64);
+  for(const [cell,delay,x0,y0,x1,y1,r] of slices){
+    const u=clamp((t-delay)/.47);
+    const slide=ease(u);
+    const x=x0+(x1-x0)*slide;
+    // The upper slices drop farther. Each slows as its lower rim meets
+    // the surface and makes a short final roll before coming to rest.
+    const fall=clamp(u/.76);
+    const drop=fall*fall;
+    const settle=clamp((u-.76)/.24);
+    const y=y0+(y1-y0)*drop-(2-cell)*1.15*pulse(settle);
+    const spin=(x1-x)/r*.58;
+    const tilt=(2-cell)*.23*pulse(fall);
+    groundShadow(x,y+r*.91,r*.88,.15*drop);
+    pose(x,y,spin,1,()=>{
+      pen.globalCompositeOperation='source-over';
+      pen.scale(1,Math.cos(tilt));
+      pen.shadowColor='#42472138';
+      pen.shadowBlur=5+5*(1-drop);
+      pen.shadowOffsetY=3+5*(1-drop);
+      region('cucumber',[cell*418,800,418,418],-r*1.1,-r*1.1,r*2.2,r*2.2);
+    });
+  }
 });
 detail('celery.n.01',1990,'The leafy tops tip and spring back.',t=>bobble(t,57,219,.083));
 detail('mustard.n.01',2110,'A glint travels down the spoon to the yellow mustard.',t=>{
