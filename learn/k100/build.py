@@ -62,7 +62,7 @@ def build():
     poses = {
         name: uri("image/webp", (ART / (name + ".webp")).read_bytes())
         for name in ("robin", "parrot", "beaver", "eagle", "eyelash", "cucumber", "grumpy", "furry", "helm-clear",
-                     "porch", "rocking", "hawk")
+                     "porch", "rocking", "hawk", "accident")
     }
     lively = page.replace("{{DETAILS}}", "Object.assign(media,"+encode(poses)+");\n"+details)
     page = page.replace("{{DETAILS}}","")

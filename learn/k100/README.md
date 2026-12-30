@@ -108,3 +108,9 @@ Keep the 4 × 3 sheet, WebP and built-in ImageGen prompt under `.private/story/f
 [Replay the hawk](http://127.0.0.1:52492/k-lively.html?all=1#adventure). Two wingbeats, a glide and one more stroke take the bird over the peak. Keep the head aligned across the ten painted exposures and leave the explorer and mountain stationary. Reduced motion uses the original mountain scene.
 
 Keep the 5 × 2 sheet, 960 × 384 transparent WebP and built-in ImageGen prompt under `.private/story/hawk.*`.
+
+### Accident
+
+[Replay the spill](http://127.0.0.1:52492/k-lively.html?all=1#accident). The child reaches for the mug, tips it by mistake and watches the milk spread. Paint the milk, contact shadows and tabletop together in each frame. Hold the last pose on the spill. Reduced motion uses the original illustration.
+
+Keep the 4 × 3 sheet, WebP and built-in ImageGen prompt under `.private/story/accident.*`.

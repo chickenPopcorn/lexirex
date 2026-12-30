@@ -729,15 +729,16 @@ detail('laughter.n.01',1900,'The friends rock back with two little laughs.',t=>{
 detail('argue.v.01',2060,'The teddy catches the light between two people who disagree.',t=>{
   focus(t,132,130,.093);sweep(t,79,134,85,-5,31,30,-.24,.39);
 });
-detail('accident.n.01',1930,'A last drop spills out and the puddle spreads.',t=>{
-  washArt();
-  layer(()=>{
-    const a=windowed(t,.22,.8);
-    pen.beginPath();pen.ellipse(169,206,19+34*a,5+5*a,.065,0,TAU);
-    pen.fillStyle='#fffcf2';pen.fill();
-    if(t<.54)speck(92+15*t,179+62*t*t,3.3,'#fff9e9');
-  });
-  ring(101,197,17*windowed(t,.5,.95),pulse(clamp((t-.5)*2))*.76,'#a09279');
+// Keep the milk, its shadow and the table grain together in each
+// exposure. The tip happens quickly, then the spreading pool slows.
+const spillDuration=2790;
+sheetOf['accent-accident.n.01']='accident';
+detail('accident.n.01',spillDuration,'A child reaches out and accidentally tips a cup. Milk spills across the table.',t=>{
+  const frame=indexAt(t*spillDuration,[
+    335,535,685,785,860,953,1080,1240,1440,1680,1960
+  ]);
+  const x=frame%4*362,y=Math.floor(frame/4)*362;
+  region('accident',[x,y,362,362],-2,-2,244,244);
 });
 // The top handle is painted in the hand layer. Anchor its base at
 // the rim, then rotate the arm and wheel about the same brass hub.
