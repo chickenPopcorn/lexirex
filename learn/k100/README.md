@@ -27,7 +27,7 @@ uv run --no-project --with playwright python -m assets.check_review
 
 Use the same Chromium setup and loopback server as [Story Learn](../../README.md#story-animation-preview). The Lively build also needs the private sheets listed in [build.py](build.py) and the studies below. The build writes three standalone files in `.private/cards/`. Keep them together so links work offline. The generated review checklist is in `.private/story/review.csv`. The editorial notes in `.private/story/decisions.csv` are a separate snapshot of this review.
 
-Open [Stories](http://127.0.0.1:52492/k-story.html#peek) or the [review grid](http://127.0.0.1:52492/k-review.html). Select All 100 for the complete set. The word menu is alphabetical, while the page arrows follow batch order. Tap a word to hear it with its action, tap the painting to replay silently, or tap the definition for its recording. Swipe or use arrow keys to navigate. Escape stops playback. None of these actions records progress.
+Open [Stories](http://127.0.0.1:52492/k-story.html#peek) or the [review grid](http://127.0.0.1:52492/k-review.html). Select All 100 for the complete set. The word menu is alphabetical, while the page arrows follow batch order. Each animation holds its final frame for three seconds before looping silently. Tap the painting to restart immediately, the word to hear it with its action, or the definition for its recording. Reduced motion keeps a still image. The review parameter `?hold` keeps the first frame still until playback is requested. Swipe or use arrow keys to navigate. Escape stops playback. None of these actions records progress.
 
 ## Lively comparison
 

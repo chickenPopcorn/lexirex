@@ -11,6 +11,8 @@ const linkedWord=()=>words.find(w=>w.spelling===location.hash.slice(1));
 const initial=linkedWord();
 let list=params.has('all')||(initial&&!animated.includes(initial)) ? words : animated;
 let card=initial||list[0], activeClip, request, clock, revision=0;
+const loopPauseMs=3000;
+let loopTimer=null,autoPlay=false;
 const tabs=[el('motion'),el('all')];
 el('motion').textContent=(lively?'Details (':'Stories (')+animated.length+')';
 el('all').textContent='All '+words.length;
@@ -38,6 +40,8 @@ function silence(){
 }
 function halt(){
   revision++;
+  clearTimeout(loopTimer);
+  loopTimer=null;autoPlay=false;
   cancelAnimationFrame(request);
   clock?.cancel();clock=null;
 }
@@ -67,6 +71,7 @@ function recipe(){
 async function replay(still=false){
   halt();
   const desc=recipe(), rev=revision;
+  autoPlay=!!desc && !still;
   if(!desc||document.hidden)return;
   const [name,duration]=desc;
   const sheet=name==='leap'?'hare-poses':sheetOf[name];
@@ -88,12 +93,16 @@ async function replay(still=false){
       const t=clamp(clock.currentTime/duration);
       paintScene(render,t,'story');
       if(t<1)request=requestAnimationFrame(frame);
-      else {clock.cancel();clock=null}
+      else {
+        clock.cancel();clock=null;
+        // Hold the painted ending without redrawing it or restarting narration.
+        loopTimer=setTimeout(()=>replay(),loopPauseMs);
+      }
     };
     request=requestAnimationFrame(frame);
   }catch{
     if(rev===revision){
-      canvas.hidden=true;poster.hidden=false;
+      autoPlay=false;canvas.hidden=true;poster.hidden=false;
       el('error').textContent='Showing the still illustration.';
     }
   }
@@ -111,7 +120,6 @@ function present(speak=true,run=true){
   poster.alt=card.spelling;
   el('picture').disabled=!item;
   el('picture').setAttribute('aria-label',item?item[2]+' Replay illustration.':card.spelling);
-  el('repeat').hidden=!item;
   statusLine.hidden=!!item;
   statusLine.textContent=reduced.matches?'Reduced motion':'Still illustration';
   if(speak)say();
@@ -155,7 +163,7 @@ field.onchange=()=>choose(list.find(w=>w.spelling===field.value));
 el('prev').onclick=()=>step(-1);el('next').onclick=()=>step(1);
 el('gloss').onclick=()=>say(true);
 el('word').onclick=el('hear').onclick=()=>{say();replay()};
-el('picture').onclick=el('repeat').onclick=()=>{silence();replay()};
+el('picture').onclick=()=>{silence();replay()};
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape')stop();
   if(e.altKey||e.ctrlKey||e.metaKey||e.target===field)return;
@@ -180,7 +188,16 @@ window.addEventListener('hashchange',()=>{
   const target=linkedWord();
   if(target)choose(target,false);
 });
-window.addEventListener('pagehide',stop);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
-reduced.addEventListener('change',()=>present(false,false));
+function suspend(){
+  const resume=autoPlay;
+  stop();
+  autoPlay=resume;
+}
+window.addEventListener('pagehide',suspend);
+window.addEventListener('pageshow',e=>{if(e.persisted && autoPlay)replay()});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)suspend();
+  else if(autoPlay)replay();
+});
+reduced.addEventListener('change',()=>present(false,!params.has('hold')));
 choose(card,false,!params.has('hold'));

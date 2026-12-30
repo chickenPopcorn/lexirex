@@ -41,7 +41,7 @@ with sync_playwright() as api:
         await poster.decode();
         const setup=plan[word.sense_id];
         if(!setup){
-          if(!canvas.hidden||poster.hidden||!el('repeat').hidden)throw Error('Unexpected motion '+word.spelling);
+          if(!canvas.hidden||poster.hidden||!el('picture').disabled || loopTimer!==null)throw Error('Unexpected motion '+word.spelling);
           results[word.spelling]=null;
           continue;
         }
@@ -84,7 +84,7 @@ with sync_playwright() as api:
         # Check the live replay control, not just the isolated scene. A light
         # sweep across the boards also changes pixels but leaves the backrest still.
         p.locator("#jump").select_option("porch")
-        p.locator("#repeat").click()
+        p.locator("#picture").click()
         p.wait_for_function("clock && !canvas.hidden")
         p.evaluate("""async()=>{
           clock.pause();
@@ -115,7 +115,7 @@ with sync_playwright() as api:
         p.locator('#jump').select_option(word)
         p.wait_for_function("clock && clock.currentTime>25 && !canvas.hidden")
         expect(p.locator('#word')).to_have_text(word)
-        p.locator('#repeat').click()
+        p.locator('#picture').click()
         p.wait_for_function("clock && clock.currentTime>25 && !activeClip")
     p.set_viewport_size(dict(width=390,height=844))
     p.locator('#jump').select_option('cartwheel')
@@ -135,7 +135,7 @@ with sync_playwright() as api:
     p.wait_for_function('clock && !!activeClip && !activeClip.paused')
     p.locator('#gloss').click()
     p.wait_for_function('activeClip.src===card.gloss_audio && !activeClip.paused')
-    p.locator('#repeat').click()
+    p.locator('#picture').click()
     p.wait_for_function('!activeClip && clock && clock.currentTime>50')
     p.keyboard.press("Escape")
     assert p.evaluate("!clock && !activeClip && !poster.hidden")
@@ -143,7 +143,21 @@ with sync_playwright() as api:
     p.locator('#prev').click()
     expect(p.locator('#word')).to_have_text('peel')
     p.wait_for_function('clock && !canvas.hidden')
-    p.wait_for_function('!clock && !canvas.hidden')
+    expect(p.locator('#repeat')).to_have_count(0)
+    p.wait_for_function('!clock && !canvas.hidden && loopTimer!==null')
+    # Hold the final frame without audio or an animation clock, then start one silent pass.
+    p.evaluate('''async()=>{
+      const start=performance.now(), last=canvas.toDataURL();
+      await new Promise(resolve=>setTimeout(resolve,2500));
+      if(clock || activeClip || canvas.toDataURL()!==last)throw Error('Final frame lost');
+      while(!clock && performance.now()-start<3900)await new Promise(requestAnimationFrame);
+      if(!clock || performance.now()-start<2900 || activeClip || loopTimer!==null)
+        throw Error('Expected a silent restart after three seconds');
+      clock.finish();
+    }''')
+    p.wait_for_function('loopTimer!==null')
+    p.keyboard.press('Escape')
+    assert p.evaluate('!clock && loopTimer===null && !autoPlay && !poster.hidden')
     for w,h in [(320,568),(390,844),(768,1024),(844,390),(1000,760)]:
         p.set_viewport_size(dict(width=w,height=h))
         assert p.evaluate("""()=>{
@@ -161,7 +175,7 @@ with sync_playwright() as api:
         await poster.decode();
         const landing=word.spelling==='hopscotch';
         if(landing)await new Promise(requestAnimationFrame);
-        if(canvas.hidden===landing || poster.hidden!==landing || clock || !el('repeat').hidden)return false;
+        if(canvas.hidden===landing || poster.hidden!==landing || clock || !el('picture').disabled || loopTimer!==null)return false;
       }
       return true
     }""")

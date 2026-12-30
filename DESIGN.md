@@ -191,7 +191,7 @@ Reuse the paper material for new manipulable pieces. A letter tile can use the s
 
 **Practice.** Reuse the typography, color, original media and quiet spacing. Each round has one question and a clear answer action. Practice audio must not give away an answer. Let the learner retry and advance deliberately. See [the six exercises](PRODUCT.md#practice).
 
-**Watercolor production and review.** Use the [picture and animation pipeline](design/watercolor-pipeline.md) for generation, poses, contact points, compositing and visual acceptance. A vocabulary animation plays once, settles, and leaves a clear still. UI transition durations apply to controls. In the K preview, use an underline for keyboard focus on definitions and indicate illustration focus on Play again. Keep the painting free of focus rectangles.
+**Watercolor production and review.** Use the [picture and animation pipeline](design/watercolor-pipeline.md) for generation, poses, contact points, compositing and visual acceptance. In the Kindergarten decks, hold the final frame for three seconds, then loop silently. Omit a separate replay button. Respect reduced motion. UI transition durations apply to controls. In the K preview, use an underline for keyboard focus on definitions and mark illustration focus with a short underline. Keep the painting free of focus rectangles.
 
 **Image generation.** Use the built-in image generator for artwork alone. The following is a reusable starting prompt. Replace both brackets with details of the intended meaning.
 
