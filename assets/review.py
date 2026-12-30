@@ -8,6 +8,7 @@ import json
 from design.stock import inline_stock
 
 from .batch import BATCH
+from .context import phrases
 from .division import divisions
 from .store import DEFAULT, HERE, ROOT, connect
 
@@ -35,11 +36,14 @@ def typography():
 def export(db, out, *, story_ids=None):
     records = []
     printed = divisions(db)
+    contexts = phrases(db)
     for row in db.execute(
         "SELECT * FROM review_queue WHERE batch_id IN (?,?) ORDER BY batch_id,position", (BATCH, "k-stretch-02")
     ):
         card = dict(row)
         card["wordBreaks"] = printed.get(row["sense_id"])
+        if row["sense_id"] in contexts:
+            card["contextPhrase"] = contexts[row["sense_id"]]
         card["position"] = len(records) + 1
         for item in db.execute(
             """SELECT a.kind,a.note,m.mime,m.content FROM asset a JOIN media m
@@ -85,6 +89,7 @@ def export(db, out, *, story_ids=None):
         "position",
         "spelling",
         "wordBreaks",
+        "contextPhrase",
         "ipa",
         "pos",
         "gloss",

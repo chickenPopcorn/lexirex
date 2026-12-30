@@ -71,7 +71,7 @@ def build():
     review = (DEFAULT.parent / "review.html").read_text()
     fonts, licenses = typography()
     fields = ("sense_id", "spelling", "ipa", "gloss", "illustration", "word_audio", "gloss_audio")
-    items = [{field: r.get(field) for field in (*fields, "wordBreaks")} for r in records]
+    items = [{field: r.get(field) for field in (*fields, "wordBreaks", "contextPhrase")} for r in records]
     if not all(all(row[f] for f in fields if f != "gloss_audio") for row in items):
         raise ValueError("Missing draft word, definition or media")
     page = render(items, plan, assets, fonts, licenses)

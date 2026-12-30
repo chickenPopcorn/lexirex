@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>{{LEVEL}} words · LexiRex</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #ece9e0;
+      color: #342f2a;
+      font:
+        18px/1.45 Georgia,
+        serif;
+      margin: 0 auto;
+      padding: clamp(16px, 4vw, 60px);
+      max-width: 1090px;
+    }
+    h1 {
+      font-weight: 400;
+      line-height: 1.15;
+      font-size: clamp(34px, 5vw, 54px);
+      margin: 12px 0;
+    }
+    small,
+    span {
+      color: #665d50;
+    }
+    p {
+      margin: 10px 0;
+    }
+    a,
+    button {
+      color: #405537;
+      text-underline-offset: 4px;
+    }
+    nav {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 24px 0 0;
+    }
+    button,
+    input {
+      font: inherit;
+      color: inherit;
+      background: #fffcf1;
+      padding: 10px 14px;
+      border: 0;
+      border-radius: 10px;
+      box-shadow: 0 2px 1px #d9d0bb;
+    }
+    button {
+      cursor: pointer;
+    }
+    button[aria-pressed="true"] {
+      color: white;
+      background: #486044;
+    }
+    input {
+      width: 100%;
+      min-width: 0;
+    }
+    section {
+      border-radius: 14px;
+      background: #fffcf1;
+      padding: 4px clamp(12px, 3vw, 32px);
+      box-shadow:
+        0 2px #ded4bc,
+        0 10px 20px #59472417;
+    }
+    article {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr 1fr;
+      gap: 18px;
+      padding: 16px 0;
+      align-items: center;
+    }
+    article + article {
+      border-top: 1px solid #ded8c9;
+    }
+    article a {
+      font-size: 21px;
+    }
+    article span {
+      font-size: 16px;
+    }
+    article > span:first-child {
+      font-size: 21px;
+      color: #405537;
+    }
+    header {
+      display: flex;
+      gap: 18px;
+      align-items: center;
+      margin: 18px 0;
+    }
+    #count {
+      white-space: nowrap;
+    }
+    #hint {
+      color: #665d50;
+      max-width: 72ch;
+    }
+    section:empty:before {
+      content: "No matching words.";
+    }
+    @media (max-width: 670px) {
+      article {
+        grid-template-columns: 1fr;
+        gap: 5px;
+      }
+      button {
+        font-size: 16px;
+      }
+      nav {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+      header {
+        flex-wrap: wrap;
+        gap: 9px;
+      }
+    }
+    article .compare {
+      font-size: 16px;
+      color: #665d50;
+    }
+    .compare a,
+    .sources a {
+      font-size: 17px;
+    }
+    .sources {
+      font-size: 16px;
+      margin-top: 6px;
+      color: #665d50;
+    }
+    .compare div {
+      margin: 0 0 6px;
+    }
+    .check {
+      font-size: 16px;
+      line-height: 1.35;
+      margin: 6px 0 0;
+      color: #486044;
+    }
+    #kind,
+    #number {
+      font: inherit;
+      color: #405537;
+      background: #fffcf1;
+      padding: 6px;
+      border: 1px solid #c7bba3;
+      border-radius: 6px;
+    }
+    article .base {
+      font-size: 24px;
+      color: #405537;
+    }
+    article .base small {
+      font-size: 15px;
+    }
+    article .example {
+      display: block;
+      font-style: italic;
+      margin-top: 2px;
+    }
+    article .flag {
+      display: block;
+      color: #85411e;
+      margin-top: 4px;
+    }
+    #options {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 28px;
+      margin: 0 0 16px;
+    }
+    #options[hidden] {
+      display: none;
+    }
+    #options input {
+      width: auto;
+      box-shadow: none;
+      accent-color: #486044;
+    }
+    #noun-options:not([hidden]) {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 20px;
+      margin: 0 0 16px;
+    }
+    #noun-options a {
+      font-size: 16px;
+    }
+    article .noun-note {
+      color: #405537;
+    }
+  </style>
+  <main>
+    <small>LexiRex · Private editorial review</small>
+    <h1>{{LEVEL}} words</h1>
+    <p>
+      {{TOTAL}} original entries ·
+      <a href="audit.csv">Download the full audit</a>
+    </p>
+    <nav aria-label="Word list"></nav>
+    <header>
+      <input
+        type="search"
+        placeholder="Find a word or form"
+        aria-label="Find a word or form"
+      /><span id="count" role="status"></span>
+    </header>
+    <p id="hint"></p>
+    <div id="noun-options" hidden>
+      <select id="number" aria-label="Filter by noun form">
+        <option value="">All study words</option>
+        <option value="nouns">All noun notes</option>
+        <option value="uncountable">No usual plural</option>
+        <option value="unchanged">Same plural</option>
+        <option value="irregular">Irregular plural</option>
+        <option value="pluralOnly">Plural only</option>
+        <option value="usuallyPlural">Usually plural</option>
+      </select>
+      <a href="noun-forms.csv">Download noun notes</a>
+    </div>
+    <div id="options" hidden>
+      <label><input type="checkbox" id="flags" /> Flagged only</label
+      ><select id="kind" aria-label="Meaning check">
+        <option value="">All meanings</option>
+        <option value="related">Related use</option>
+        <option value="different">Different meaning</option></select
+      ><a id="export" href="new-bases.csv">Download CSV</a>
+    </div>
+    <section></section>
+  </main>
+  <script id="wordlist-data" type="application/json">
+    {{DATA}}
+  </script>
+  <script>
+    const { rows, drafts } = JSON.parse(
+      document.getElementById("wordlist-data").textContent,
+    );
+    const lookup = new Map(rows.map((r) => [r.id, r]));
+    const flag = document.querySelector("#flags");
+    const kind = document.querySelector("#kind");
+    const number = document.querySelector("#number");
+    for (const option of [...number.options].slice(1)) {
+      const count = rows.filter((r) =>
+        option.value === "nouns" ? r.numberType : r.numberType === option.value,
+      ).length;
+      if (count) option.textContent += " · " + count;
+      else option.remove();
+    }
+    // Unrecorded plural hints link back to their base and have no media of their own.
+    const irregular = rows.filter((r) => r.displayForm);
+    const recorded = new Set(
+      irregular.map((r) => r.baseId + "|" + r.word.toLowerCase()),
+    );
+    for (const base of rows) {
+      for (const word of base.irregularPlurals) {
+        if (!recorded.has(base.id + "|" + word.toLowerCase()))
+          irregular.push({
+            word,
+            heading: word,
+            baseId: base.id,
+            baseWord: base.word,
+            gloss: "Plural of " + base.word + ".",
+          });
+      }
+    }
+    function pool(key) {
+      if (key === "linked") return irregular;
+      if (key === "needsBase") return drafts.filter((r) => !r.studyIds.length);
+      if (key === "studyMatches")
+        return drafts.filter((r) => r.studyIds.length);
+      return rows.filter((r) => r.status === key);
+    }
+    const groups = {
+      keep: [
+        "Study list",
+        "Noun notes apply to the meaning shown here. Regular forms stay hidden.",
+      ],
+      linked: ["Irregular forms", "Only unexpected changes are shown here."],
+      needsBase: [
+        "New bases",
+        "These headwords are missing from the study list. Check the source forms before adding a meaning.",
+      ],
+      studyMatches: [
+        "Study matches",
+        "These spellings are already on the study list. Compare each proposed use with the existing meaning before deciding whether to teach it.",
+      ],
+      excluded: [
+        "Excluded",
+        "Older forms, duplicate spellings and uncommon meanings omitted from this US English list.",
+      ],
+      number: ["Numbers", "These entries are excluded from the study list."],
+    };
+    const el = (tag, text) => {
+        let e = document.createElement(tag);
+        e.textContent = text;
+        return e;
+      },
+      input = document.querySelector("input");
+    if (pool("review").length)
+      groups.review = [
+        "Needs review",
+        "Resolve these cases before generating media.",
+      ];
+    function cardLink(row, label) {
+      const x = el(row.link ? "a" : "span", label);
+      if (row.link) x.href = row.link;
+      return x;
+    }
+    for (const [key, [name]] of Object.entries(groups)) {
+      const b = el(
+        "button",
+        name + " · " + pool(key).length.toLocaleString("en-US"),
+      );
+      b.dataset.key = key;
+      b.onclick = () => {
+        input.value = "";
+        flag.checked = false;
+        kind.value = "";
+        location.hash = key;
+        show();
+      };
+      document.querySelector("nav").append(b);
+    }
+    let displayedHash;
+    function show() {
+      displayedHash = location.hash;
+      const [tab, filter] = location.hash.slice(1).split("/");
+      const key = Object.hasOwn(groups, tab) ? tab : "keep";
+      document.querySelector("#noun-options").hidden =
+        key !== "keep" || number.options.length === 1;
+      number.value = key === "keep" ? filter || "" : "";
+      for (const b of document.querySelectorAll("nav button"))
+        b.setAttribute("aria-pressed", String(b.dataset.key === key));
+      const s = input.value.trim().toLowerCase();
+      const isDraft = key === "needsBase" || key === "studyMatches";
+      kind.hidden = key !== "studyMatches";
+      document.querySelector("#export").href =
+        key === "needsBase" ? "new-bases.csv" : "study-matches.csv";
+      document.querySelector("#options").hidden = !isDraft;
+      const matches = pool(key)
+        .filter(
+          (r) =>
+            (!number.value ||
+              (number.value === "nouns"
+                ? r.numberType
+                : r.numberType === number.value)) &&
+            (kind.hidden || !kind.value || r.check === kind.value) &&
+            (!isDraft || !flag.checked || r.reviewNote) &&
+            (!s ||
+              [
+                r.word,
+                r.heading,
+                r.baseWord,
+                r.related,
+                r.nounNote,
+                r.contextPhrase,
+                ...(r.sources || []).map((f) => f.word),
+              ].some((v) => v?.toLowerCase().includes(s))),
+        )
+        .sort((a, b) => a.word.localeCompare(b.word));
+      document.querySelector("#count").textContent =
+        matches.length === 1
+          ? "1 entry"
+          : matches.length.toLocaleString("en-US") + " entries";
+      document.querySelector("#hint").textContent = groups[key][1];
+      document.querySelector("section").replaceChildren(
+        ...matches.map((r) => {
+          if (isDraft) {
+            const a = el("article", ""),
+              title = el("div", r.word),
+              body = el("div", r.gloss || "Meaning pending"),
+              refs = el("div", "From "),
+              compare = el("div", "");
+            refs.className = "sources";
+            compare.className = "compare";
+            const explanation = el(
+              "p",
+              {
+                related: "Related use. ",
+                different: "Different meaning. ",
+                new: "",
+                pending: "Check again. ",
+              }[r.check] + r.explanation,
+            );
+            explanation.className = "check";
+            body.append(explanation);
+            function compareWith(id, label) {
+              const x = lookup.get(id),
+                box = el("div", label + " "),
+                dest = cardLink(x, x.heading);
+              box.append(dest, el("br", ""), x.gloss);
+              compare.append(box);
+            }
+            r.studyIds.forEach((id) => compareWith(id, "On file"));
+            r.linkedFormIds.forEach((id) =>
+              compareWith(lookup.get(id).baseId, "Linked to"),
+            );
+            if (r.compareId) compareWith(r.compareId, "Compare");
+            title.className = "base";
+            title.append(el("small", r.pos === "n" ? " · noun" : " · verb"));
+            if (r.contextPhrase) {
+              const ex = el("span", r.contextPhrase);
+              ex.className = "example";
+              title.append(ex);
+            }
+            if (r.reviewNote) {
+              const note = el("span", r.reviewNote);
+              note.className = "flag";
+              body.append(note);
+            }
+            r.sources.forEach((f, i) => {
+              const source = lookup.get(f.id),
+                dest = cardLink(source, f.word);
+              dest.title = source.gloss;
+              if (i) refs.append(", ");
+              refs.append(dest);
+            });
+            title.append(refs);
+            a.append(title, body, compare);
+            return a;
+          }
+          const a = el("article", ""),
+            link = cardLink(r, r.heading);
+          const target = lookup.get(r.baseId);
+          const note = el("span", r.nounNote || r.related || r.reason || "");
+          if (r.nounNote) note.className = "noun-note";
+          if (target) {
+            const dest = cardLink(target, target.heading);
+            note.replaceChildren("→ ", dest);
+          } else if (r.candidates)
+            note.textContent = r.reason + " · " + r.candidates.join(", ");
+          else if (r.baseWord)
+            note.textContent =
+              "Check “" +
+              r.baseWord +
+              "” · " +
+              (r.pos === "n" ? "noun" : "verb");
+          a.append(link, el("div", r.gloss), note);
+          return a;
+        }),
+      );
+    }
+    kind.onchange = flag.onchange = show;
+    number.onchange = () => {
+      location.hash = number.value ? "keep/" + number.value : "keep";
+      show();
+    };
+    input.oninput = show;
+    window.onhashchange = () => {
+      if (displayedHash !== location.hash) show();
+    };
+    show();
+  </script>
+</html>

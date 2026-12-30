@@ -3,6 +3,7 @@
 import re
 import subprocess
 import wave
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
@@ -106,6 +107,33 @@ def tokens(text):
     return re.findall(r"[a-z0-9]+", text.casefold())
 
 
+def shared_pause(samples, rate, left, right):
+    """Move a split through speech to a nearby sustained pause, if one exists."""
+    midpoint = (left["end"] + right["start"]) / 2
+    start = max(left["start"] + 0.15, midpoint - 0.85)
+    end = min(right["end"] - 0.15, midpoint + 0.85)
+    step = round(rate * 0.01)
+    chunk = samples[round(start * rate):round(end * rate)]
+    if len(chunk) < 15 * step:
+        return None
+    frames = chunk[:len(chunk) // step * step].reshape(-1, step)
+    quiet = np.sqrt(np.mean(frames**2, axis=1)) < 0.00085
+    center = round((midpoint - start) * rate / step)
+    # Preserve ordinary timed cuts. Only intervene if there is sound on
+    # both sides of the 100 ms gap between the default windows.
+    if center < 8 or center + 8 > len(quiet):
+        return None
+    if quiet[center - 8:center - 4].all() or quiet[center + 4:center + 8].all():
+        return None
+    edges = np.flatnonzero(np.diff(np.r_[False, quiet, False]))
+    # A brief stop inside a word can be nearer than the actual pause.
+    gaps = [(b - a, (a + b) / 2) for a, b in edges.reshape(-1, 2) if b - a >= 18]
+    if not gaps:
+        return None
+    _, mid = max(gaps, key=lambda gap: (gap[0], -abs(gap[1] - center)))
+    return float(start + mid * step / rate)
+
+
 def split(job, folder, out, overrides, hear=None):
     name, kind = job["name"], job["kind"]
     request = job["request"]
@@ -113,6 +141,14 @@ def split(job, folder, out, overrides, hear=None):
     source_rate, raw = master(wav, request["seconds"])
     clips = []
     lines = request["transcript"]
+    pauses = {}
+    for i, (left, right) in enumerate(pairwise(lines)):
+        if any(f"{name}/{sid}" in overrides for sid in job["ids"][i:i + 2]):
+            continue
+        if abs(right["start"] - left["end"] - 1) < 0.001:
+            pause = shared_pause(raw, source_rate, left, right)
+            if pause is not None:
+                pauses[i] = pause
     with wave.open(str(out / (name + "-review.wav")), "wb") as reel:
         reel.setparams((1, 2, source_rate, 0, "NONE", ""))
         for i, (sid, row) in enumerate(zip(job["ids"], lines, strict=True)):
@@ -121,8 +157,14 @@ def split(job, folder, out, overrides, hear=None):
             start, end = max(0, row["start"] - 0.43), min(len(raw) / rate, row["end"] + 0.47)
             if i:
                 start = max(start, (lines[i - 1]["end"] + row["start"]) / 2)
+            elif row["start"] <= 0.5:
+                # A short opening cue can start at sample zero. Let trim inspect
+                # the whole lead-in and flag speech at the edge for listening.
+                start = 0
             if i + 1 < len(lines):
                 end = min(end, (row["end"] + lines[i + 1]["start"]) / 2)
+            start = pauses.get(i - 1, start)
+            end = pauses.get(i, end)
             if key in overrides:
                 take = overrides[key]
                 if not re.fullmatch(r"[A-Za-z0-9_-]+\.wav", take["wav"]):

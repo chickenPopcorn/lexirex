@@ -84,7 +84,7 @@ function card(w){
   link.setAttribute('aria-label','Open '+w.spelling+' card');
   item('footer').before(link);
  }
- printHeadword(item('.title'),w.spelling,w.wordBreaks);
+ printHeadword(item('.title'),w.spelling,w.wordBreaks,w.contextPhrase);
  item('.phon span').textContent='/'+w.ipa+'/';
  item('.phon').setAttribute('aria-label','Hear '+w.spelling);
  item('.meaning').textContent=w.gloss;

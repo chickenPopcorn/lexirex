@@ -7,3 +7,16 @@
   color: var(--action);
   padding-inline: .014em;
 }
+.word-context {
+  color: var(--secondary);
+  font-size: .65em;
+  font-weight: 400;
+  letter-spacing: normal;
+}
+:is(h1,h2):has(> .word-context) {
+  text-wrap: balance;
+  line-height: 1.12;
+}
+.stage h1 > .word-context {
+  font: 400 clamp(20px, 8cqw, 50px)/1.12 Book, Georgia, serif;
+}
