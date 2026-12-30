@@ -1,7 +1,9 @@
 // Only metadata and expiring URLs are held in memory. The browser requests media on use.
-export async function loadMedia(manifest, bucket) {
+export const mediaOrigin = 'https://lexirex-media.rxie25.workers.dev';
+
+export async function loadMedia(manifest, bucket, authorize) {
   const deck = manifest.deck.map((card) => ({ ...card }));
-  const catalog = { deck, sounds: {}, relationArt: {} };
+  const catalog = { deck, sounds: {}, relationArt: {}, sheets: {} };
   const refs = [];
   for (const card of deck) {
     for (const key of ['src', 'voice', 'meaningVoice']) refs.push([card, key, card[key]]);
@@ -15,6 +17,26 @@ export async function loadMedia(manifest, bucket) {
   let expires = 0;
   let pending;
   async function sign() {
+    if (authorize) {
+      const ticket = await authorize();
+      if (ticket) {
+        const { sig, exp, sheets } = ticket;
+        if (!sig || !Number.isSafeInteger(exp) || !sheets) throw Error('Invalid media grant');
+        const query = new URLSearchParams({exp, sig});
+        function url(path) {
+          if (!/^media\/K\/[a-f0-9]{64}\.(webp|mp3)$/.test(path)) throw Error('Invalid asset key');
+          return mediaOrigin + '/' + path + '?' + query;
+        }
+        const updated = refs.map(([, , path]) => url(path));
+        const motion = Object.entries(sheets).map(([key,path]) => [key,url(path)]);
+        refs.forEach(([item,key], i) => { item[key] = updated[i]; });
+        Object.assign(catalog.sheets, Object.fromEntries(motion));
+        expires = Date.now() + 45 * 60 * 1000;
+        return;
+      }
+    }
+    // During the cutover an unavailable Worker can use the existing private
+    // Storage policies for still cards. Never retry a denied grant here.
     const urls = new Map();
     const batches = [];
     for (let i = 0; i < paths.length; i += 100) batches.push(paths.slice(i, i + 100));
@@ -28,7 +50,7 @@ export async function loadMedia(manifest, bucket) {
     }));
     if (paths.some((path) => !urls.has(path))) throw Error('Missing private media');
     for (const [item, key, path] of refs) item[key] = urls.get(path);
-    expires = Date.now() + 45 * 60 * 1000;
+    expires = Date.now() + (authorize ? 60 : 2700) * 1000;
   }
   catalog.renew = () => {
     if (Date.now() < expires) return Promise.resolve();

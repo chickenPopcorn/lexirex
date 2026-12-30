@@ -1,8 +1,9 @@
 import { $, bar, button, link, node, picture, play, stop } from './ui.js';
 import { arrow, bindCardArrows, bindSwipe, departure, speaker } from './widgets.js';
 import { activeWords, nextCard } from './sync.js';
+import { illustration } from './motion.js';
 
-export function reader({ deck, progress, signal, review, home }) {
+export function reader({ deck, sheets, progress, signal, review, home }) {
   const stage = node('div', 'stage');
   const article = node('article', 'stock');
   const nav = node('nav', 'turn');
@@ -20,8 +21,12 @@ export function reader({ deck, progress, signal, review, home }) {
   const middle = node('div', 'middle');
   middle.append(count, status, undo);
   nav.append(left, middle, hint, right);
-  const title = button('', 'headword', () => play(current.voice, say));
-  const say = button('', 'ipa', () => play(current.voice, say));
+  function pronounce() {
+    motion.show(current);
+    play(current.voice, say);
+  }
+  const title = button('', 'headword', pronounce);
+  const say = button('', 'ipa', pronounce);
   say.innerHTML = speaker;
   const phon = node('span');
   say.append(phon);
@@ -35,6 +40,7 @@ export function reader({ deck, progress, signal, review, home }) {
   );
   const citation = node('cite');
   article.append(h, say, img, body, citation);
+  const motion = illustration(img, sheets, signal);
   stage.append(article);
   const layout = node('div', 'reader-layout');
   const practice = link('Practice', 'practice');
@@ -67,6 +73,7 @@ export function reader({ deck, progress, signal, review, home }) {
     phon.textContent = '/' + card.ipa + '/';
     img.src = card.src;
     img.alt = card.alt;
+    motion.show(card);
     const x = card.example;
     citation.hidden = !x;
     if (x) {
@@ -123,6 +130,7 @@ export function reader({ deck, progress, signal, review, home }) {
     if (layer) stage.append(layer);
     if (following) display(following, false);
     else {
+      motion.stop();
       article.inert = true;
       article.style.visibility = 'hidden';
       hintLine.hidden = nav.hidden = true;

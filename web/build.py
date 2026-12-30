@@ -160,6 +160,14 @@ def build(preview=False):
     shutil.copyfile(vendor.parents[2] / "LICENSE", out / "supabase.LICENSE.txt")
     for name in ("app", "sync", "session", "reader", "games", "ui", "library"):
         shutil.copyfile(WEB / f"{name}.js", out / f"{name}.js")
+    # Renderer code and timings are public. All card art comes from the authorized library.
+    motion = LEARN / "k100"
+    painters = "\n".join([
+        "const plan = " + (motion / "plan.json").read_text() + ";",
+        (ROOT / "research/motion/scenes.js").read_text(),
+        *[(motion / name).read_text() for name in ("poses.js", "paint.js", "details.js")],
+    ])
+    (out / "motion.js").write_text((WEB / "motion.js").read_text().replace("/* PAINTERS */", painters))
     style = (
         (PRACTICE / "view.html").read_text().split("<style>")[1].split("</style>")[0]
     )
@@ -210,7 +218,12 @@ def build(preview=False):
         (WEB / "index.html").read_text().replace("<!-- BRAND -->", head)
     )
     if preview:
-        (PRIVATE / "v0-catalog.json").write_text(json.dumps(catalog(True)))
+        from learn.k100.build import sheet_files
+
+        private = catalog(True)
+        private["sheets"] = {name: uri(path.read_bytes(), "image/webp")
+                             for name, path in sheet_files().items() if path.is_file()}
+        (PRIVATE / "v0-catalog.json").write_text(json.dumps(private))
     print(
         "Built", out.name, "·", "local preview" if preview else "application shell only"
     )

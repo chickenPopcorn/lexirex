@@ -1,0 +1,89 @@
+// Only the grade-wide, content-addressed K assets belong under media/K/.
+// Book examples, progress and account identifiers never enter this bucket.
+const SITE = 'https://lexirex.pollos.us';
+const OBJECT = /^\/media\/K\/[a-f0-9]{64}\.(webp|mp3)$/;
+const enc = new TextEncoder();
+const cors = {
+  'Access-Control-Allow-Origin': SITE,
+  'Access-Control-Allow-Headers': 'Authorization',
+  'Access-Control-Allow-Methods': 'GET, HEAD, POST, OPTIONS',
+  'Access-Control-Max-Age': '600',
+  'X-Content-Type-Options': 'nosniff',
+  'Cache-Control': 'private, no-store',
+};
+const empty = (status) => new Response(null, { status, headers: cors });
+const grant = (exp) => enc.encode('lexirex/media/K/v1/' + exp);
+
+async function signingKey(env) {
+  return crypto.subtle.importKey('raw', enc.encode(env.MEDIA_SECRET),
+    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+}
+
+async function session(request, env) {
+  const auth = request.headers.get('Authorization');
+  if (!auth?.startsWith('Bearer ')) return empty(401);
+  // Use the caller's token and the publishable key. The database checks
+  // deck_access for auth.uid(), including revocations, on every renewal.
+  const response = await fetch(env.SUPABASE_URL + '/rest/v1/rpc/lexirex_catalog', {
+    method: 'POST', redirect: 'manual',
+    headers: { Authorization: auth, apikey: env.SUPABASE_PUBLISHABLE_KEY, 'Content-Type': 'application/json' },
+    body: '{}',
+  });
+  if (!response.ok) return empty(response.status >= 500 ? 503 : 403);
+  const manifest = await response.json();
+  if (!manifest?.deck?.length) return empty(403);
+  const index = await env.MEDIA.get('motion/K/v1.json');
+  if (!index) return empty(503);
+  const exp = Math.floor(Date.now()/1000) + 3600;
+  const mac = await crypto.subtle.sign('HMAC', await signingKey(env), grant(exp));
+  const sig = btoa(String.fromCharCode(...new Uint8Array(mac)));
+  return Response.json({ exp, sig, sheets: await index.json() }, { headers: cors });
+}
+
+async function read(request, url, env) {
+  const match = OBJECT.exec(url.pathname);
+  if (!match) return empty(404);
+  const exp = url.searchParams.get('exp');
+  const sig = url.searchParams.get('sig');
+  if (!/^\d{10}$/.test(exp) || Number(exp)*1000 <= Date.now() ||
+      !/^[A-Za-z0-9+/]{43}=$/.test(sig)) return empty(403);
+  const mac = Uint8Array.from(atob(sig), (c) => c.charCodeAt(0));
+  if (!await crypto.subtle.verify('HMAC', await signingKey(env), mac, grant(exp))) return empty(403);
+  const path = url.pathname.slice(1);
+  const head = request.method === 'HEAD';
+  const range = request.headers.get('range');
+  const obj = head ? await env.MEDIA.head(path) :
+    await env.MEDIA.get(path, range ? { range: request.headers } : {});
+  if (!obj) return empty(404);
+  const headers = new Headers(cors);
+  headers.set('Content-Type', match[1] === 'mp3' ? 'audio/mpeg' : 'image/webp');
+  headers.set('Accept-Ranges', 'bytes');
+  headers.set('ETag', obj.httpEtag);
+  headers.set('Cache-Control', 'private, max-age=' + Math.max(0, Number(exp)-Math.ceil(Date.now()/1000)));
+  let status = 200;
+  let size = obj.size;
+  if (range && obj.range) {
+    const { offset, length } = obj.range;
+    headers.set('Content-Range', 'bytes '+offset+'-'+(offset+length-1)+'/'+obj.size);
+    status = 206;
+    size = length;
+  }
+  headers.set('Content-Length', String(size));
+  return new Response(head ? null : obj.body, { status, headers });
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const origin = request.headers.get('Origin');
+    if (origin && origin !== SITE) return empty(403);
+    try {
+      if (request.method === 'OPTIONS') return empty(204);
+      if (url.pathname === '/session' && request.method === 'POST') return await session(request, env);
+      if (['GET','HEAD'].includes(request.method)) return await read(request, url, env);
+      return empty(405);
+    } catch {
+      return empty(503);
+    }
+  },
+};

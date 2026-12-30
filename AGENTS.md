@@ -10,6 +10,8 @@ The signed-in prototype lives in `web/`. Follow [the v0 guide](web/README.md). C
 
 Use [the shared stock](design/stock.css) for Learn, practice cards and spelling tiles. Use the fine grain and 2px edge of A with the warmer ivory face of B. Preserve artwork colors. The older three-card demo is still available for regression checks.
 
+Production uses [private R2 storage and the media Worker](media/README.md) for learner art, audio and animation sheets. Keep Supabase auth, catalog grants and progress intact. Keep the live player and offline preview on the same motion plan. Test the animated canvas in the Rex bite and preserve the still fallback.
+
 ## Generating or reviewing word art
 
 Start with the [watercolor and animation pipeline](design/watercolor-pipeline.md) for any new word picture, animation or visual correction. Use the [approved examples](design/illustration-prompts.md) and inspect the current painting before generating a revision. Keep the subject's natural pigments independent of the app palette.

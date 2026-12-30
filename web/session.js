@@ -1,4 +1,4 @@
-import { loadMedia, completedRounds } from './library.js';
+import { loadMedia, completedRounds, mediaOrigin } from './library.js';
 import config from './config.js';
 
 const local = config.preview && location.hostname === '127.0.0.1';
@@ -73,6 +73,23 @@ export function transport(user) {
     return result;
   };
 }
+async function mediaTicket(user) {
+  const { data: { session } } = await client.auth.getSession();
+  if (!session || session.user.id !== user.id) throw Error('Account changed.');
+  let response;
+  try {
+    response = await fetch(mediaOrigin + '/session', {
+      method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token },
+      redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(8000),
+    });
+  } catch {
+    return null;
+  }
+  if (response.status >= 500) return null;
+  if (!response.ok) throw Error('Media access denied');
+  return response.json();
+}
+
 export async function library(user) {
   if (local) return request(user, './catalog');
   if (config.localCatalog && location.hostname === '127.0.0.1') {
@@ -103,7 +120,8 @@ export async function library(user) {
   if (error) throw error;
   // Legacy packs remain available for rollback and accounts without a relational deck.
   const catalog = manifest
-    ? await loadMedia(manifest, bucket)
+    ? await loadMedia(manifest, bucket,
+        location.origin === 'https://lexirex.pollos.us' ? () => mediaTicket(user) : null)
     : (await read('decks/' + user.id + '.json')) ?? (await read('catalog.json'));
   if (manifest) {
     catalog.rounds = completedRounds(user.id, async (round) => {

@@ -39,6 +39,7 @@ jobs:
           }
           npm run build
           node --check dist/widgets.js
+          node --check dist/motion.js
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

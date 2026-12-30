@@ -301,6 +301,7 @@ function render(want, undo = null) {
   else if (page === 'learn' || page === 'review') {
     reader({
       deck,
+      sheets: content.sheets,
       progress: store,
       signal: scope.signal,
       review: page === 'review',

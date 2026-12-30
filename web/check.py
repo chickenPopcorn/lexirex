@@ -113,9 +113,15 @@ def test(browser, base):
     swipe(True, 0.1)
     expect(Q(".rex-peek, .departure")).to_have_count(0)
     expect(Q(".headword")).to_have_text("sunflower")
+    # The bite should carry the current painting even while its animation runs.
+    Q(".headword").tap()
+    expect(Q(".stage > article canvas")).to_be_visible()
     swipe(True, 0.56)
     expect(Q(".departure.bite")).to_have_count(1)
     assert q.evaluate("window.waitingRex === document.querySelector('.bite .rex')")
+    outgoing = Q(".departure.bite canvas")
+    expect(outgoing).to_be_visible()
+    assert outgoing.evaluate("el => el.getContext('2d').getImageData(0,0,1,1).data[3]===255")
     expect(Q(".mouthful .paper-bit")).to_have_count(3)
     assert Q(".bite > .paper-bit").count() > 1
     expect(Q(".departure")).to_have_count(0)

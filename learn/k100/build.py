@@ -14,6 +14,14 @@ OUT = PRIVATE / "cards"
 SOURCE = ROOT / "research/motion"
 
 
+def sheet_files():
+    names = ("movement", "change", "hands", "play", "nature", "banana",
+             "robin", "parrot", "beaver", "eagle", "eyelash", "cucumber", "grumpy", "furry",
+             "helm-clear", "porch", "rocking", "hawk", "accident")
+    return {**{name: ART / (name + ".webp") for name in names},
+            "hare-poses": PRIVATE / "motion-lab/hare-poses.webp"}
+
+
 def build():
     OUT.mkdir(parents=True, exist_ok=True)
     plan = json.loads((HERE / "plan.json").read_text())
@@ -28,14 +36,7 @@ def build():
         raise ValueError("Expected the first 100 senses and a matching motion plan")
     if len(set(v[0] for v in plan.values())) != len(plan):
         raise ValueError("Duplicate animation name")
-    assets = {key: uri("image/webp", (ART / (key+".webp")).read_bytes())
-              for key in ("movement", "change", "hands", "play", "nature", "banana")}
-    assets["hare-poses"] = uri("image/webp", (PRIVATE/"motion-lab/hare-poses.webp").read_bytes())
-    assets.update({
-        name: uri("image/webp", (ART / (name + ".webp")).read_bytes())
-        for name in ("robin", "parrot", "beaver", "eagle", "eyelash", "cucumber", "grumpy", "furry", "helm-clear",
-                     "porch", "rocking", "hawk", "accident")
-    })
+    assets = {key: uri("image/webp", path.read_bytes()) for key, path in sheet_files().items()}
     page = (HERE / "deck.html").read_text()
     review = (DEFAULT.parent / "review.html").read_text()
     fonts, licenses = typography()
