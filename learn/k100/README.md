@@ -26,3 +26,11 @@ uv run --no-project --with playwright python -m assets.check_review
 Use the same Chromium setup and loopback server as [Story Learn](../../README.md#story-animation-preview). The build writes two standalone files in `.private/cards/`. Keep them together so links work offline. The generated review checklist is in `.private/story/review.csv`. The editorial notes in `.private/story/decisions.csv` are a separate snapshot of this review.
 
 Open [Stories](http://127.0.0.1:52492/k-story.html#peek) or the [review grid](http://127.0.0.1:52492/k-review.html). Select All 100 for the complete set. The word menu is alphabetical, while the page arrows follow batch order. Tap a word to hear it with its action, tap the painting to replay silently, or tap the definition for its recording. Swipe or use arrow keys to navigate. Escape stops playback. None of these actions records progress.
+
+## Lively comparison
+
+[The additional 66](http://127.0.0.1:52492/k-lively.html) use the existing watercolor paintings with a short movement, a change in light or a closer view of one detail. [All 100](http://127.0.0.1:52492/k-lively.html?all=1) interleaves them with the original 34 Story sequences in batch order. The original `k-story.html` still omits the new movements. The two previews share the deck controls and the same audio. Neither records progress.
+
+Each entry in [details.js](details.js) supplies the sense, duration, accessible description and drawing routine. Treat the smaller movements as invitations to look, not as demonstrations of the definition. For example, the toy truck stays still while light moves across the grain. The sound words retain their existing word and definition recordings, with no new sound effects. Keep the original paintings for reduced motion, as in the Story deck.
+
+The standard build produces both versions. Run `LEXIREX_LIVELY=1 uv run --no-project --with playwright python -m learn.k100.check` to exercise all 100 motions. This checks playback and layout, but judging the relevance of a detail still requires a reader.

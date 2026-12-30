@@ -53,8 +53,15 @@ def build():
         "CARDS": encode(items), "PLAN": encode(plan), "MEDIA": encode(assets),
     }.items():
         page = page.replace("{{"+key+"}}",value)
+    details = (HERE / "details.js").read_text()
+    extra = re.findall(r"^detail\('([^']+)'", details, re.M)
+    if len(extra)!=len(ids)-len(plan) or set(extra)!=ids-set(plan):
+        raise ValueError("Each remaining sense must have exactly one detail")
+    lively = page.replace("{{DETAILS}}",details)
+    page = page.replace("{{DETAILS}}","")
     if re.search(r"\{\{[A-Z]+\}\}",page):
         raise ValueError("Unfilled template")
+    (OUT / "k-lively.html").write_text(lively)
     (OUT / "k-story.html").write_text(page)
     (OUT / "k-review.html").write_text(review)
     with (ART / "review.csv").open('w',newline='') as f:
@@ -64,7 +71,7 @@ def build():
             sid=r["sense_id"]
             _,ms,cue=plan.get(sid,("",0,"Still"))
             writer.writerow([r['position'],r['spelling'],sid,"Story" if ms else "Still",ms,cue,r.get('flag')])
-    print(f"{len(records)} drafts · {len(plan)} stories · {len(records)-len(plan)} stills")
+    print(f"{len(records)} drafts · {len(plan)} stories · {len(extra)} optional details")
 
 
 if __name__ == '__main__':

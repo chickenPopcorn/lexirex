@@ -1,15 +1,25 @@
 const el=id=>document.getElementById(id);
 const poster=el('poster'), field=el('jump'), statusLine=document.querySelector('.status');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-const animated=words.filter(w=>plan[w.sense_id]);
+const lively=typeof accents!=='undefined';
+const animated=words.filter(w=>lively?accents.has(w.sense_id):plan[w.sense_id]);
+if(lively && (animated.length!==accents.size || !words.every(w=>plan[w.sense_id]))){
+  throw Error('The motion plan and the review batch differ');
+}
 const params=new URLSearchParams(location.search);
 const linkedWord=()=>words.find(w=>w.spelling===location.hash.slice(1));
 const initial=linkedWord();
-let list=params.has('all')||(initial&&!plan[initial.sense_id]) ? words : animated;
+let list=params.has('all')||(initial&&!animated.includes(initial)) ? words : animated;
 let card=initial||list[0], activeClip, request, clock, revision=0;
 const tabs=[el('motion'),el('all')];
-el('motion').textContent='Stories ('+animated.length+')';
+el('motion').textContent=(lively?'Details (':'Stories (')+animated.length+')';
 el('all').textContent='All '+words.length;
+if(lively){
+  const link=document.querySelector('footer a');
+  link.textContent='Original 34';
+  link.href='k-story.html';
+  document.title='LexiRex · 100 moving pictures';
+}
 const files=new Map();
 function source(name){
   if(!files.has(name)){

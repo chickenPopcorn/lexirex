@@ -6,7 +6,8 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 root = Path(__file__).resolve().parents[2] / ".private"
-deck = (root / "cards/k-story.html").as_uri()
+lively = os.environ.get('LEXIREX_LIVELY') == '1'
+deck = (root / 'cards' / ('k-lively.html' if lively else 'k-story.html')).as_uri()
 out = root / "story-check"
 out.mkdir(exist_ok=True)
 plan = json.loads(Path(__file__).with_name("plan.json").read_text())
@@ -23,6 +24,10 @@ with sync_playwright() as api:
     p.get_by_role("link", name="Play peek story").click()
     expect(p.locator("#word")).to_have_text("peek")
     expect(p.locator("canvas")).to_be_visible()
+    if lively:
+        p.goto(deck)
+        expect(p.locator("#jump option")).to_have_count(100-len(plan))
+        expect(p.locator("#word")).to_have_text("sunflower")
     p.locator("#all").click()
     expect(p.locator("#jump option")).to_have_count(100)
     p.evaluate('document.fonts.ready')
@@ -45,7 +50,7 @@ with sync_playwright() as api:
         if(n==='leap')await source('hare-poses');
         await new Promise(requestAnimationFrame);
         if(canvas.hidden||!poster.hidden||!stories[n])throw Error('Missing '+n);
-        let cropped=0,changed=0,min=Infinity,first;
+        let cropped=0,changed=0,min=Infinity,peak=0,first;
         for(let step=0;step<=64;step++){
           paintScene(stories[n],step/64,'story');
           ctx.drawImage(canvas,0,0,240,160);
@@ -63,20 +68,22 @@ with sync_playwright() as api:
           }
           if(border>2)cropped++;
           if(diff>=3)changed++;
+          peak=Math.max(peak,diff);
           min=Math.min(min,ink);
           if(!first)first=rgba;
         }
-        results[word.spelling]={cropped,changed,min};
+        results[word.spelling]={cropped,changed,min,peak};
       }
       return results;
     }""")
-    (out / 'frames.json').write_text(json.dumps(report,indent=2))
-    assert len(report)==100 and sum(bool(x) for x in report.values())==len(plan)
+    (out / ('lively.json' if lively else 'frames.json')).write_text(json.dumps(report,indent=2))
+    assert len(report)==100 and sum(bool(x) for x in report.values())==(100 if lively else len(plan))
     problems={k:v for k,v in report.items() if v and (v['cropped'] or not v['changed'] or v['min']<200)}
     print('Frame issues:',problems)
     # Exercise the player as well as the renderers, including rapid
     # replacement and aborts while drawing.
-    p.locator('#motion').click()
+    if not lively:
+        p.locator('#motion').click()
     for word in [k for k,v in report.items() if v]:
         p.locator('#jump').select_option(word)
         p.wait_for_function("clock && clock.currentTime>25 && !canvas.hidden")
@@ -95,7 +102,7 @@ with sync_playwright() as api:
                  touchPoints=[dict(x=box['x']+box['width']*(.83-j*.07),y=y)]))
     session.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
     session.detach()
-    expect(p.locator('#word')).to_have_text('hopscotch')
+    expect(p.locator('#word')).to_have_text('pigpen' if lively else 'hopscotch')
     p.locator('#jump').select_option('peel')
     p.locator('#word').click()
     p.wait_for_function('clock && !!activeClip && !activeClip.paused')
@@ -122,7 +129,7 @@ with sync_playwright() as api:
         }"""),(w,h)
     p.emulate_media(reduced_motion='reduce')
     assert p.evaluate("""async()=>{
-      for(const word of animated){
+      for(const word of words){
         choose(word,false,true);
         await poster.decode();
         const landing=word.spelling==='hopscotch';
@@ -133,5 +140,5 @@ with sync_playwright() as api:
     }""")
     assert not errors, errors
     assert not problems,problems
-    print('100 drafts,',len(plan),'Story sequences, 65 samples each, reduced motion, audio, replay, stop, navigation and layout passed.')
+    print('100 drafts,',sum(bool(v) for v in report.values()),'moving pictures, 65 samples each, reduced motion, audio, replay, stop, navigation and layout passed.')
     b.close()
