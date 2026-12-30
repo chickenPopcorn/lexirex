@@ -1,6 +1,6 @@
 // Coordinates are measured on the approved 768 x 512 illustration area.
 // Each function is seekable. World positions use elapsed time, never frame count.
-const canvas=document.querySelector('canvas'), pen=canvas.getContext('2d',{alpha:false});
+const pen=canvas.getContext('2d',{alpha:false});
 const images={}, TAU=2*Math.PI;
 const clamp=x=>Math.max(0,Math.min(1,x));
 function ease(x){x=clamp(x);return x*x*(3-2*x)}
@@ -20,7 +20,7 @@ function plate(key,x,y,angle,scale){
 function piece(key,box,path){
   pen.save();
   if(path)pen.clip(new Path2D(path));
-  const factor=images[key].width===1536?2:1;
+  const factor=images[key].naturalWidth===1536?2:1;
   region(key,box.map(v=>v*factor),...box);
   pen.restore();
 }
@@ -271,4 +271,12 @@ function wobbly(t,mode){
       piece('blocks',[0,y===300?282:y,418,y===0?138:132],path);
     }
   });
+}
+
+function paintScene(render,t,mode){
+  pen.setTransform(1.5,0,0,1.5,0,0);
+  pen.fillStyle='#fff';pen.fillRect(0,0,768,512);
+  pen.save();pen.globalCompositeOperation='multiply';
+  render(t,mode);
+  pen.restore();
 }

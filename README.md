@@ -25,3 +25,18 @@ Can you show how the dinosaur peeked? What do you think it saw?
 The local review build covers Learn and [six practice activities](PRODUCT.md#practice). [Build notes](AGENTS.md#practice-review-build) list the required private inputs. The generated prototype and private reading material are excluded from this public repository.
 
 [Moss & Linen palette](DESIGN.md#moss--linen) · [Web logo kit](design/brand/README.md) · [Illustration prompts](design/illustration-prompts.md)
+
+## Story animation preview
+
+The animation branch adds one short watercolor movement to the three Learn cards. Tap the word or speaker to replay with pronunciation. The sentence control still plays the sentence alone. Escape restores the original painting. The Practice activities stay still and the [six-scene study](research/motion/README.md) remains available for comparison.
+
+With the private Learn builder, source edition and motion study media in place, run these commands from this worktree.
+
+```sh
+python3 learn/build_story.py "$BOOK_PDF"
+python3 -m http.server 52492 --bind 127.0.0.1 --directory .private/cards
+```
+
+Open [Learn](http://127.0.0.1:52492/), [Learn with motion off](http://127.0.0.1:52492/?motion=still) or [the six-scene study](http://127.0.0.1:52492/motion.html). The browser stores remembered words separately for each port. Reduced motion uses the original illustrations automatically.
+
+Run `uv run --no-project --with playwright python learn/check_story.py` to compare the integrated frames with the study. For the existing navigation and gesture checks, set `LEXIREX_URL=http://127.0.0.1:52492` before running `learn/check.py`. The [local build notes](AGENTS.md#practice-review-build) cover Chromium setup.

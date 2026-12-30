@@ -15,11 +15,7 @@ let mode=modes.includes(query.get('mode'))?query.get('mode'):'story';
 let playhead=null,voice=null,raf;
 const tabs=Array.from(document.querySelectorAll('nav button'));
 function draw(t){
-  pen.setTransform(1.5,0,0,1.5,0,0);
-  pen.fillStyle='#fff';pen.fillRect(0,0,768,512);
-  pen.save();pen.globalCompositeOperation='multiply';
-  cards[current][2](t,reduce.matches?'still':mode);
-  pen.restore();
+  paintScene(cards[current][2],t,reduce.matches?'still':mode);
 }
 function stop(){
   cancelAnimationFrame(raf);

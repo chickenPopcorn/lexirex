@@ -52,3 +52,7 @@ Keep stable vocabulary sense IDs across Learn and Practice. The local flag in `l
 ## Kindergarten content store
 
 Use [the local asset pipeline](assets/README.md) for the first 100 harder K words. The SQLite database and private inputs live under ignored `.private/k/`. Reuse the audited spelling inventory. Preserve sense IDs, source evidence, exact book spans, media versions, generation prompts and review status. Keep the parent review export separate from the learner deck. Do not publish the raw data or automatically promote drafts. Run `python3 -m unittest discover -s assets -t . -v` and verify the local data with `python3 -m assets.verify`.
+
+## Animation worktree
+
+Use the [Story build](README.md#story-animation-preview) for this branch. It assembles Learn, Practice and the separate motion study. The standard Learn renderer alone produces a static deck. Use the local Story port when testing to avoid running checks against a different worktree. Keep image masters and pose sheets out of Git. Map motion to a reviewed sense and preserve the still illustration as the fallback.
