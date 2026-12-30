@@ -70,3 +70,9 @@ The Lively build uses the 3 × 2 sheet, master and built-in ImageGen prompt stor
 [Replay the cucumber](http://127.0.0.1:52492/k-lively.html?all=1#cucumber). Three overlapping slices spread from a stack to reveal the seeds. Keep the whole cucumber in the same position. The moving slices are drawn back to front so the green rims stay distinct. Reduced motion keeps the original painting.
 
 The Lively sheet has one whole cucumber above three separate slices on transparent paper. Its master, WebP export and built-in ImageGen prompt live under `.private/story/cucumber.*`.
+
+### Grumpy
+
+[Replay the bear](http://127.0.0.1:52492/k-lively.html?all=1#grumpy). The bear glances sideways, draws in its brows, crosses its arms and huffs. Hold the final frown so the emotion stays readable. The lower paws share a stationary painted base.
+
+The Lively build uses the 4 × 3 pose sheet. The master, WebP and built-in ImageGen prompt live under `.private/story/grumpy.*`. Reduced motion uses the original crossed-arm bear.

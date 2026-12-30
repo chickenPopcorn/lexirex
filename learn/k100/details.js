@@ -567,8 +567,25 @@ detail('wavy.adj.01',2230,'A highlight follows the dips and rises of the ribbon.
 detail('furry.adj.01',2200,'Light strokes the long fur on the kitten’s chest.',t=>{
   focus(t,132,128,.05);sweep(t,106,87,26,86,66,20,.24,.7);
 });
-detail('grumpy.adj.01',2020,'The bear dips its head and gives a quiet huff.',t=>{
-  focus(t,123,141,.069,-.046);breeze(windowed(t,.35,.94),145,100,1);
+// Hold the expression longer than the gesture. The feet and contact
+// shadow share a single exposure below the lowest point of the paws.
+const grumpyDuration=3050;
+sheetOf['accent-grumpy.adj.01']='grumpy';
+detail('grumpy.adj.01',grumpyDuration,'The bear glances sideways, folds its arms, huffs and settles into a frown.',t=>{
+  const frame=indexAt(t*grumpyDuration,[
+    235,500,                    // glance and lower the brows
+    770,870,975,1070,1170,      // lift the paws and fold the arms
+    1530,1820,2070,2230         // look away, huff, tuck the chin, glare
+  ]);
+  const x=(frame%4)*362,y=Math.floor(frame/4)*362;
+  pose(118,120,0,.694,()=>{
+    pen.translate(-181,-181);
+    region('grumpy',[x,y,362,362],0,0,362,362);
+    layer(()=>{
+      pen.clip(new Path2D('M0 290Q181 300 362 290V362H0Z'));
+      region('grumpy',[0,0,362,362],0,0,362,362);
+    });
+  });
 });
 detail('wooden.adj.01',2450,'A soft highlight moves across the truck’s wood grain.',t=>{
   washArt();sweep(t,16,120,213,-28,36,95,-.23,.65);
