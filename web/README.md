@@ -32,3 +32,9 @@ Each device sends changes to the grade, remembered status and reading position. 
 ### Google sign-in with the private library on this Mac
 
 Use `npm run start:google` for the [signed-in local app](http://127.0.0.1:52510/). It uses the dedicated LexiRex Google sign-in and cloud progress. The app itself binds only to loopback. The local server looks up the signed-in user through the configured Supabase project. Only the verified user whose UUID matches `LEXIREX_LOCAL_REVIEWER_ID` in the ignored `.env.local` receives the draft library. Other accounts use the released catalog. A static deployment never receives this local option, reviewer ID, or draft content. The earlier `npm start` test-account demo is independent.
+
+## GitHub Pages
+
+[The Pages workflow](../.github/workflows/pages.yml) tests updates to `main` and publishes only the static `dist/` from a clean checkout. Select **GitHub Actions** as the Pages source. Set `LEXIREX_SUPABASE_URL` and `LEXIREX_SUPABASE_PUBLISHABLE_KEY` as public repository variables. Keep the reviewer ID, secret keys, preview build and vocabulary files out of Pages.
+
+The canonical site and Supabase sign-in return URL are `https://lexirex.pollos.us/`. Keep the local return URLs for development. Enforce HTTPS in Pages once the certificate is ready. To redeploy after changing repository variables, run **Deploy LexiRex to GitHub Pages** on `main` in Actions.
