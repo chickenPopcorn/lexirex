@@ -62,9 +62,8 @@ def build():
     poses = {
         name: uri("image/webp", (ART / (name + ".webp")).read_bytes())
         for name in ("robin", "parrot", "beaver", "eagle", "eyelash", "cucumber", "grumpy", "helm-clear",
-                     "porch", "porch-back", "porch-front")
+                     "porch", "rocking")
     }
-    details = (HERE / "porch.js").read_text() + details
     lively = page.replace("{{DETAILS}}", "Object.assign(media,"+encode(poses)+");\n"+details)
     page = page.replace("{{DETAILS}}","")
     if re.search(r"\{\{[A-Z]+\}\}",page):

@@ -89,6 +89,6 @@ The original portrait remains the reduced-motion fallback. The separate painted 
 
 ### Porch
 
-[Replay the rocking chair](http://127.0.0.1:52492/k-lively.html?all=1#porch). In the Lively deck the chair makes two diminishing swings. The door, railing and steps stay still. The ordinary Story deck and reduced-motion setting retain the original illustration.
+[Replay the rocking chair](http://127.0.0.1:52492/k-lively.html?all=1#porch). The Lively deck plays a sequence of eight complete watercolor chair poses over one fixed porch. Hold the same floor line as the runners roll, then settle into the original viewing angle. The ordinary Story deck and reduced-motion setting retain the original illustration.
 
-Keep the empty porch plate, painted pose pair and prompts under `.private/story/porch*`. The two 288 × 332 crops come from the 1774 × 887 watercolor pair at (430, 300) and (1316, 300). The forward crop includes a 1px offset for even WebP coordinates. The [chair renderer](porch.js) uses the painted chair parts and measured joint positions in both views. The Lively check verifies that the backrest moves on replay, the surrounding porch stays fixed and the chair returns to rest.
+The private assets are the empty porch plate, two reference poses and the transparent 4 × 2 chair sheet. Keep the PNG masters, WebP exports and built-in ImageGen prompts under `.private/story/porch*` and `.private/story/rocking.*`. The Lively check verifies that the backrest moves on replay, the surrounding porch stays fixed and the chair returns to rest.

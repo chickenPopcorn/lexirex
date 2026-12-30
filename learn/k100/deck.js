@@ -25,7 +25,7 @@ function source(name){
   if(!files.has(name)){
     const img=new Image();
     img.src=media[name];
-    const layers=name==='porch'?['porch-back','porch-front']:[];
+    const layers=name==='porch'?['rocking']:[];
     const load=layers.map(async key=>{images[key]=await source(key)});
     files.set(name,Promise.all([img.decode(),...load]).then(()=>img));
   }

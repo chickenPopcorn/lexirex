@@ -342,7 +342,36 @@ detail('treetop.n.01',2350,'A little leaf drifts down from the top of the tree.'
   washArt();const a=windowed(t,.06,.95);
   layer(()=>drift(126+95*a+11*Math.sin(3*TAU*a),49+117*a-22*Math.sin(Math.PI*a),8*a,1.06));
 });
-detail('porch.n.01',3670,'The empty chair rocks back and forth on the porch and settles.',rockingChair);
+// Play the eight finished watercolor poses without rotating or rebuilding
+// any chair parts. The horizontal offsets keep the runners from sliding.
+const rockerDuration=3560;
+const rockerOffsets=[-22,-19,-10,0,8,19,26,31];
+const rockerFloor=[419,418,417,417,859,857,855,855];
+const rockerFrames=[
+  [0,3],[145,4],[223,5],[308,6],[414,7],
+  [620,6],[725,5],[803,4],[881,3],[962,2],[1044,1],[1156,0],
+  [1370,1],[1480,2],[1584,3],[1690,4],[1820,5],
+  [2060,4],[2205,3],[2345,2],[2500,1],
+  [2690,2],[2850,3],[3000,4],[3240,3]
+];
+sheetOf['accent-porch.n.01']='porch';
+detail('porch.n.01',rockerDuration,'An empty rocking chair rocks on the porch, then settles.',t=>{
+  pen.drawImage(images.porch,0,0,240,240);
+  let frame=3;
+  for(const [start,index] of rockerFrames){
+    if(t*rockerDuration<start)break;
+    frame=index;
+  }
+  const x=Math.round((frame%4)*443.5), y=frame<4?0:444;
+  pose(0,0,0,240/418,()=>{
+    const d=frame-3;
+    groundShadow(261,284,65,.18);
+    groundShadow(240+d*3.2,278-d,24,.36);
+    groundShadow(282+d*3.2,286,22,.44);
+    layer(()=>region('rocking',[x,y,443,443],200+.30*rockerOffsets[frame],
+      286-.30*(rockerFloor[frame]-y),132.9,132.9));
+  });
+});
 // Body parts and clothing
 // Six paintings share the same inner corner. Close quickly, hold the
 // lashes together for a beat, then ease back to the open pose.
