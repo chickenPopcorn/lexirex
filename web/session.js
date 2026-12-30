@@ -1,3 +1,4 @@
+import { loadMedia, completedRounds } from './library.js';
 import config from './config.js';
 
 const local = config.preview && location.hostname === '127.0.0.1';
@@ -97,7 +98,19 @@ export async function library(user) {
     if (['403', '404'].includes(String(error.statusCode)) || error.code === 'NoSuchKey') return null;
     throw error;
   };
-  const catalog = (await read('decks/' + user.id + '.json')) ?? (await read('catalog.json'));
+  const { data: manifest, error } = await client.rpc('lexirex_catalog')
+    .abortSignal(AbortSignal.timeout(25000));
+  if (error) throw error;
+  // Legacy packs remain available for rollback and accounts without a relational deck.
+  const catalog = manifest
+    ? await loadMedia(manifest, bucket)
+    : (await read('decks/' + user.id + '.json')) ?? (await read('catalog.json'));
+  if (manifest) {
+    catalog.rounds = completedRounds(user.id, async (round) => {
+      const result = await client.rpc('lexirex_finish', round).abortSignal(AbortSignal.timeout(25000));
+      if (result.error) throw result.error;
+    });
+  }
   if (!catalog?.deck?.length) return { deck: [] };
   // Only explicitly permitted media packs live at the authenticated user's path.
   // A missing or inaccessible pack leaves every definition playable.

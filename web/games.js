@@ -73,6 +73,7 @@ export function practice({ deck, content, route, signal }) {
   const [id, name, show] = activity;
   section.append(heading(name));
   let scope;
+  let results = [];
   const root = node('div');
   root.id = 'round';
   const bottom = node('div', 'bottom'),
@@ -97,6 +98,8 @@ export function practice({ deck, content, route, signal }) {
     go.hidden = true;
     bottom.hidden = false;
     if (round === total) {
+      content.rounds?.finish(id, results);
+      results = [];
       bottom.hidden = true;
       progress.textContent = '';
       const end = node('div', 'finished stock');
@@ -118,6 +121,11 @@ export function practice({ deck, content, route, signal }) {
     };
     const answer = (correct, message) => {
       if (!go.hidden) return;
+      // Matching reports each completed pair separately. Never retain guessed input.
+      if (!correct || !['match', 'meaning'].includes(id)) {
+        const sense = ['listen', 'spell'].includes(id) ? pool[round].id : null;
+        results.push({ sense, correct });
+      }
       feedback.textContent = message;
       feedback.classList.toggle('success', correct);
       if (correct) {
@@ -143,6 +151,7 @@ export function practice({ deck, content, route, signal }) {
       answer,
       clearHint,
       setProgress,
+      matched: (sense) => results.push({ sense, correct: true }),
       play,
       signal: scope.signal,
       shuffle,

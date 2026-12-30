@@ -1,4 +1,4 @@
-// Local preview only. Run the very same RPC as the deployed app against embedded Postgres.
+// Local preview only. Run the original sync contract against embedded Postgres. The migration test starts here.
 import { PGlite } from '@electric-sql/pglite';
 import { readFile } from 'node:fs/promises';
 

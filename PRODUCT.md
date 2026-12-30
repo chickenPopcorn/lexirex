@@ -10,11 +10,11 @@ The public app shell targets `https://lexirex.pollos.us/` on GitHub Pages. Cloud
 
 ## Stack
 
-The v0 web app uses JavaScript modules, an offline SQLite editorial library and Supabase for Google sign-in and progress. The local preview runs the same progress function in embedded Postgres using two test accounts.
+The v0 web app uses JavaScript modules, an offline SQLite editorial library and Supabase for Google sign-in, the relational library, private media and progress. The local preview uses the original sync API in embedded Postgres with two test accounts.
 
 ## Kindergarten v0
 
-One Google account represents one learner. Any Google account may sign in. The learner chooses a level once. Kindergarten is the only level in v0. Open the first card immediately and include every available word for that level. Returning learners can continue or practice from My words. Sync the level, remembered words and the current card between devices. Ignore any earlier manual selections. Keep unfinished exercises on the current device only.
+One Google account represents one learner. Any Google account may sign in. The learner chooses a level once. Kindergarten is the only level in v0. Open the first card immediately and include every available word for that level. Returning learners can continue or practice from My words. Sync the level, remembered words and the current card between devices. Ignore any earlier manual selections. Discard unfinished exercises on leaving. On the hosted private deck, save only completed rounds and correct/incorrect outcomes. Do not store guesses or keystrokes.
 
 Use spoken US definitions until both a checked sentence and its audio are available to that account. Never expose family excerpts to general accounts. The 100-word draft deck is available locally and to the designated Google account through private Supabase Storage. Its cloud copy uses definitions and contains no book excerpts. A general release requires separate content review.
 
