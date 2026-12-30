@@ -6,13 +6,15 @@ Read [PRODUCT.md](PRODUCT.md) for the current decisions and [DESIGN.md](DESIGN.m
 
 Let the learner choose a level only. Start Learn with every available word in that level and exclude remembered senses from normal rotation. Do not show a word picker. Keep the editorial review library separate.
 
-The signed-in prototype lives in `web/`. Follow [the v0 guide](web/README.md). Check the existing loopback preview at port 52508 before starting a server. `npm start` builds the private 100-word prototype and serves only the generated app with its local preview endpoints. Keep the learner database separate from editorial SQLite. Use a separate LexiRex Supabase configuration. No publication or live schema changes without a request.
+The signed-in prototype lives in `web/`. Follow [the v0 guide](web/README.md). Check the existing loopback preview at port 52508 before starting a server. `npm start` builds the private Kindergarten prototype and serves only the generated app with its local preview endpoints. Keep the learner database separate from editorial SQLite. Use a separate LexiRex Supabase configuration. No publication or live schema changes without a request.
 
 Use [the shared stock](design/stock.css) for Learn, practice cards and spelling tiles. Use the fine grain and 2px edge of A with the warmer ivory face of B. Preserve artwork colors. The older three-card demo is still available for regression checks.
 
 Production uses [private R2 storage and the media Worker](media/README.md) for learner art, audio and animation sheets. Keep Supabase auth, catalog grants and progress intact. Keep the live player and offline preview on the same motion plan. Test the animated canvas in the Rex bite and preserve the still fallback.
 
 ## Generating or reviewing word art
+
+Use the repository skill [$lexirex-word-generation](.agents/skills/lexirex-word-generation/SKILL.md) for word batches, watercolor sheets, timed narration and pronunciation checks. The [batch commands](.agents/skills/lexirex-word-generation/references/batch.md) work from the repository root. Check for existing receipts before submitting jobs. Keep draft output in `.private/generation/` and require human review before release.
 
 Start with the [watercolor and animation pipeline](design/watercolor-pipeline.md) for any new word picture, animation or visual correction. Use the [approved examples](design/illustration-prompts.md) and inspect the current painting before generating a revision. Keep the subject's natural pigments independent of the app palette.
 

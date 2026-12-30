@@ -1,0 +1,199 @@
+"""Exercise the batch handoff without model calls, real books or production credentials."""
+
+import importlib.util
+import shutil
+import tempfile
+import unittest
+import wave
+from pathlib import Path
+from unittest.mock import patch
+
+from assets.generation.__main__ import (
+    batch_path,
+    build,
+    claim,
+    job_state,
+    manifest,
+    prepare,
+    source,
+)
+from assets.generation.jobs import candidates, read, write
+from assets.store import connect
+
+MEDIA = all(importlib.util.find_spec(n) for n in ("numpy", "scipy", "PIL")) and all(
+    shutil.which(name) for name in ("ffmpeg", "cwebp")
+)
+
+
+def card(word="fern"):
+    return {
+        "word": word,
+        "pos": "n",
+        "ipa": "fɝn",
+        "gloss": "A plant with long leaves.",
+        "scene": "A fern unfurls in four stages.",
+        "poster": 3,
+        "action": "grow",
+        "alt": "A frond opens.",
+    }
+
+
+class Planning(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.folder = Path(tmp.name) / "example"
+
+    def test_inventory_excludes_existing_and_unsupported_spellings(self):
+        path = self.folder.with_suffix(".sqlite3")
+        db = connect(path)
+        self.addCleanup(db.close)
+        with db:
+            db.executescript("""
+              INSERT INTO source VALUES ('t','test','local',printf('%064d',1),'test');
+              INSERT INTO word(spelling,grade,method,median_age,sensitivity_grade)
+                VALUES ('fern',0,'rating',5.8,0), ('seed',0,'rating',5.8,0),
+                       ('tree',0,'rating',5.9,0), ('twig',0,'rating',6,1);
+              INSERT INTO evidence VALUES (1,'t',1,'{}'),(2,'t',2,'{}'),(4,'t',4,'{}');
+              INSERT INTO sense VALUES ('seed.n.01',2,'n','test','test','en-US','test','pending');
+              INSERT INTO batch(id,selection_rule) VALUES ('prior','test');
+              INSERT INTO selection VALUES ('prior','seed.n.01',1);
+            """)
+        self.assertEqual(candidates(path), ["fern"])
+
+    def test_order_partial_sheet_and_audio_windows(self):
+        words = ["fern " + chr(97 + i // 26) + chr(97 + i % 26) for i in range(101)]
+        prepare(self.folder, [card(w) for w in words])
+        data = manifest(self.folder)
+        for kind in ("sheet", "word", "gloss"):
+            jobs = [j for j in data["jobs"] if j["kind"] == kind]
+            self.assertEqual(
+                [sid for j in jobs for sid in j["ids"]], [c["id"] for c in data["cards"]]
+            )
+            if kind == "sheet":
+                self.assertEqual(len(jobs), 26)
+                self.assertEqual(len(jobs[-1]["ids"]), 1)
+                continue
+            for job in jobs:
+                script = job["request"]
+                self.assertLessEqual(script["seconds"], 90)
+                previous = 0
+                for line in script["transcript"]:
+                    self.assertGreater(line["start"], previous)
+                    self.assertLess(line["end"], script["seconds"])
+                    previous = line["end"]
+
+    def test_no_duplicate_submissions_or_overwrites(self):
+        prepare(self.folder, [card()])
+        job = claim(self.folder, "word")
+        self.assertEqual(job_state(self.folder, job), "check receipt")
+        self.assertIsNone(claim(self.folder, "word"))
+        Path(job["save_as"]).touch()
+        self.assertEqual(job_state(self.folder, job), "present")
+        self.assertIsNone(claim(self.folder, "word"))
+        with self.assertRaises(FileExistsError):
+            prepare(self.folder, [card()])
+        with self.assertRaisesRegex(ValueError, "Missing inputs"):
+            build(self.folder)
+
+    def test_validation(self):
+        for bad in ("../tmp", "x/y", "..", ""):
+            with self.assertRaises(ValueError):
+                batch_path(bad)
+        for rows in (
+            [card(), card()],
+            [card("../out")],
+            [dict(card(), poster=4)],
+            [dict(card(), action="unknown")],
+            [dict(card(), gloss="")],
+        ):
+            with self.assertRaises(ValueError):
+                prepare(self.folder, rows)
+        prepare(self.folder, [card()])
+        script = self.folder / "audio/word-001.json"
+        request = read(script)
+        request["transcript"][0]["text"] = "Something else"
+        write(script, request)
+        with self.assertRaisesRegex(ValueError, "Transcript differs"):
+            manifest(self.folder)
+
+
+@unittest.skipUnless(MEDIA, "Install the generation requirements, ffmpeg and cwebp for media tests")
+class Processing(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.folder = Path(tmp.name) / "example"
+        prepare(self.folder, [card(), card("seed")])
+        for job in manifest(self.folder)["jobs"]:
+            path = source(self.folder, job)
+            if job["kind"] == "sheet":
+                from PIL import Image, ImageDraw
+
+                im = Image.new("RGB", (1024, 1024), "white")
+                draw = ImageDraw.Draw(im)
+                for y in (20, 276):
+                    for x in range(0, 1024, 256):
+                        draw.ellipse((x + 35, y + 15, x + 135, y + 160), fill="green")
+                im.save(path)
+            else:
+                self.make_audio(path, job["request"])
+
+    def make_audio(self, path, request):
+        import numpy as np
+
+        rate = 16000
+        data = np.zeros(round(request["seconds"] * rate), dtype="<i2")
+        for row in request["transcript"]:
+            a, b = round(rate * row["start"]), round(rate * row["end"])
+            data[a:b] = np.sin(np.arange(b - a) * 0.14) * 7000
+        with wave.open(str(path), "wb") as f:
+            f.setparams((1, 2, rate, 0, "NONE", ""))
+            f.writeframes(data.tobytes())
+
+    def test_end_to_end_and_asr_flags(self):
+        original = self.folder / "audio/word-001.wav"
+        before = original.read_bytes()
+        with patch("assets.generation.audio.recognizer", return_value=lambda file: "FERN!"):
+            out = build(self.folder, model="test")
+        clips = read(out / "clips.json")
+        self.assertEqual(len(clips), 4)
+        self.assertFalse(clips[0]["flags"])
+        self.assertIn("transcript mismatch", clips[1]["flags"])
+        self.assertEqual(original.read_bytes(), before)
+        self.assertEqual(read(out / "plan.json")["seed.n.01"][5][0], [0, 256, 256, 256])
+        self.assertEqual(len(read(out / "metadata.json")["assets"]), 6)
+        self.assertIn("data:audio/mpeg;base64,", (out / "review.html").read_text())
+        self.assertTrue(all(c["decision"] == "pending" for c in read(out / "review.json")))
+
+    def test_intentional_silent_gloss_and_recut(self):
+        (self.folder / "audio/gloss-001.wav").unlink()
+        with self.assertRaisesRegex(ValueError, "gloss-001.wav"):
+            build(self.folder)
+        silent = ["gloss-001"]
+        out = build(self.folder, silent=silent)
+        self.assertNotIn("meaningVoice", read(out / "deck.json")["deck"][0])
+        write(
+            self.folder / "takes.json",
+            {"word-001/fern.n.01": {"wav": "word-001.wav", "start": 0.35, "end": 1.34}},
+        )
+        revised = build(self.folder, silent=silent, audio_only=True)
+        cut = read(revised / "clips.json")[0]
+        self.assertIn("speech near cut", cut["flags"])
+        self.assertGreater(read(out / "clips.json")[0]["end"], cut["end"])
+        self.assertFalse((revised / "deck.json").exists())
+
+    def test_silent_segment_leaves_no_partial_review(self):
+        import numpy as np
+
+        from .generation.audio import trim
+
+        with self.assertRaisesRegex(ValueError, "Silent"):
+            trim(np.zeros(16000), 16000, 0, 1)
+        write(
+            self.folder / "takes.json",
+            {"word-001/fern.n.01": {"wav": "word-001.wav", "start": 0, "end": 0.3}},
+        )
+        with self.assertRaisesRegex(ValueError, "Silent"):
+            build(self.folder)
+        self.assertFalse(list(self.folder.glob("review-*")))

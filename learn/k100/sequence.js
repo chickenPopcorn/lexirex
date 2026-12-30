@@ -65,7 +65,10 @@ for (const [name, , , sheet, action, rects] of Object.values(plan)) {
     if (action === 'jet') {
       dx = 180*(travel-.5);
       dy = -20*travel*travel;
-      // Paint the second cell’s runway in world coordinates, behind the wheels.
+    }
+    // Only the original sheets have the measured runway, toe and seed landmarks.
+    // New batches can reuse the timing and travel with a different row or subject.
+    if (action === 'jet' && sheet === 'k2-06' && name === 'k2-jet.n.01') {
       pen.save();
       pen.globalAlpha = 1-windowed(t,.39,.78);
       region(sheet,[330,227,289,33],86,top+227*scale,596,33*scale);
@@ -85,14 +88,14 @@ for (const [name, , , sheet, action, rects] of Object.values(plan)) {
       dx = 46*(travel-.5);
     } else if (action === 'fly' && frame === 2) {
       dy = -4*Math.sin(8*Math.PI*t);
-    } else if (name === 'k2-kangaroo.n.01') {
+    } else if (sheet === 'k2-02' && name === 'k2-kangaroo.n.01') {
       // Place the leading toe at each contact before moving across the jump.
       const toe = [288,237.5,0,245.5][frame];
       dx = frame === 2 ? -24 + 134*windowed(t,.36,.55)
                        : (t < .36 ? -90 : 54) + (288-toe)*scale;
       dy = -12*Math.sin(Math.PI*windowed(t,.36,.55));
     }
-    if (action === 'peck' && frame < 2) {
+    if (action === 'peck' && sheet === 'k2-01' && name === 'k2-chick.n.01' && frame < 2) {
       // The seed remains on the ground until contact, then follows the bill.
       const lifting = t >= .41;
       region(sheet,[864,267,15,9],left+(lifting ? 264 : 237)*scale,

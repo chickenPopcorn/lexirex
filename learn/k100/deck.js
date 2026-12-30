@@ -116,7 +116,7 @@ function present(speak=true,run=true){
   statusLine.textContent=reduced.matches?'Reduced motion':'Still illustration';
   if(speak)say();
   if(item)replay(!run);
-  else if(pen && card.sense_id==='hopscotch.n.01')showLanding();
+  else if(pen && plan[card.sense_id]?.[0]==='hop')showLanding();
 }
 // A court alone omits the one-foot landing. Keep it as the fallback
 // while the stationary landing is rendered, without creating a timeline.
