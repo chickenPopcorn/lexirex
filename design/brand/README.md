@@ -1,6 +1,6 @@
-# LexiRex web artwork
+# Talesaurus web artwork
 
-![LexiRex wordmark](wordmark-320.png)
+![Talesaurus wordmark](wordmark-320.png)
 
 The Practice menu uses [reading Rex](reader-256.png) with round glasses and a lightning scar. The [transparent master](reader.png) is a built-in ImageGen edit of the original book illustration using the [reader prompt](reader-prompt.txt).
 
@@ -13,9 +13,9 @@ Use the single green Rex silhouette for the app icons and wordmark. Its open smi
 | apple-touch-icon.png | Opaque 180 px icon |
 | icon-*.png | Standard 192 and 512 px app icons |
 | maskable-*.png | Padded 192 and 512 px icons for adaptive masks |
-| lexirex-*.png | Transparent mark at 64, 128, 256, 512 and 1024 px |
+| talesaurus-*.png | Transparent mark at 64, 128, 256, 512 and 1024 px |
 | wordmark-*.png | Transparent EB Garamond lockup at 160, 320, 640 and 960 px wide |
 
 Copy the icon files and site.webmanifest beside the web entry point. Include the snippet in head.html in the page head. Change start_url if the entry point differs. The manifest supplies icon metadata only.
 
-The [original prompt](prompt.txt) was rendered using built-in ImageGen. All icon sizes use that artwork. The name is set with EB Garamond Regular.
+The [original prompt](prompt.txt) was rendered using built-in ImageGen. All icon sizes use that artwork. The name is set with EB Garamond Regular. The lockup reuses the transparent mark, so a name change needs no new artwork.

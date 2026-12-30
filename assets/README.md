@@ -2,15 +2,15 @@
 
 The SQLite file lives at `.private/k/lexirex.sqlite3`. It contains restricted research data, book excerpts and recordings. Do not commit, publish or serve the database. The public code contains the schema, importer, empty review template and synthetic tests. Running the importer requires local inputs. A fresh public clone intentionally lacks them.
 
-The [whole-level word list](../.agents/skills/lexirex-word-generation/references/word-list.md) selects teaching targets before media planning. Raw inventory counts, source evidence and historical assets remain available for audits. The local web catalog applies the private selection by sense ID.
+The [whole-level word list](../.agents/skills/talesaurus-word-generation/references/word-list.md) selects teaching targets before media planning. Raw inventory counts, source evidence and historical assets remain available for audits. The local web catalog applies the private selection by sense ID.
 
 Use `python3 -m assets.generation wordlist INPUT.json --level K` for Kindergarten and `--level 1` through `--level 12` for additional grade lists. Add `--check` for a read-only comparison. The same command builds JSON, CSV and an offline review page. Give `plan` the matching level so separate workers share one selection. The local SQLite inventory and web preview still serve Kindergarten.
 
 ## What the rows mean
 
 - `source` pins an edition or dataset by its digest and terms. `word` records the audited spelling and K estimate. `evidence` keeps the contributing records and their source row numbers.
-- `word_division` stores the [printed headword](../.agents/skills/lexirex-word-generation/references/word-breaks.md) by sense. A missing row still needs review. An undivided spelling is an explicit decision.
-- `sense_context` stores a [short teaching phrase](../.agents/skills/lexirex-word-generation/references/context-phrases.md) for a specific sense and gloss. A changed gloss requires a new review before reusing a phrase.
+- `word_division` stores the [printed headword](../.agents/skills/talesaurus-word-generation/references/word-breaks.md) by sense. A missing row still needs review. An undivided spelling is an explicit decision.
+- `sense_context` stores a [short teaching phrase](../.agents/skills/talesaurus-word-generation/references/context-phrases.md) for a specific sense and gloss. A changed gloss requires a new review before reusing a phrase.
 - `sense` identifies one meaning with its part of speech, US IPA, original definition and visual brief. One spelling can have several senses. Keep IDs stable when editing descriptions.
 - `batch` and `selection` record an editorial choice and its production order. The first 100 come from the upper end of the K acquisition estimates, 5.60 to 6.00 years with both grade calculations yielding K. This is a difficulty proxy. Order groups paintings for production, not instruction.
 - `passage` retains the exact source span, display text and highlighted token. See [the extractor](passages.py) for offset conventions. A checked sentence passed an initial meaning screen and still needs parent review. Missing or unsuitable examples remain pending. Preserve the exact text and its location. Only make sentence recordings for suitable examples with appropriate rights.

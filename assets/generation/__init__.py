@@ -1,1 +1,1 @@
-"""Local, draft-only production tools for LexiRex word cards."""
+"""Local, draft-only production tools for Talesaurus word cards."""

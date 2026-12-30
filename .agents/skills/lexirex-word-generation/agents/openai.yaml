@@ -1,4 +1,0 @@
-interface:
-  display_name: "LexiRex Word Generation"
-  short_description: "Prepare and review animated vocabulary batches and audio"
-  default_prompt: "Use $lexirex-word-generation to prepare a LexiRex batch, split its audio, and flag pronunciation and motion issues for review."

@@ -10,7 +10,7 @@ Use this for vocabulary illustrations, new animation sequences and revisions. St
 
 The [approved artwork prompts](illustration-prompts.md) set the visual standard. [DESIGN.md](../DESIGN.md) governs the surrounding card. [Motion research](../research/motion/README.md) explains the learning rationale. The frame counts and timings below are production examples, adjustable for the action.
 
-For a batch with multiple word senses, follow the [generation skill](../.agents/skills/lexirex-word-generation/SKILL.md). Its sheet layout uses one row per sense and one pose per column. The nine-picture draft layout below is for independent stills.
+For a batch with multiple word senses, follow the [generation skill](../.agents/skills/talesaurus-word-generation/SKILL.md). Its sheet layout uses one row per sense and one pose per column. The nine-picture draft layout below is for independent stills.
 
 ## 1. Write the brief
 

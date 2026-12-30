@@ -140,7 +140,7 @@ def settings(preview):
         or not key.startswith("sb_publishable_")
     ):
         raise ValueError(
-            "Set the LexiRex HTTPS URL and a publishable key. Secret keys are never bundled."
+            "Set the Talesaurus HTTPS URL and a publishable key. Secret keys are never bundled."
         )
     return {"preview": False, "url": url, "key": key}
 
@@ -159,7 +159,7 @@ def build(preview=False):
         "maskable-*.png",
         "site.webmanifest",
         "reader-256.png",
-        "lexirex-512.png",
+        "talesaurus-512.png",
     ):
         for file in brand.glob(pattern):
             shutil.copyfile(file, out / file.name)

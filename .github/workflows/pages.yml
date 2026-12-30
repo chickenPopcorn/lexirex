@@ -1,4 +1,4 @@
-name: Deploy LexiRex to GitHub Pages
+name: Deploy Talesaurus to GitHub Pages
 
 on:
   push:

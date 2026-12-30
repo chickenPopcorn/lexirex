@@ -71,7 +71,7 @@ function render(round = 0, includeKnown = false) {
   const total = ['listen','spell'].includes(id) ? deck.length : rounds;
   const short = usesDeck && deck.length < (id==='spell' ? 1 : 2);
   const done = activity && round === total;
-  document.title = title + ' · LexiRex';
+  document.title = title + ' · Talesaurus';
   root.replaceChildren();
   $('soundStatus').textContent = '';
   $('heading').textContent = title;

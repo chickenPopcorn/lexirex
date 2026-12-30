@@ -1,0 +1,4 @@
+interface:
+  display_name: "Talesaurus Word Generation"
+  short_description: "Prepare and review animated vocabulary batches and audio"
+  default_prompt: "Use $talesaurus-word-generation to prepare a Talesaurus batch, split its audio, and flag pronunciation and motion issues for review."

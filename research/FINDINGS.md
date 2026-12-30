@@ -1,4 +1,4 @@
-# LexiRex | Evidence behind the scope
+# Talesaurus | Evidence behind the scope
 
 29 December 2026 · Private feasibility audit · [Web app pilot](../SCOPE.md) · [Source manifest](sources.json)
 

@@ -10,7 +10,7 @@ const port = Number(process.env.LEXIREX_PORT || (google ? 52510 : 52508));
 const host = '127.0.0.1:' + port;
 const config = google ? (await import('../dist/config.js')).default : null;
 if (google && (!config?.url || !config.key || !process.env.LEXIREX_LOCAL_REVIEWER_ID)) {
-  throw new Error('Set the LexiRex project and local reviewer in .env.local.');
+  throw new Error('Set the Talesaurus project and local reviewer in .env.local.');
 }
 const verifier = google
   ? createClient(config.url, config.key, {
@@ -85,7 +85,7 @@ const server = createServer(async (req, res) => {
     reply(err.code === 'ENOENT' ? 404 : 400);
   }
 });
-server.listen(port, '127.0.0.1', () => console.log('LexiRex preview at http://' + host));
+server.listen(port, '127.0.0.1', () => console.log('Talesaurus preview at http://' + host));
 for (const sig of ['SIGTERM', 'SIGINT'])
   process.once(sig, async () => {
     server.close();

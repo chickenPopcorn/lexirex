@@ -48,7 +48,7 @@ Offer Undo immediately or Restore later under My words → Known words. The choi
 
 ## Brand Commitments
 
-LexiRex is a friendly dinosaur companion for learning vocabulary. Use [Moss & Linen](DESIGN.md#moss--linen) across the interface. Vocabulary paintings keep their natural colors. Keep the child experience playful and short, without a worksheet or test atmosphere.
+Talesaurus is a friendly dinosaur companion for learning vocabulary. Use [Moss & Linen](DESIGN.md#moss--linen) across the interface. Vocabulary paintings keep their natural colors. Keep the child experience playful and short, without a worksheet or test atmosphere.
 
 ## Evidence on Hand
 
