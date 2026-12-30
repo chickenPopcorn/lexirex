@@ -588,8 +588,33 @@ detail('squeak.v.01',1630,'The mouse lifts its nose and two quick puffs follow.'
 detail('wavy.adj.01',2230,'A highlight follows the dips and rises of the ribbon.',t=>{
   washArt();pathOfLight(t,[[203,74],[163,63],[136,97],[97,112],[62,99],[31,106],[14,139],[35,161],[80,141],[128,155],[168,126],[210,139],[189,179],[150,201]],29);
 });
-detail('furry.adj.01',2200,'Light strokes the long fur on the kitten’s chest.',t=>{
-  focus(t,132,128,.05);sweep(t,106,87,26,86,66,20,.24,.7);
+// The head leads the shake and the coat follows. Register the drawings
+// by the near front paw so the kitten keeps its weight on the ground.
+const kittenDuration=3130;
+const kittenPoses=[
+  [0,0],[360,1],[745,2],                 // listen, cock the head, eyes shut
+  [880,3],[973,4],[1057,5],[1140,4],     // shake, loose fur trailing
+  [1218,3],[1295,4],[1370,5],[1450,6],   // the ruff fluffs out
+  [1670,7],[1980,8],[2195,9],[2420,8],   // open eyes, curl the tail
+  [2570,10],[2740,11],[2940,0]           // blink and rest
+];
+const kittenPaws=[
+  [236,325],[234,325],[223,325],[221,325],
+  [236,320],[231,320],[225,320],[221,320],
+  [236,322],[231,322],[225,322],[221,322]
+];
+sheetOf['accent-furry.adj.01']='furry';
+detail('furry.adj.01',kittenDuration,'The kitten shakes its fluffy coat, curls its tail and blinks.',t=>{
+  let frame=0;
+  for(const [start,index] of kittenPoses){
+    if(t*kittenDuration<start)break;
+    frame=index;
+  }
+  const [x,y]=kittenPaws[frame];
+  const col=frame%4,row=Math.floor(frame/4);
+  pose(154,219,0,.68,()=>{
+    region('furry',[col*362,row*362,362,362],-x,-y,362,362);
+  });
 });
 // Hold the expression longer than the gesture. The feet and contact
 // shadow share a single exposure below the lowest point of the paws.

@@ -96,3 +96,9 @@ The private assets are the empty porch plate, two reference poses and the transp
 ### Float
 
 [Replay the cork](http://127.0.0.1:52492/k-lively.html?all=1#float). The cork rolls slightly after the water rises. Keep its reflection attached, preserve the original painted ripples and blend the moving water into the fixed outer wash. Check the full-size illustration at the highest and lowest points. A hard clip leaves an oval seam, and bright strokes over the reflection can look like cuts.
+
+### Furry
+
+[Replay the kitten](http://127.0.0.1:52492/k-lively.html?all=1#furry). The kitten tilts its head, gives two quick shakes, pauses with fluffed fur, curls its tail and blinks. The coat follows the head, and the near front paw anchors each exposure. End on the starting pose. Reduced motion keeps the original illustration.
+
+Keep the 4 × 3 sheet, WebP and built-in ImageGen prompt under `.private/story/furry.*`.
