@@ -76,3 +76,7 @@ The Lively sheet has one whole cucumber above three separate slices on transpare
 [Replay the bear](http://127.0.0.1:52492/k-lively.html?all=1#grumpy). The bear glances sideways, draws in its brows, crosses its arms and huffs. Hold the final frown so the emotion stays readable. The lower paws share a stationary painted base.
 
 The Lively build uses the 4 × 3 pose sheet. The master, WebP and built-in ImageGen prompt live under `.private/story/grumpy.*`. Reduced motion uses the original crossed-arm bear.
+
+### Wooden
+
+[Replay the truck](http://127.0.0.1:52492/k-lively.html?all=1#wooden). The toy rolls a short distance toward the reader and coasts to a stop. The two wheel faces use the original watercolor as their texture. Turn them by the same angle in their own perspective, preserving the hubs and the wood grain. Reduced motion keeps the original painting.

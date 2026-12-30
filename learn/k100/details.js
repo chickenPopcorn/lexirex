@@ -587,8 +587,55 @@ detail('grumpy.adj.01',grumpyDuration,'The bear glances sideways, folds its arms
     });
   });
 });
-detail('wooden.adj.01',2450,'A soft highlight moves across the truck’s wood grain.',t=>{
-  washArt();sweep(t,16,120,213,-28,36,95,-.23,.65);
+// Roll the grain around the axle, leaving each hub, beveled rim and
+// painted contact shadow attached to the chassis. The two wheel faces
+// have different projections because the rear axle is farther away.
+const truckWheels=[
+  [168,281,40,-7,-3,52],
+  [330,256,30,-5,-3,43]
+];
+function wheelFace([x,y,a,b,c,d],angle){
+  const det=a*d-b*c;
+  layer(()=>{
+    // In wheel coordinates the foreshortened face is a unit circle.
+    pen.transform(a,b,c,d,x,y);
+    pen.beginPath();
+    pen.arc(0,0,.955,0,TAU);
+    pen.arc(0,0,.475,0,TAU,true);
+    pen.clip('evenodd');
+    pen.rotate(angle);
+    pen.save();
+    pen.transform(d/det,-b/det,-c/det,a/det,0,0);
+    pen.drawImage(images.art,-x,-y,418,418);
+    pen.restore();
+    // A small knot and grain lines turn with each wooden disk.
+    pen.globalAlpha=.44;
+    pen.strokeStyle='#885126';pen.lineWidth=.021;
+    for(const r of [.062,.114,.163]){
+      pen.beginPath();pen.ellipse(.68,.065,r*.67,r*1.58,.06,0,TAU);pen.stroke();
+    }
+    speck(.68,.065,.044,'#956235',.74);
+  });
+}
+detail('wooden.adj.01',2210,'The wooden truck rolls forward, its wheels turn and it coasts to a stop.',t=>{
+  // A short push followed by rolling resistance. Project rigid travel
+  // toward the viewer along the axle line, including the painted shadow.
+  const u=clamp((t-.07)/.80);
+  const lead=.23;
+  const distance=u<lead ? u*u/lead : 1-(1-u)**2/(1-lead);
+  const depth=.122*(1-distance);
+  const scale=1/(1+depth);
+  const vanishingX=1065, horizon=116;
+  pose(120,120,0,240/418,()=>{
+    pen.translate(-221,-208);
+    pen.translate(vanishingX,horizon);
+    pen.scale(scale,scale);
+    pen.translate(-vanishingX,-horizon);
+    pen.drawImage(images.art,0,0,418,418);
+    // Both axles rotate by the same angle for equal rolling radii.
+    const angle=-distance*.122*(vanishingX-168)/40;
+    for(const wheel of truckWheels)wheelFace(wheel,angle);
+  });
 });
 detail('friendship.n.01',2500,'The friends sway together with arms around each other.',t=>{
   bobble(t,112,212,.034);flash(116,57,66,.22*pulse(t));
