@@ -24,7 +24,9 @@ An administrator can place a permitted, definition-only deck at `decks/<account 
 
 ## Sync behavior
 
-Each device sends changes to the grade, remembered status and reading position. Older saved word selections and their pending edits no longer affect the deck. Database writes run under an account row lock. Per-field edit IDs detect stale changes, and the last 256 operation IDs deduplicate repeat deliveries. Stale cursor edits are dropped. Conflicting choices about a single word keep the last confirmed value visible until a parent resolves them under Account. Changes pending upload stay in that account's browser queue. The client refreshes on sign-in, focus, return to the page and reconnection. Sign-out warns about unsent changes, clears the visible deck, and signs out this browser only. A fresh load still requires connecting to the account service.
+Each device sends changes to the grade, remembered status and reading position. Older saved word selections and their pending edits no longer affect the deck. Database writes run under an account row lock. Per-field edit IDs detect stale changes, and the last 256 operation IDs deduplicate repeat deliveries. Stale cursor edits are dropped. Conflicting choices about a single word keep the last confirmed value visible until a parent resolves them under Account. Each pending decision has a separate storage key per account and sense. Tabs share those decisions. Older conflict maps migrate on load. Changes pending upload stay in that account's browser queue. The client refreshes on sign-in, focus, return to the page and reconnection. Sign-out warns about unsent changes, clears the visible deck, and signs out this browser only. A fresh load still requires connecting to the account service.
+
+Sense IDs must match `^[a-z0-9._-]{1,96}$` for both cursor and known-word edits. The importer preserves existing compatible IDs and generates a deterministic ID for other spellings. The exporter and app reject incompatible catalogs. On replay, unsupported fields are dropped individually so valid edits in the same operation retain their original IDs and order.
 
 ## Checks
 

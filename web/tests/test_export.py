@@ -54,6 +54,15 @@ class ExportTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             words(self.db)
 
+    def test_invalid_sense_id_stops_export(self):
+        self.db.executescript("""
+            insert into sense values ('cat (pet).n.01',1,'n','A pet.','kæt','en-US','A cat.','approved');
+            insert into selection values ('k-stretch-01','cat (pet).n.01',2);
+        """)
+        for preview in (True, False):
+            with self.assertRaisesRegex(ValueError, "Invalid sense ID"):
+                words(self.db, preview)
+
     def test_secret_keys_are_refused(self):
         with patch.dict(
             "os.environ",

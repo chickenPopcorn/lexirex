@@ -1,5 +1,5 @@
 import * as session from './session.js';
-import { Progress, nextCard, activeWords } from './sync.js';
+import { Progress, nextCard, activeWords, validSenseId } from './sync.js';
 import { $, node, button, link, picture, heading, bar, stop } from './ui.js';
 import { arrow } from './widgets.js';
 import { reader } from './reader.js';
@@ -91,6 +91,9 @@ async function enter(account, force = false) {
     const [catalog] = await Promise.all([session.library(account), progress.refresh()]);
     if (token !== version) return;
     if (progress.error) throw Error('Load failed');
+    const ids = catalog.deck.map((card) => card.id);
+    if (!ids.every(validSenseId) || new Set(ids).size !== ids.length)
+      throw Error('Invalid or duplicate sense ID');
     content = catalog;
     progress.status = updateNotice;
     progress.changed = () => {
@@ -297,6 +300,10 @@ window.addEventListener('pageshow', (event) => {
 });
 window.addEventListener('storage', (event) => {
   if (ready && event.key?.startsWith(store.prefix)) {
+    if (event.key.startsWith(store.conflictPrefix)) {
+      if (page === 'account') render(page);
+      else updateNotice();
+    }
     store.refresh();
   }
 });
