@@ -1,4 +1,4 @@
-"""Prepare private watercolor prompts and review a built Lively card, without generating art."""
+"""Prepare private watercolor prompts and review a built animated card, without generating art."""
 import argparse
 import base64
 import hashlib
@@ -110,7 +110,7 @@ def proof(folder, sid, times, video):
         page = browser.new_page(viewport={"width": 1000, "height": 800}, reduced_motion="no-preference")
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.set_default_timeout(6000)
-        page.goto(deck.as_uri() + "?all=1&hold")
+        page.goto(deck.as_uri() + "?hold")
         page.evaluate("""id => {
           const selected = words.find(w => w.sense_id === id);
           if (!selected) throw Error('Sense missing from this deck: '+id);
@@ -155,7 +155,7 @@ def main():
     brief.add_argument("--beats", nargs="+", help="One quoted description per cell in reading order")
     brief.add_argument("--anchor", help="What must stay fixed across the sequence")
     brief.add_argument("--transparent", action="store_true", help="Isolated foreground poses")
-    capture = commands.add_parser("proof", help="Review a sense from the current offline Lively deck")
+    capture = commands.add_parser("proof", help="Review a sense from the current offline deck")
     capture.add_argument("senses", nargs=1)
     capture.add_argument("--video", action="store_true", help="Render a silent MP4 using ffmpeg")
     capture.add_argument("--at", nargs="+", type=int, help="Specific sample times in ms, including contact")

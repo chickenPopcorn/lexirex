@@ -1,8 +1,8 @@
-// Optional small actions on the existing K artwork. All coordinates below
-// refer to a 240-square artboard with the original aspect ratio preserved.
-const accents = new Map();
-function detail(id,ms,description,paint){
-  accents.set(id,{ms,description,paint});
+// These painters use a 240-square artboard in the shared deck.
+function detail(id,paint){
+  const [name,duration]=plan[id];
+  if(stories[name])throw Error('Repeated animation for '+id);
+  stories[name]=t=>pose(168,40,0,1.8,()=>paint(t,duration));
 }
 function washArt(){
   const a=images.art;
@@ -109,37 +109,37 @@ function litWindow(t,x,y,w,h){
   flash(x+w/2,y+h/2,h,.24*windowed(t,.26,.74));
 }
 // Wind and wildlife
-detail('sunflower.n.01',2450,'The flower sways and sheds a little pollen.',t=>{
+detail('sunflower.n.01',t=>{
   bobble(t,116,227,.064);
   layer(()=>{for(let j=0;j<13;j++){
     const u=clamp((t-j*.022)/.7);
     speck(137+82*u+5*Math.cos(7*u+j),91-39*u+10*Math.sin(j*3+u*9),1.15+j%3*.45,'#e4a335',pulse(u));
   }});
 });
-detail('groundhog.n.01',2040,'The groundhog’s whiskers twitch by the burrow.',t=>{
+detail('groundhog.n.01',t=>{
   focus(t,144,74,.053,-.021);
   for(let j=-1;j<2;j++){
     const v=4*Math.sin(5*TAU*t)*pulse(t);
     stroke([[164,48],[184,48+4*j+v/2],[201,49+10*j+v]],'#70583978',.8);
   }
 });
-detail('pretzel.n.01',1780,'A few grains of salt land on the twists.',t=>{
+detail('pretzel.n.01',t=>{
   washArt();falling(t,[[45,78],[109,54],[160,60],[119,111],[57,149],[149,133],[86,184],[198,114]],['#fffde9','#f2d7ab']);
 });
-detail('seahorse.n.01',2680,'The seahorse rises through tiny bubbles.',t=>{
+detail('seahorse.n.01',t=>{
   pose(118+12*Math.sin(t*TAU)*pulse(t),120-21*pulse(t),.06*Math.sin(t*TAU),.9,()=>{
     pen.translate(-120,-120);washArt();
   });
   dotsInAir(t,184,66);
 });
-detail('penguin.n.01',2320,'The penguin rocks from one foot to the other.',t=>{
+detail('penguin.n.01',t=>{
   const u=Math.sin(2*TAU*t)*Math.sin(Math.PI*t);
   pivot(u<0?95:137,220,.075*u,washArt);
 });
-detail('horseshoe.n.01',2020,'A glint follows the curve of the iron.',t=>{
+detail('horseshoe.n.01',t=>{
   washArt();pathOfLight(t,[[58,29],[34,100],[53,152],[111,191],[164,161],[190,92],[168,29]],33);
 });
-detail('moose.n.01',2240,'A little cloud of breath rises from the moose’s nose.',t=>{
+detail('moose.n.01',t=>{
   washArt();puff(t,209,95,16);
 });
 // The feet, not the center of the sprite cell, register each standing pose.
@@ -149,10 +149,9 @@ const robinFootline=[
   [218,295], [219,306], [204,280], [214,288],
   [218,305], [218,317], [218,317], [218,317]
 ];
-const robinDuration=3240;
 sheetOf['accent-robin.n.01']='robin';
-detail('robin.n.01',robinDuration,'The robin blinks, looks down, hops with its wings open, then puffs its orange breast.',t=>{
-  const ms=t*robinDuration;
+detail('robin.n.01',(t,duration)=>{
+  const ms=t*duration;
   // Brief holds make the glance, weight transfer and two calls readable.
   const n=indexAt(ms,[285,367,606,722,1000,1130,1215,1375,1460,1560,
                        1720,1900,2080,2210,2330,2410,2530,2710,2800]);
@@ -168,7 +167,6 @@ detail('robin.n.01',robinDuration,'The robin blinks, looks down, hops with its w
 });
 // A perched animal moves against a fixed support. Reuse the original
 // toes and twig for every exposure, leaving the blue flight feathers free.
-const parrotDuration=3370;
 const parrotPoses=[
   // Start time in ms, cell in the 4 x 3 sheet.
   [0,0],[245,1],[330,0],                         // blink
@@ -179,8 +177,8 @@ const parrotPoses=[
   [2980,1],[3065,0]
 ];
 sheetOf['accent-parrot.n.01']='parrot';
-detail('parrot.n.01',parrotDuration,'The parrot tilts its head, preens its shoulder and spreads a blue wing on its perch.',t=>{
-  const ms=t*parrotDuration;
+detail('parrot.n.01',(t,duration)=>{
+  const ms=t*duration;
   let frame=0;
   for(const [at,cell] of parrotPoses){
     if(ms<at)break;
@@ -196,7 +194,7 @@ detail('parrot.n.01',parrotDuration,'The parrot tilts its head, preens its shoul
     region('parrot',[0,0,362,362],0,0,362,362);
   });
 });
-detail('lizard.n.01',1860,'A tiny forked tongue flicks out twice.',t=>{
+detail('lizard.n.01',t=>{
   washArt();
   const a=pulse(clamp((t-.1)/.32))+pulse(clamp((t-.53)/.34));
   if(a>.01){
@@ -204,13 +202,12 @@ detail('lizard.n.01',1860,'A tiny forked tongue flicks out twice.',t=>{
     stroke([[214+21*a,62-5*a],[214+28*a,62-4*a]],'#94495b',1.55);
   }
 });
-detail('piglet.n.01',1680,'The piglet gives its curled tail two quick wiggles.',t=>{
+detail('piglet.n.01',t=>{
   cut('M0 0H240V240H0V83L33 83L50 74L63 57L0 54Z');
   pivot(46,79,.42*Math.sin(TAU*3*t)*pulse(t),()=>cut('M23 56H55L49 76L37 85L21 80Z'));
 });
 // Each pose is painted as a whole animal. Register on the seated haunch,
 // keeping the same grounded hind feet and paddle tail throughout the action.
-const beaverDuration=3430;
 const beaverPoses=[
   [0,0],[232,1],[321,0],[545,2],                  // blink, inspect the twig
   [805,3],[931,4],[1040,5],[1170,6],[1320,8],     // lift, gnaw and release
@@ -219,8 +216,8 @@ const beaverPoses=[
   [2700,10],[2950,11],[3050,1],[3140,0]           // sniff and settle
 ];
 sheetOf['accent-beaver.n.01']='beaver';
-detail('beaver.n.01',beaverDuration,'The beaver lifts a twig in its paws, takes two bites and looks up.',t=>{
-  const ms=t*beaverDuration;
+detail('beaver.n.01',(t,duration)=>{
+  const ms=t*duration;
   let frame=0;
   for(const [at,cell] of beaverPoses){
     if(ms<at)break;
@@ -252,7 +249,6 @@ detail('beaver.n.01',beaverDuration,'The beaver lifts a twig in its paws, takes 
 });
 // Give the eagle a deliberate scan and a single stretch on the perch.
 // Paint the supporting toes and stone from one exposure throughout.
-const eagleDuration=3460;
 const eaglePoses=[
   [0,0],[265,1],[350,0],                           // blink
   [515,2],[685,3],[1080,2],[1210,0],[1390,4],       // look around and down
@@ -261,10 +257,10 @@ const eaglePoses=[
   [2920,11],[3210,0]
 ];
 sheetOf['accent-eagle.n.01']='eagle';
-detail('eagle.n.01',eagleDuration,'The eagle looks around, stretches one wing and folds it back while gripping the rock.',t=>{
+detail('eagle.n.01',(t,duration)=>{
   let frame=0;
   for(const [at,cell] of eaglePoses){
-    if(at>t*eagleDuration)break;
+    if(at>t*duration)break;
     frame=cell;
   }
   const x=frame%4*362, y=Math.floor(frame/4)*362;
@@ -281,32 +277,32 @@ detail('eagle.n.01',eagleDuration,'The eagle looks around, stretches one wing an
   });
 });
 // Buildings and landscape
-detail('pigpen.n.01',2150,'A pig stirs up dust inside the pen.',t=>{
+detail('pigpen.n.01',t=>{
   focus(t,110,130,.036);
   layer(()=>{for(let j=0;j<9;j++){
     const u=clamp((t-j*.053)/.51);
     speck(103+(j%2?-1:1)*u*(21+j),136-4*u*(1-u)*(j+10),1.4+j%3*.78,'#805329',pulse(u));
   }});
 });
-detail('firehouse.n.01',1970,'The lights of the parked fire engine come on.',t=>{
+detail('firehouse.n.01',t=>{
   washArt();flash(186,142,17,.86*pulse(t));flash(171,145,12,.9*pulse(t));
   for(const x of [176,202])flash(x,185,13,.9*windowed(t,.35,.78));
 });
-detail('trophy.n.01',1970,'The gold cup catches a traveling glint.',t=>{
+detail('trophy.n.01',t=>{
   washArt();sweep(t,49,66,139,22,14,83,-.31,.9);flash(117,136,17,.72*pulse(clamp((t-.49)/.49)));
 });
-detail('farmyard.n.01',2320,'A leaf blows across the open yard past the hen.',t=>{
+detail('farmyard.n.01',t=>{
   washArt();layer(()=>drift(40+133*ease(t),156+34*t-10*Math.abs(Math.sin(3*Math.PI*t)),t*8,.88));
 });
-detail('farmhouse.n.01',2350,'Warm lights come on in the farmhouse windows.',t=>{
+detail('farmhouse.n.01',t=>{
   washArt();litWindow(t,71,87,13,27);litWindow(windowed(t,.28,.9),90,87,13,27);
   litWindow(windowed(t,.53,1),172,99,11,21);
 });
-detail('rooftop.n.01',2230,'One leaf tumbles down the tiles and slips off the roof.',t=>{
+detail('rooftop.n.01',t=>{
   washArt();const u=windowed(t,.05,.92);
   layer(()=>drift(45+104*u,76+113*u+33*u**9-8*Math.abs(Math.sin(u*4*Math.PI)),u*12,.96));
 });
-detail('path.n.01',2410,'A trail of footprints leads around the bend.',t=>{
+detail('path.n.01',t=>{
   washArt();
   const marks=[[94,192],[106,175],[93,158],[99,144],[115,133],[116,118],[130,109],[142,98],[141,85],[131,75],[114,66],[111,54],[122,47],[137,42]];
   layer(()=>marks.forEach(([x,y],j)=>{
@@ -319,7 +315,7 @@ detail('path.n.01',2410,'A trail of footprints leads around the bend.',t=>{
     });
   }));
 });
-detail('field.n.01',2450,'A breeze travels in waves through the field.',t=>{
+detail('field.n.01',t=>{
   washArt();layer(()=>{
     for(let j=0;j<156;j++){
       const x=22+j*79%190,y=117+j*113%78-Math.abs(x-115)*.13;
@@ -330,21 +326,20 @@ detail('field.n.01',2450,'A breeze travels in waves through the field.',t=>{
     }
   });
 });
-detail('driveway.n.01',2290,'The parked car’s lights reflect along the driveway.',t=>{
+detail('driveway.n.01',t=>{
   washArt();
   const u=windowed(t,.18,.35)*(1-windowed(t,.7,.96));
   for(const x of [130,183]){
     flash(x,126,11,u);flash(x,164,1,.48*u,15,38);
   }
 });
-detail('branch.n.01',2100,'The branch dips with the weight of its acorn.',t=>bobble(t,23,91,.102));
-detail('treetop.n.01',2350,'A little leaf drifts down from the top of the tree.',t=>{
+detail('branch.n.01',t=>bobble(t,23,91,.102));
+detail('treetop.n.01',t=>{
   washArt();const a=windowed(t,.06,.95);
   layer(()=>drift(126+95*a+11*Math.sin(3*TAU*a),49+117*a-22*Math.sin(Math.PI*a),8*a,1.06));
 });
 // Play the eight finished watercolor poses without rotating or rebuilding
 // any chair parts. The horizontal offsets keep the runners from sliding.
-const rockerDuration=3560;
 const rockerOffsets=[-22,-19,-10,0,8,19,26,31];
 const rockerFloor=[419,418,417,417,859,857,855,855];
 const rockerFrames=[
@@ -355,11 +350,11 @@ const rockerFrames=[
   [2690,2],[2850,3],[3000,4],[3240,3]
 ];
 sheetOf['accent-porch.n.01']='porch';
-detail('porch.n.01',rockerDuration,'An empty rocking chair rocks on the porch, then settles.',t=>{
+detail('porch.n.01',(t,duration)=>{
   pen.drawImage(images.porch,0,0,240,240);
   let frame=3;
   for(const [start,index] of rockerFrames){
-    if(t*rockerDuration<start)break;
+    if(t*duration<start)break;
     frame=index;
   }
   const x=Math.round((frame%4)*443.5), y=frame<4?0:444;
@@ -375,24 +370,23 @@ detail('porch.n.01',rockerDuration,'An empty rocking chair rocks on the porch, t
 // Body parts and clothing
 // Six paintings share the same inner corner. Close quickly, hold the
 // lashes together for a beat, then ease back to the open pose.
-const blinkDuration=1550;
 sheetOf['accent-eyelash.n.01']='eyelash';
-detail('eyelash.n.01',blinkDuration,'The eyelashes sweep down as the eye blinks and opens again.',t=>{
-  const phase=indexAt(t*blinkDuration,[380,426,465,502,538,650,692,740,796,868]);
+detail('eyelash.n.01',(t,duration)=>{
+  const phase=indexAt(t*duration,[380,426,465,502,538,650,692,740,796,868]);
   const frame=phase<=5?phase:10-phase;
   const x=frame%3*512, y=Math.floor(frame/3)*512;
   region('eyelash',[x,y,512,512],0,0,240,240);
 });
-detail('wrist.n.01',1870,'The hand bends where it meets the forearm.',t=>{
+detail('wrist.n.01',t=>{
   const joint='M0 53L118 79Q142 84 149 112L124 215L0 240Z';
   pivot(130,95,-.21*Math.sin(TAU*t)*pulse(t),()=>cut(joint));
   pen.globalCompositeOperation='source-over';
   cut('M0 0H240V226L144 114Q136 89 108 83H0Z');
 });
-detail('freckle.n.01',2200,'A little turn brings the freckles on the cheek into the light.',t=>{
+detail('freckle.n.01',t=>{
   focus(t,101,123,.113,.038);sweep(t,61,123,70,-7,24,20,0,.34);
 });
-detail('fingertip.n.01',1810,'The ladybug pauses and tests the very tip of the finger.',t=>{
+detail('fingertip.n.01',t=>{
   focus(t,130,61,.095,.022);
   layer(()=>{
     const a=3*Math.sin(4*TAU*t)*pulse(t);
@@ -400,8 +394,8 @@ detail('fingertip.n.01',1810,'The ladybug pauses and tests the very tip of the f
     stroke([[147,39],[155,40-a],[157,43-a]],'#47321c',.85);
   });
 });
-detail('earlobe.n.01',2090,'A slight tilt brings the soft lobe into view.',t=>focus(t,90,153,.087,-.058));
-detail('scarf.n.01',2320,'A breeze stirs the wool fringe.',t=>{
+detail('earlobe.n.01',t=>focus(t,90,153,.087,-.058));
+detail('scarf.n.01',t=>{
   washArt();layer(()=>{
     for(let j=0;j<18;j++){
       const x=j<9?30+j*6:122+(j-9)*7,y=j<9?146+j*2:181-(j-9)*1.5;
@@ -411,17 +405,17 @@ detail('scarf.n.01',2320,'A breeze stirs the wool fringe.',t=>{
     }
   });
 });
-detail('vest.n.01',1950,'The buttons catch the light one after another.',t=>{
+detail('vest.n.01',t=>{
   washArt();[100,127,154,180].forEach((y,i)=>flash(125,y,12,.96*pulse(clamp((t-.175*i)/.42))));
 });
-detail('ribbon.n.01',2210,'The two tails of the bow sway below the knot.',t=>{
+detail('ribbon.n.01',t=>{
   const v=pulse(t)*Math.sin(t*TAU);
   pivot(98,89,.15*v,()=>cut('M0 95L87 73L111 74L104 142L71 225H0Z'));
   pivot(138,87,-.2*v,()=>cut('M122 72L166 92H228V240H133Z'));
   pen.globalCompositeOperation='source-over';
   cut('M0 0H240V91L165 94L136 87L125 89L91 79L40 103H0Z');
 });
-detail('ponytail.n.01',2010,'The ponytail sways from its tie.',t=>{
+detail('ponytail.n.01',t=>{
   const border='M0 0H90L98 40L83 61Q81 75 90 90L97 127L87 157L89 182L65 210H0Z';
   // A clean parting follows the inner edge from the elastic to the hair ends.
   pen.save();
@@ -442,7 +436,7 @@ const slices=[
   [1,.23,159,142,150,161,37],
   [0,.09,152,134,107,181,41],
 ];
-detail('cucumber.n.01',2190,'Three cucumber slices fan out, showing their pale centers and tiny seeds.',t=>{
+detail('cucumber.n.01',t=>{
   region('cucumber',[0,0,1254,790],-1,33,228,143.64);
   for(const [cell,delay,x0,y0,x1,y1,r] of slices){
     const u=clamp((t-delay)/.47);
@@ -467,13 +461,13 @@ detail('cucumber.n.01',2190,'Three cucumber slices fan out, showing their pale c
     });
   }
 });
-detail('celery.n.01',1990,'The leafy tops tip and spring back.',t=>bobble(t,57,219,.083));
-detail('mustard.n.01',2110,'A glint travels down the spoon to the yellow mustard.',t=>{
+detail('celery.n.01',t=>bobble(t,57,219,.083));
+detail('mustard.n.01',t=>{
   // The plate and spoon overlap in the painting, so the glint follows
   // the spoon from handle to dollop instead of pulling the dish with it.
   washArt();pathOfLight(t,[[216,131],[185,150],[160,164],[130,187],[95,200]],19);
 });
-detail('onion.n.01',2410,'Light traces the pale curved layers of the onion.',t=>{
+detail('onion.n.01',t=>{
   washArt();
   layer(()=>{
     for(let j=0;j<4;j++){
@@ -484,17 +478,17 @@ detail('onion.n.01',2410,'Light traces the pale curved layers of the onion.',t=>
     }
   });
 });
-detail('crust.n.01',2160,'A few crumbs break off the crust and tumble down.',t=>{
+detail('crust.n.01',t=>{
   washArt();layer(()=>{for(let i=0;i<6;i++){
     const u=clamp((t-.08*i)/.46);
     const y=156+5*i+u*u*(44-4*i)-6*Math.sin(Math.PI*u);
     pose(190-14*i+16*u,y,7*u,.36*ease(u*6),()=>region('art',[277,309,56,30],-10,-6,20,12));
   }});
 });
-detail('peppermint.n.01',2070,'The sprig nods and a dewdrop shines on the leaves.',t=>{
+detail('peppermint.n.01',t=>{
   bobble(t,82,191,.085);flash(154,61,11,.89*pulse(t));
 });
-detail('crumb.n.01',2040,'A few tiny flakes fall from the crumb.',t=>{
+detail('crumb.n.01',t=>{
   focus(t,159,77,.045);layer(()=>{for(let n=0;n<5;n++){
     const a=clamp((t-.11*n)/.52);
     pose(179-6*n+18*a,86+91*a*a,5*a+n,1,()=>{
@@ -503,14 +497,14 @@ detail('crumb.n.01',2040,'A few tiny flakes fall from the crumb.',t=>{
     });
   }});
 });
-detail('leftovers.n.01',2240,'A wisp of steam rises from the food in its open container.',t=>{
+detail('leftovers.n.01',t=>{
   washArt();puff(t,106,92,21);puff(windowed(t,.18,1),134,89,17);
 });
 // Home and everyday objects
-detail('footstool.n.01',1920,'The view moves closer to the small stool in front of the chair.',t=>{
+detail('footstool.n.01',t=>{
   focus(t,128,169,.105);flash(148,169,1,.28*pulse(t),56,24);
 });
-detail('lampshade.n.01',2260,'The lamp brightens and a soft pool of light spreads underneath.',t=>{
+detail('lampshade.n.01',t=>{
   washArt();const v=windowed(t,.08,.48)*(1-.22*windowed(t,.58,.86));
   flash(114,132,1,.75*v,95,81);flash(120,176,1,.9*v,92,36);
   layer(()=>{pen.globalAlpha=v;
@@ -519,10 +513,10 @@ detail('lampshade.n.01',2260,'The lamp brightens and a soft pool of light spread
     pen.fillStyle=h;pen.fillRect(-98,-98,196,196);pen.restore();
   });
 });
-detail('birdcage.n.01',2550,'The cage swings gently on its hanging ring.',t=>{
+detail('birdcage.n.01',t=>{
   pivot(120,25,.088*Math.sin(t*TAU*1.45)*Math.sin(Math.PI*t),washArt);
 });
-detail('bookcase.n.01',1980,'One blue spine comes forward and settles back into the row.',t=>{
+detail('bookcase.n.01',t=>{
   washArt();
   // Use the blue spine itself as the reference point, keeping shelf edges visible.
   const d=pulse(t);
@@ -534,7 +528,7 @@ detail('bookcase.n.01',1980,'One blue spine comes forward and settles back into 
     });
   });
 });
-detail('chalkboard.n.01',2380,'Chalk draws a little leaf on the board.',t=>{
+detail('chalkboard.n.01',t=>{
   washArt();
   layer(()=>{
     region('art',[177,238,57,23],145,137,32,12);
@@ -555,7 +549,7 @@ detail('chalkboard.n.01',2380,'Chalk draws a little leaf on the board.',t=>{
     }
   });
 });
-detail('calendar.n.01',2260,'The date marker advances along the calendar.',t=>{
+detail('calendar.n.01',t=>{
   washArt();
   layer(()=>{
     region('art',[208,245,22,22],138,140,14,14);
@@ -564,33 +558,32 @@ detail('calendar.n.01',2260,'The date marker advances along the calendar.',t=>{
     speck(x,147,5.1,'#cd4e36');
   });
 });
-detail('newspaper.n.01',1930,'The folded paper rocks gently as a highlight follows its crease.',t=>{
+detail('newspaper.n.01',t=>{
   bobble(t,100,184,.04);sweep(t,69,78,113,77,20,73,-.31,.53);
 });
-detail('bandage.n.01',1910,'The view settles on the soft pad between the sticky ends.',t=>{
+detail('bandage.n.01',t=>{
   focus(t,124,118,.091);flash(123,118,1,.96*pulse(t),50,26,-.51);
 });
 // Listening and social scenes keep the existing spoken word and definition.
 // These movements suggest the action without adding synthetic sound effects.
-detail('snore.v.01',2550,'The sleeping kitten breathes softly in two slow pulses.',t=>{
+detail('snore.v.01',t=>{
   const a=.5-.5*Math.cos(2*TAU*t);
   pose(121,173,0,1+.028*a,()=>{pen.translate(-121,-173);washArt()});
   if(t<.5)breeze(2*t,71,104,3,-1);else breeze(2*t-1,71,104,3,-1);
 });
-detail('whistle.v.01',1890,'A little breath curls away from the pursed lips.',t=>{
+detail('whistle.v.01',t=>{
   washArt();breeze(t,159,106,12);
 });
-detail('squeak.v.01',1630,'The mouse lifts its nose and two quick puffs follow.',t=>{
+detail('squeak.v.01',t=>{
   const f=clamp((t-.02)/.47),g=clamp((t-.48)/.42);
   pivot(117,198,-.048*(pulse(f)+pulse(g)),washArt);
   breeze(f,168,62,4);breeze(g,168,62,4);
 });
-detail('wavy.adj.01',2230,'A highlight follows the dips and rises of the ribbon.',t=>{
+detail('wavy.adj.01',t=>{
   washArt();pathOfLight(t,[[203,74],[163,63],[136,97],[97,112],[62,99],[31,106],[14,139],[35,161],[80,141],[128,155],[168,126],[210,139],[189,179],[150,201]],29);
 });
 // The head leads the shake and the coat follows. Register the drawings
 // by the near front paw so the kitten keeps its weight on the ground.
-const kittenDuration=3130;
 const kittenPoses=[
   [0,0],[360,1],[745,2],                 // listen, cock the head, eyes shut
   [880,3],[973,4],[1057,5],[1140,4],     // shake, loose fur trailing
@@ -604,10 +597,10 @@ const kittenPaws=[
   [236,322],[231,322],[225,322],[221,322]
 ];
 sheetOf['accent-furry.adj.01']='furry';
-detail('furry.adj.01',kittenDuration,'The kitten shakes its fluffy coat, curls its tail and blinks.',t=>{
+detail('furry.adj.01',(t,duration)=>{
   let frame=0;
   for(const [start,index] of kittenPoses){
-    if(t*kittenDuration<start)break;
+    if(t*duration<start)break;
     frame=index;
   }
   const [x,y]=kittenPaws[frame];
@@ -618,10 +611,9 @@ detail('furry.adj.01',kittenDuration,'The kitten shakes its fluffy coat, curls i
 });
 // Hold the expression longer than the gesture. The feet and contact
 // shadow share a single exposure below the lowest point of the paws.
-const grumpyDuration=3050;
 sheetOf['accent-grumpy.adj.01']='grumpy';
-detail('grumpy.adj.01',grumpyDuration,'The bear glances sideways, folds its arms, huffs and settles into a frown.',t=>{
-  const frame=indexAt(t*grumpyDuration,[
+detail('grumpy.adj.01',(t,duration)=>{
+  const frame=indexAt(t*duration,[
     235,500,                    // glance and lower the brows
     770,870,975,1070,1170,      // lift the paws and fold the arms
     1530,1820,2070,2230         // look away, huff, tuck the chin, glare
@@ -666,7 +658,7 @@ function wheelFace([x,y,a,b,c,d],angle){
     speck(.68,.065,.044,'#956235',.74);
   });
 }
-detail('wooden.adj.01',2210,'The wooden truck rolls forward, its wheels turn and it coasts to a stop.',t=>{
+detail('wooden.adj.01',t=>{
   // A short push followed by rolling resistance. Project rigid travel
   // toward the viewer along the axle line, including the painted shadow.
   const u=clamp((t-.07)/.80);
@@ -686,13 +678,13 @@ detail('wooden.adj.01',2210,'The wooden truck rolls forward, its wheels turn and
     for(const wheel of truckWheels)wheelFace(wheel,angle);
   });
 });
-detail('friendship.n.01',2500,'The friends sway together with arms around each other.',t=>{
+detail('friendship.n.01',t=>{
   bobble(t,112,212,.034);flash(116,57,66,.22*pulse(t));
 });
-detail('thankful.adj.01',2410,'Light moves from the gift to the child’s smile.',t=>{
+detail('thankful.adj.01',t=>{
   focus(t,119,106,.046);sweep(t,136,153,3,-72,41,30,0,.4);
 });
-detail('mistake.n.01',2000,'The view moves down to the mismatched shoes.',t=>{
+detail('mistake.n.01',t=>{
   focus(t,114,192,.098);
   const a=windowed(t,.12,.69);
   flash(92+42*a,191,31,.69*pulse(t));
@@ -703,12 +695,11 @@ const hawkEyes=[
   [143,104],[140,104],[129,104],[136,105],[133,105],
   [139,92],[136,92],[128,94],[137,94],[139,94]
 ];
-const flightDuration=3840;
 sheetOf['accent-adventure.n.01']='hawk';
-detail('adventure.n.01',flightDuration,'A hawk beats its wings, rises over the mountain and glides into the distance.',t=>{
+detail('adventure.n.01',(t,duration)=>{
   washArt();
   // Two strokes on approach, a short coast and a final push up to the ridge.
-  const ms=t*flightDuration;
+  const ms=t*duration;
   const cycles=ms<1220?clamp((ms-135)/1085)*2 : 2+clamp((ms-1480)/580);
   const phase=cycles%1;
   const frame=[2,3,4,5,6,7,8,9,0,1][indexAt(phase,[.12,.23,.34,.45,.54,.62,.70,.8,.9])];
@@ -722,19 +713,18 @@ detail('adventure.n.01',flightDuration,'A hawk beats its wings, rises over the m
     region('hawk',[(frame%5)*192,frame<5?0:192,192,192],-ex,-ey,192,192);
   });
 });
-detail('laughter.n.01',1900,'The friends rock back with two little laughs.',t=>{
+detail('laughter.n.01',t=>{
   const v=pulse(clamp((t-.09)/.31))+.87*pulse(clamp((t-.42)/.41));
   pose(120,212,.013*v,1+.056*v,()=>{pen.translate(-120,-212);washArt()});
 });
-detail('argue.v.01',2060,'The teddy catches the light between two people who disagree.',t=>{
+detail('argue.v.01',t=>{
   focus(t,132,130,.093);sweep(t,79,134,85,-5,31,30,-.24,.39);
 });
 // Keep the milk, its shadow and the table grain together in each
 // exposure. The tip happens quickly, then the spreading pool slows.
-const spillDuration=2790;
 sheetOf['accent-accident.n.01']='accident';
-detail('accident.n.01',spillDuration,'A child reaches out and accidentally tips a cup. Milk spills across the table.',t=>{
-  const frame=indexAt(t*spillDuration,[
+detail('accident.n.01',(t,duration)=>{
+  const frame=indexAt(t*duration,[
     335,535,685,785,860,953,1080,1240,1440,1680,1960
   ]);
   const x=frame%4*362,y=Math.floor(frame/4)*362;
@@ -743,7 +733,7 @@ detail('accident.n.01',spillDuration,'A child reaches out and accidentally tips 
 // The fist and handle travel together around the hub. The jacket pivots
 // at the shoulder, with the striped sleeve joining elbow to wrist.
 sheetOf['accent-captain.n.01']='helm-clear';
-detail('captain.n.01',2630,'The captain makes a small turn of the ship’s wheel and steadies the helm.',t=>{
+detail('captain.n.01',t=>{
   const key='helm-clear';
   const turn=9-14*windowed(t,.065,.47)+15.5*windowed(t,.53,.89)-1.5*windowed(t,.89,1);
   const angle=turn*Math.PI/180;
@@ -795,7 +785,7 @@ detail('captain.n.01',2630,'The captain makes a small turn of the ship’s wheel
     });
   });
 });
-detail('pebble.n.01',2240,'The leaf beside the smooth pebble lifts in a breeze.',t=>{
+detail('pebble.n.01',t=>{
   const leaf='M159 169L171 158L175 151L182 143H216V188H159Z';
   const rest=new Path2D(leaf);rest.rect(0,0,240,240);
   pen.save();pen.clip(rest,'evenodd');washArt();pen.restore();
@@ -803,9 +793,3 @@ detail('pebble.n.01',2240,'The leaf beside the smooth pebble lifts in a breeze.'
     pen.clip(new Path2D(leaf));washArt();
   });
 });
-for(const [id,{ms,description,paint}] of accents){
-  const key='accent-'+id;
-  if(plan[id])throw Error('Repeated animation for '+id);
-  plan[id]=[key,ms,description];
-  stories[key]=t=>pose(168,40,0,1.8,()=>paint(t));
-}

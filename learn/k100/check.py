@@ -6,8 +6,7 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 root = Path(__file__).resolve().parents[2] / ".private"
-lively = os.environ.get('LEXIREX_LIVELY') == '1'
-deck = (root / 'cards' / ('k-lively.html' if lively else 'k-story.html')).as_uri()
+deck = (root / 'cards/k-lively.html').as_uri()
 out = root / "story-check"
 out.mkdir(exist_ok=True)
 plan = json.loads(Path(__file__).with_name("plan.json").read_text())
@@ -19,16 +18,25 @@ with sync_playwright() as api:
     p.set_default_timeout(4000)
     p.goto((root / 'cards/k-review.html').as_uri())
     expect(p.locator("article")).to_have_count(100)
-    p.locator("#filter").select_option("story")
-    expect(p.locator("article")).to_have_count(len(plan))
-    p.get_by_role("link", name="Play peek story").click()
-    expect(p.locator("#word")).to_have_text("peek")
+    expect(p.locator("a[href^='k-lively.html#']")).to_have_count(100)
+    p.get_by_role("link", name="Open groundhog card").click()
+    expect(p.locator("#word")).to_have_text("groundhog")
     expect(p.locator("canvas")).to_be_visible()
-    if lively:
-        p.goto(deck)
-        expect(p.locator("#jump option")).to_have_count(100-len(plan))
-        expect(p.locator("#word")).to_have_text("sunflower")
-    p.locator("#all").click()
+    p.goto((root / 'cards/k-story.html').as_uri()+'?all=1#peek')
+    expect(p.locator("#word")).to_have_text("peek")
+    assert p.url.startswith(deck)
+    p.goto(deck)
+    expect(p.locator('#motion,#all,footer a')).to_have_count(0)
+    expect(p.locator("#word")).to_have_text("sunflower")
+    expect(p.locator("#count")).to_have_text("1 / 100")
+    p.locator("#prev").click()
+    expect(p.locator("#count")).to_have_text("100 / 100")
+    p.locator("#jump").select_option("seahorse")
+    p.keyboard.press("Tab")
+    p.keyboard.press("ArrowRight")
+    expect(p.locator("#word")).to_have_text("umbrella")
+    expect(p.locator("#count")).to_have_text("5 / 100")
+    assert p.evaluate("plan")==plan
     expect(p.locator("#jump option")).to_have_count(100)
     p.evaluate('document.fonts.ready')
     report=p.evaluate("""async()=>{
@@ -40,11 +48,6 @@ with sync_playwright() as api:
         choose(word,false,false);
         await poster.decode();
         const setup=plan[word.sense_id];
-        if(!setup){
-          if(!canvas.hidden||poster.hidden||!el('picture').disabled || loopTimer!==null)throw Error('Unexpected motion '+word.spelling);
-          results[word.spelling]=null;
-          continue;
-        }
         const [n,d]=setup;
         if(sheetOf[n])await source(sheetOf[n]);
         if(n==='leap')await source('hare-poses');
@@ -76,41 +79,38 @@ with sync_playwright() as api:
       }
       return results;
     }""")
-    (out / ('lively.json' if lively else 'frames.json')).write_text(json.dumps(report,indent=2))
-    assert len(report)==100 and sum(bool(x) for x in report.values())==(100 if lively else len(plan))
+    (out / 'lively.json').write_text(json.dumps(report,indent=2))
+    assert len(report)==len(plan)==100
     problems={k:v for k,v in report.items() if v and (v['cropped'] or not v['changed'] or v['min']<200)}
     print('Frame issues:',problems)
-    if lively:
-        # Check the live replay control, not just the isolated scene. A light
-        # sweep across the boards also changes pixels but leaves the backrest still.
-        p.locator("#jump").select_option("porch")
-        p.locator("#picture").click()
-        p.wait_for_function("clock && !canvas.hidden")
-        p.evaluate("""async()=>{
-          clock.pause();
-          const sample=async t=>{
-            clock.currentTime=t*clock.effect.getTiming().duration;
-            await new Promise(requestAnimationFrame);
-            return pen.getImageData(0,0,canvas.width,canvas.height).data;
-          };
-          const rest=await sample(0), back=await sample(.118), forward=await sample(.36);
-          const end=await sample(.9999);
-          let backrest=0;
-          for(let i=0;i<rest.length;i+=4){
-            const x=(i/4)%canvas.width, y=Math.floor(i/(canvas.width*4));
-            if(Math.abs(back[i+1]-forward[i+1])>12){
-              if(x<565||x>777||y<300||y>533)throw Error('Moving porch background');
-              if(y<390)backrest++;
-            }
-            if(Math.abs(rest[i+1]-end[i+1])>12)throw Error('Chair did not settle');
-          }
-          if(backrest<500)throw Error('Stationary rocking chair');
-        }""")
-        p.keyboard.press("Escape")
+    # Check the live replay control, not just the isolated scene. A light
+    # sweep across the boards also changes pixels but leaves the backrest still.
+    p.locator("#jump").select_option("porch")
+    p.locator("#picture").click()
+    p.wait_for_function("clock && !canvas.hidden")
+    p.evaluate("""async()=>{
+      clock.pause();
+      const sample=async t=>{
+        clock.currentTime=t*clock.effect.getTiming().duration;
+        await new Promise(requestAnimationFrame);
+        return pen.getImageData(0,0,canvas.width,canvas.height).data;
+      };
+      const rest=await sample(0), back=await sample(.118), forward=await sample(.36);
+      const end=await sample(.9999);
+      let backrest=0;
+      for(let i=0;i<rest.length;i+=4){
+        const x=(i/4)%canvas.width, y=Math.floor(i/(canvas.width*4));
+        if(Math.abs(back[i+1]-forward[i+1])>12){
+          if(x<565||x>777||y<300||y>533)throw Error('Moving porch background');
+          if(y<390)backrest++;
+        }
+        if(Math.abs(rest[i+1]-end[i+1])>12)throw Error('Chair did not settle');
+      }
+      if(backrest<500)throw Error('Stationary rocking chair');
+    }""")
+    p.keyboard.press("Escape")
     # Exercise the player as well as the renderers, including rapid
     # replacement and aborts while drawing.
-    if not lively:
-        p.locator('#motion').click()
     for word in [k for k,v in report.items() if v]:
         p.locator('#jump').select_option(word)
         p.wait_for_function("clock && clock.currentTime>25 && !canvas.hidden")
@@ -129,7 +129,7 @@ with sync_playwright() as api:
                  touchPoints=[dict(x=box['x']+box['width']*(.83-j*.07),y=y)]))
     session.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
     session.detach()
-    expect(p.locator('#word')).to_have_text('pigpen' if lively else 'hopscotch')
+    expect(p.locator('#word')).to_have_text('pigpen')
     p.locator('#jump').select_option('peel')
     p.locator('#word').click()
     p.wait_for_function('clock && !!activeClip && !activeClip.paused')
@@ -161,7 +161,6 @@ with sync_playwright() as api:
     for w,h in [(320,568),(390,844),(768,1024),(844,390),(1000,760)]:
         p.set_viewport_size(dict(width=w,height=h))
         assert p.evaluate("""()=>{
-          list=words;
           return words.every(w=>{
             card=w;present(false,false);
             return document.documentElement.scrollWidth<=innerWidth &&

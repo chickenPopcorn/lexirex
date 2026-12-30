@@ -39,7 +39,7 @@ Read `manifest.json` for the existing sense, art notes, version, digest, crop an
 
 ## 3. Choose what moves
 
-Describe **what starts the action, what moves, what stays fixed, and where it ends**. Give the eye one main event. Try a meaningful motion for every Lively card. Use an action that teaches the meaning when possible. For an object or a sound word a small characteristic movement may be enough. Keep a useful still for reduced motion, loading failures and any draft whose movement is distracting.
+Describe **what starts the action, what moves, what stays fixed, and where it ends**. Give the eye one main event. Try a meaningful motion for every card. Use an action that teaches the meaning when possible. For an object or a sound word a small characteristic movement may be enough. Keep a useful still for reduced motion, loading failures and any draft whose movement is distracting.
 
 | Situation | Production method | Evidence to inspect |
 | --- | --- | --- |
@@ -71,8 +71,8 @@ Compare the stored description with the actual reference. In this example the in
 
 **Integrate privately.** Save versioned masters, sent prompts and WebPs outside Git. For the current K build the selected motion assets use `.private/story/<name>.{png,txt,webp}`. Preserve the prior version before switching. For example, use `cwebp -q 91 input.png -o output.webp` for a motion sheet. Verify dimensions and alpha after export.
 
-- [Story](../learn/k100/plan.json) maps 34 sense IDs to a renderer, duration in ms and accessible description. [poses.js](../learn/k100/poses.js) and [paint.js](../learn/k100/paint.js) provide sequences and effects.
-- [Lively](../learn/k100/details.js) adds the other 66 through `detail(...)`. Set the corresponding `sheetOf` entry when needed, embed its WebP in [build.py](../learn/k100/build.py) and preload any companion art in [deck.js](../learn/k100/deck.js). Keep each ID in exactly one set. The current builder validates this specific 100-sense snapshot.
+- The [shared plan](../learn/k100/plan.json) maps all 100 sense IDs to a renderer, duration in ms and accessible description. [poses.js](../learn/k100/poses.js) and [paint.js](../learn/k100/paint.js) provide sequences and effects.
+- Register individual painters in [details.js](../learn/k100/details.js) with `detail(id, paint)`. Each receives normalized time and the duration from the shared plan. Set the corresponding `sheetOf` entry when needed, embed its WebP in [build.py](../learn/k100/build.py) and preload any companion art in [deck.js](../learn/k100/deck.js). Keep one entry per sense. The current builder validates this specific 100-sense snapshot.
 - Keep painting and timing in source. Build the offline pages again after changes. Never patch a generated page. The preview is separate from Learn, Practice, audio generation and mastery state.
 
 ## 5. Find the cause of a bad frame
@@ -118,9 +118,8 @@ uv run --no-project --with playwright python -m learn.k100.art proof accident.n.
 ```sh
 python3 -m unittest learn.k100.test_art
 node --check learn/k100/proof.js
-# After changes to deck artwork or animation, rebuild first and test both versions.
+# After changes to deck artwork or animation, rebuild first and test the deck.
 uv run --no-project --with playwright python -m learn.k100.check
-LEXIREX_LIVELY=1 uv run --no-project --with playwright python -m learn.k100.check
 ```
 
-Both deck checks sample each moving card 65 times and exercise the player. Use `node --check` on each changed renderer. For library changes run the [asset checks](../assets/README.md) too. Keep images, book material, recordings, prompts derived from private inputs and review evidence in ignored local storage. Only serve the generated cards folder on loopback.
+The deck check samples each moving card 65 times and exercises the player. Use `node --check` on each changed renderer. For library changes run the [asset checks](../assets/README.md) too. Keep images, book material, recordings, prompts derived from private inputs and review evidence in ignored local storage. Only serve the generated cards folder on loopback.

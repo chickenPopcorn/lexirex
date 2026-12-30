@@ -41,12 +41,10 @@ Open [Learn](http://127.0.0.1:52492/), [Learn with motion off](http://127.0.0.1:
 
 Run `uv run --no-project --with playwright python learn/check_story.py` to compare the integrated frames with the study. For the existing navigation and gesture checks, set `LEXIREX_URL=http://127.0.0.1:52492` before running `learn/check.py`. The [local build notes](AGENTS.md#practice-review-build) cover Chromium setup.
 
-### Kindergarten Story review
+### Kindergarten word cards
 
 [Generate and evaluate a watercolor or animation](design/watercolor-pipeline.md) · [Review checklist](learn/k100/review.md)
 
-[Browse 34 animated words](http://127.0.0.1:52492/k-story.html#peek) · [Review all 100](http://127.0.0.1:52492/k-review.html) · [Build and test](learn/k100/README.md)
+[Browse all 100 animated words](http://127.0.0.1:52492/k-lively.html) · [Review grid](http://127.0.0.1:52492/k-review.html) · [Build and test](learn/k100/README.md)
 
-These drafts are separate from Learn. The review deck uses the existing pronunciation, definition and original art for each sense, with an optional short watercolor animation.
-
-[Compare the 66 new details](http://127.0.0.1:52492/k-lively.html) · [See motion on all 100 cards](http://127.0.0.1:52492/k-lively.html?all=1)
+These drafts are separate from Learn. Each card uses the existing pronunciation, definition and artwork for its sense. The animation loops silently after a three-second pause.

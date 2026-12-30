@@ -1,27 +1,17 @@
 const el=id=>document.getElementById(id);
 const poster=el('poster'), field=el('jump'), statusLine=document.querySelector('.status');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-const lively=typeof accents!=='undefined';
-const animated=words.filter(w=>lively?accents.has(w.sense_id):plan[w.sense_id]);
-if(lively && (animated.length!==accents.size || !words.every(w=>plan[w.sense_id]))){
+if(Object.keys(plan).length!==words.length || !words.every(w=>stories[plan[w.sense_id]?.[0]])){
   throw Error('The motion plan and the review batch differ');
 }
 const params=new URLSearchParams(location.search);
 const linkedWord=()=>words.find(w=>w.spelling===location.hash.slice(1));
 const initial=linkedWord();
-let list=params.has('all')||(initial&&!animated.includes(initial)) ? words : animated;
-let card=initial||list[0], activeClip, request, clock, revision=0;
+let card=initial||words[0], activeClip, request, clock, revision=0;
 const loopPauseMs=3000;
 let loopTimer=null,autoPlay=false;
-const tabs=[el('motion'),el('all')];
-el('motion').textContent=(lively?'Details (':'Stories (')+animated.length+')';
-el('all').textContent='All '+words.length;
-if(lively){
-  const link=document.querySelector('footer a');
-  link.textContent='Original 34';
-  link.href='k-story.html';
-  document.title='LexiRex · 100 moving pictures';
-}
+field.replaceChildren(...words.slice().sort((a,b)=>a.spelling.localeCompare(b.spelling))
+  .map(w=>new Option(w.spelling,w.spelling)));
 const files=new Map();
 function source(name){
   if(!files.has(name)){
@@ -111,7 +101,7 @@ function present(speak=true,run=true){
   stop();el('error').textContent='';
   field.value=card.spelling;
   const item=recipe();
-  el('count').textContent=(list.indexOf(card)+1)+' / '+list.length;
+  el('count').textContent=(words.indexOf(card)+1)+' / '+words.length;
   el('word').textContent=card.spelling;
   el('ipa').textContent='/'+card.ipa+'/';
   el('hear').setAttribute('aria-label','Hear '+card.spelling);
@@ -141,25 +131,16 @@ async function showLanding(){
 }
 function choose(w,speak=true,run=true){
   card=w;
-  if(!list.includes(w))list=words;
-  const only=list===animated;
-  tabs[0].setAttribute('aria-pressed',only);tabs[1].setAttribute('aria-pressed',!only);
-  if(field.options.length!==list.length){
-    field.replaceChildren(...list.slice().sort((a,b)=>a.spelling.localeCompare(b.spelling))
-      .map(w=>new Option(w.spelling,w.spelling)));
-  }
   if(location.protocol.startsWith('http')){
     const url=new URL(location);
     url.hash=w.spelling;
-    if(only)url.searchParams.delete('all');else url.searchParams.set('all','1');
+    url.searchParams.delete('all');
     history.replaceState(null,'',url);
   }
   present(speak,run);
 }
-function step(delta){choose(list[(list.indexOf(card)+delta+list.length)%list.length])}
-tabs[0].onclick=()=>{list=animated;choose(list.includes(card)?card:list[0])};
-tabs[1].onclick=()=>{list=words;choose(card)};
-field.onchange=()=>choose(list.find(w=>w.spelling===field.value));
+function step(delta){choose(words[(words.indexOf(card)+delta+words.length)%words.length])}
+field.onchange=()=>choose(words.find(w=>w.spelling===field.value));
 el('prev').onclick=()=>step(-1);el('next').onclick=()=>step(1);
 el('gloss').onclick=()=>say(true);
 el('word').onclick=el('hear').onclick=()=>{say();replay()};
