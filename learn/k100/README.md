@@ -8,6 +8,10 @@ This branch adds a read-only review deck to the [Kindergarten library](../../ass
 
 [The plan](plan.json) keys each sequence to one sense, with a renderer, duration in milliseconds and description. Use motion when a change of state, path, contact or physical property is easier to understand over time. For a few nouns the animation illustrates a use or distinguishing detail. Use a smaller action when the main distinction is a sound or an object’s appearance.
 
+Review the illustration and its movement separately. Prefer the painting that makes the word easiest to grasp at card size. Keep an expressive original when the issue can be fixed by registering a prop, changing the order or shortening the action. Preserve explicit artwork choices when comparing revisions.
+
+For measured sheets, the first six fields of a plan entry are the renderer name, duration, description, sheet, action and rectangles. Optional field seven holds horizontal offsets in source pixels indexed by pose. Optional field eight is a pair of arrays containing zero-based pose indices and normalized cut times. Use `null` for field seven when only changing the timing. For example, `[[0,2,1,3],[0.22,0.44,0.67]]` shows the third painting before the second. Check the last held pose and the reduced-motion still when omitting a pose.
+
 - [Painted poses](poses.js) cover movement, hand actions, and time lapses. The drawings deliberately hold at points of contact. Compare the handoff between feet and hands in *cartwheel* and the strip pulled down the right side in *peel*.
 - [Painting details](paint.js) use the original illustrations for water, wind, light, wingbeats and suspended objects. Check the rain at the umbrella tips and the cork at the waterline.
 - [Shared scenes](../../research/motion/scenes.js) provide *leap*, *leaky* and *wobbly*. Their source coordinates assume the reviewed square crops. Recheck all anchors when replacing art.

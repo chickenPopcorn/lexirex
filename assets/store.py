@@ -17,10 +17,17 @@ SENSE_ID = re.compile(r"[a-z0-9._-]{1,96}")
 
 def first_sense_id(word, pos):
     """Preserve existing IDs. Hash the exact spelling and part of speech only for exceptions."""
-    candidate = f"{word}.{pos}.01"
+    return sense_id(word, pos, 1)
+
+
+def sense_id(word, pos, number):
+    """Number senses before hashing so multiword senses retain distinct IDs."""
+    if type(number) is not int or not 1 <= number <= 99:
+        raise ValueError("Invalid numbered sense")
+    candidate = f"{word}.{pos}.{number:02d}"
     if SENSE_ID.fullmatch(candidate):
         return candidate
-    # No dots in this namespace, so it cannot collide with a readable .01 ID.
+    # No dots in this namespace, so it cannot collide with a readable sense ID.
     return "id-" + hashlib.sha256(candidate.encode("utf-8")).hexdigest()
 
 
@@ -38,7 +45,10 @@ def connect(path=DEFAULT):
         version = 2
     if version == 2:
         db.executescript((HERE / "003_word_breaks.sql").read_text())
-    elif version != 3:
+        version = 3
+    if version == 3:
+        db.executescript((HERE / "004_context.sql").read_text())
+    elif version != 4:
         raise ValueError(f"Unsupported schema {version}")
     return db
 

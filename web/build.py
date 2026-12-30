@@ -9,8 +9,10 @@ import shutil
 import sqlite3
 from pathlib import Path
 
+from assets.context import phrases
 from assets.division import divisions
 from assets.store import SENSE_ID
+from assets.wordlist import load_selection
 
 WEB = Path(__file__).resolve().parent
 ROOT = WEB.parent
@@ -30,6 +32,7 @@ def words(db, preview=False):
     """Allowlist only learner fields. Private passages and research evidence never enter this file."""
     result = []
     printed = divisions(db)
+    contexts = phrases(db)
     allowed = ("approved", "draft") if preview else ("approved",)
     for sense in db.execute("""SELECT s.*,w.spelling,b.batch_id FROM selection b JOIN sense s ON b.sense_id=s.id
         JOIN word w ON w.id=s.word_id WHERE b.batch_id IN ('k-stretch-01','k-stretch-02') AND w.grade=0
@@ -47,6 +50,8 @@ def words(db, preview=False):
             "meaning": sense["gloss"],
             "alt": sense["image_description"],
         }
+        if sense["id"] in contexts:
+            item["contextPhrase"] = contexts[sense["id"]]
         if sense["id"] in printed:
             item["wordBreaks"] = printed[sense["id"]]
         fields = {
@@ -88,12 +93,14 @@ def catalog(preview=False):
         deck = words(db, preview)
     finally:
         db.close()
+    if preview and len(deck) not in (100, 200):
+        raise ValueError("Check the Kindergarten preview library")
+    selection = load_selection(PRIVATE / "generation/wordlist/selection.json")
+    deck = [card for card in deck if selection.get(card["id"], {}).get("status", "keep") == "keep"]
     if not preview:
         if not deck:
             raise ValueError("No cleared words. No release catalog generated.")
         return {"deck": deck}
-    if len(deck) not in (100, 200):
-        raise ValueError("Check the Kindergarten preview library")
     audio = PRIVATE / "pronounce/practice"
     names = ["hot", "big", "quick", "happy", "odd", "similar", "opposite"]
     paths = [audio / (k + ".mp3") for k in names] + list(

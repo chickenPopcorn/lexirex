@@ -32,7 +32,11 @@ Short child-led or shared sessions on a family device. Allow listening and tappi
 
 ## Capabilities and Constraints
 
+Prefer everyday US English for Kindergarten. Teach *jail* and omit *gaol*. Keep useful new words even when they are challenging. Use one study target per base meaning. Omit number entries and ordinary verb inflections and plurals as standalone cards. Preserve distinct meanings, including plural-only words. Show only irregular forms beside study words, with the past tense before the past participle. Show noun notes for uncountable senses, unchanged plurals, unusual plurals and words used only or mostly in the plural. Keep regular forms in the audit and leave the v0 card layout unchanged.
+
 Keep dictionary word breaks visible on the headword at all times, for example *sun·flow·er*. Keep spoken pronunciation, IPA, sentences, and spelling practice independent of those printed dots.
+
+When the standalone word suggests a different meaning, show a short phrase in the heading. In “a beat·en path”, the larger target plays its own pronunciation. The surrounding words are reading support. Practice still uses “beaten”.
 
 Show one large word card at a time with previous and next controls. A card combines a word, sound button, IPA pronunciation, relevant picture and exact book sentence with the word highlighted. Cite the book and chapter or location. The picture illustrates the meaning and is distinct from the source passage. Avoid fabricated quotations. Keep private reading material and learner records out of public assets. Favor large readable text, large targets and reduced motion.
 

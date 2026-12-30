@@ -4,6 +4,7 @@ import base64
 import hashlib
 import re
 
+from assets.context import validate_phrase
 from assets.division import validate_breaks
 from assets.store import SENSE_ID
 
@@ -51,6 +52,8 @@ def unpack(pack, *, allow_text_only=False):
                 "ordinal": n,
             }
         )
+        if "contextPhrase" in card:
+            items[-1]["contextPhrase"] = validate_phrase(card["word"], card["contextPhrase"])
         if "wordBreaks" in card:
             items[-1]["wordBreaks"] = validate_breaks(card["word"], card["wordBreaks"])
         for key in ("src", "voice", "meaningVoice"):

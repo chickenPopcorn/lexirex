@@ -45,6 +45,17 @@ class Planning(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.folder = Path(tmp.name) / "example"
 
+    def test_context_is_display_only_and_requires_one_exact_word(self):
+        for invalid in ("fern", "a fernery", "a fern fern", "a fer·n", "a <fern>", "a  fern", None):
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, "contextPhrase"):
+                prepare(self.folder, [dict(card(), contextPhrase=invalid)])
+        prepare(self.folder, [dict(card(), contextPhrase="a green fern")])
+        data = manifest(self.folder)
+        self.assertEqual(data["cards"][0]["contextPhrase"], "a green fern")
+        self.assertEqual(data["cards"][0]["id"], "fern.n.01")
+        voice = next(j for j in data["jobs"] if j["kind"] == "word")
+        self.assertEqual(voice["request"]["transcript"][0]["text"], "Fern.")
+
     def test_inventory_excludes_existing_and_unsupported_spellings(self):
         path = self.folder.with_suffix(".sqlite3")
         db = connect(path)
@@ -54,10 +65,12 @@ class Planning(unittest.TestCase):
               INSERT INTO source VALUES ('t','test','local',printf('%064d',1),'test');
               INSERT INTO word(spelling,grade,method,median_age,sensitivity_grade)
                 VALUES ('fern',0,'rating',5.8,0), ('seed',0,'rating',5.8,0),
-                       ('tree',0,'rating',5.9,0), ('twig',0,'rating',6,1);
+                       ('tree',0,'rating',5.9,0), ('twig',0,'rating',6,1),
+                       ('gaol',0,'rating',5.8,0);
               INSERT INTO evidence VALUES (1,'t',1,'{}'),(2,'t',2,'{}'),(4,'t',4,'{}');
               INSERT INTO sense VALUES ('seed.n.01',2,'n','test','test','en-US','test','pending');
               INSERT INTO batch(id,selection_rule) VALUES ('prior','test');
+              INSERT INTO evidence VALUES(5,'t',5,'{}');
               INSERT INTO selection VALUES ('prior','seed.n.01',1);
             """)
         self.assertEqual(candidates(path), ["fern"])
@@ -111,6 +124,34 @@ class Planning(unittest.TestCase):
         word = next(job for job in data["jobs"] if job["kind"] == "word")
         self.assertEqual(word["request"]["transcript"][0]["text"], "Sunflower.")
 
+    def test_grade_words_preserve_case_and_grammar(self):
+        rows = [
+            dict(card("November"), ipa="noʊˈvɛmbɚ", wordBreaks="No·vem·ber"),
+            dict(card("anybody"), pos="pron", wordBreaks="any·body"),
+            dict(card("upon"), pos="prep", wordBreaks="up·on"),
+            dict(card("poof"), pos="interj"),
+            dict(card("TV"), ipa="ˌtiˈvi"),
+        ]
+        prepare(self.folder, rows)
+        batch = manifest(self.folder)
+        self.assertEqual(batch["cards"][0]["word"], "November")
+        self.assertEqual(batch["cards"][0]["id"], "november.n.01")
+        self.assertEqual(batch["cards"][1]["id"], "anybody.pron.01")
+        self.assertEqual(batch["cards"][4]["id"], "tv.n.01")
+        job = next(j for j in batch["jobs"] if j["kind"] == "word")
+        self.assertEqual(job["request"]["transcript"][4]["text"], "TV.")
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            prepare(self.folder, [card("May"), card("may")])
+
+    def test_additional_sense_preserves_the_existing_spelling(self):
+        for invalid in (0, 1, True, 100, "2"):
+            with self.assertRaisesRegex(ValueError, "numbered sense"):
+                prepare(self.folder, [dict(card("bat"), senseNumber=invalid)])
+        prepare(self.folder, [dict(card("bat"), senseNumber=2)])
+        data = manifest(self.folder)
+        self.assertEqual(data["cards"][0]["id"], "bat.n.02")
+        self.assertEqual(data["cards"][0]["word"], "bat")
+
     def test_validation(self):
         for bad in ("../tmp", "x/y", "..", ""):
             with self.assertRaises(ValueError):
@@ -139,7 +180,7 @@ class Processing(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.folder = Path(tmp.name) / "example"
-        prepare(self.folder, [card(), card("seed")])
+        prepare(self.folder, [dict(card(), contextPhrase="a green fern"), card("seed")])
         for job in manifest(self.folder)["jobs"]:
             path = source(self.folder, job)
             if job["kind"] == "sheet":
@@ -166,6 +207,55 @@ class Processing(unittest.TestCase):
             f.setparams((1, 2, rate, 0, "NONE", ""))
             f.writeframes(data.tobytes())
 
+    def test_first_clip_keeps_early_consonant_and_respects_later_cuts(self):
+        from assets.generation.audio import split
+
+        job = next(j for j in manifest(self.folder)["jobs"] if j["kind"] == "gloss")
+        request = job["request"]
+        self.assertEqual(request["transcript"][0]["start"], 0.5)
+        lines = [dict(r) for r in request["transcript"]]
+        lines[0]["start"] = 0.02
+        audio = self.folder / "audio"
+        self.make_audio(audio / (job["name"] + ".wav"), dict(request, transcript=lines))
+        out = self.folder / "onsets"
+        out.mkdir()
+        first, second = split(job, audio, out, {})
+        self.assertEqual(first["start"], 0)
+        self.assertIn("speech near cut", first["flags"])
+        self.assertGreaterEqual(second["start"], lines[1]["start"] - 0.12)
+        self.assertLess(first["end"], second["start"])
+
+    def test_shared_pause_keeps_crossing_speech_on_the_correct_side(self):
+        from assets.generation.audio import split
+
+        job = next(j for j in manifest(self.folder)["jobs"] if j["kind"] == "gloss")
+        request = job["request"]
+        left, right = request["transcript"]
+        middle = (left["end"] + right["start"]) / 2
+        folder = self.folder / "audio"
+        for shift in (-0.68, 0.68):
+            with self.subTest(shift=shift):
+                lines = [dict(left, end=left["end"] + shift), dict(right, start=right["start"] + shift)]
+                self.make_audio(folder / (job["name"] + ".wav"), dict(request, transcript=lines))
+                out = self.folder / str(shift)
+                out.mkdir()
+                first, second = split(job, folder, out, {})
+                self.assertAlmostEqual(first["end"], lines[0]["end"] + 0.16, delta=0.03)
+                self.assertAlmostEqual(second["start"], lines[1]["start"] - 0.1, delta=0.02)
+                self.assertLess(first["end"], second["start"])
+                self.assertFalse(first["end"] < middle < second["start"])
+
+    def test_shared_pause_does_not_guess_during_continuous_speech(self):
+        import numpy as np
+
+        from assets.generation.audio import shared_pause
+
+        left, right = {"start": 0, "end": 1}, {"start": 2, "end": 3}
+        sound = np.ones(48000)
+        self.assertIsNone(shared_pause(sound, 16000, left, right))
+        sound[16000:32000] = 0
+        self.assertIsNone(shared_pause(sound, 16000, left, right))
+
     def test_end_to_end_and_asr_flags(self):
         original = self.folder / "audio/word-001.wav"
         before = original.read_bytes()
@@ -180,6 +270,10 @@ class Processing(unittest.TestCase):
         self.assertEqual(len(read(out / "metadata.json")["assets"]), 6)
         self.assertEqual(read(out / "metadata.json")["cards"][0]["wordBreaks"], "fern")
         self.assertEqual(read(out / "review.json")[0]["divisionReview"], "pending")
+        self.assertEqual(read(out / "review.json")[0]["contextReview"], "pending")
+        self.assertEqual(read(out / "metadata.json")["cards"][0]["contextPhrase"], "a green fern")
+        self.assertNotIn("contextPhrase", read(out / "metadata.json")["cards"][1])
+        self.assertIn('"contextPhrase":"a green fern"', (out / "review.html").read_text())
         self.assertIn("data:audio/mpeg;base64,", (out / "review.html").read_text())
         self.assertTrue(all(c["decision"] == "pending" for c in read(out / "review.json")))
 

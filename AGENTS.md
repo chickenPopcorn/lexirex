@@ -16,7 +16,13 @@ Production uses [private R2 storage and the media Worker](media/README.md) for l
 
 Use the repository skill [$lexirex-word-generation](.agents/skills/lexirex-word-generation/SKILL.md) for word batches, watercolor sheets, timed narration and pronunciation checks. The [batch commands](.agents/skills/lexirex-word-generation/references/batch.md) work from the repository root. Check for existing receipts before submitting jobs. Keep draft output in `.private/generation/` and require human review before release.
 
+Run [word list selection](.agents/skills/lexirex-word-generation/references/word-list.md) across the complete level before generation. Prefer everyday US English. Filter out obsolete words, redundant variants and obscure senses before creating jobs. Keep exclusion reasons in the private selection. Exclude numbers. Link verb forms and plurals to the matching base sense. Show only irregular changes in the study list. Note nouns with no usual plural, unchanged plurals and plural-only or usually plural usage by sense. Keep all links for editorial checks. Check every proposed base against the complete study list and linked forms before drafting. Preserve distinct meanings and prepare a review draft for each missing base sense with its source forms. Keep inflection metadata separate from learner progress and the current card layout.
+
+Use `python3 -m assets.generation wordlist INPUT.json --level K` or the relevant numeric grade before planning. Recheck with `--check` and use the same `--level` on new production plans. Keep grade-specific judgments in private input rows and base notes. Build the review from the repository command.
+
 Every new word requires [dictionary division review](.agents/skills/lexirex-word-generation/references/word-breaks.md). Keep printed dots in the separate `wordBreaks` display field, with plain spelling for all exercises and speech.
+
+Check [sense context](.agents/skills/lexirex-word-generation/references/context-phrases.md) before generating art. Give rare, ambiguous and idiomatic meanings a short `contextPhrase` such as “a beaten path”. Keep the target spelling, audio, IPA and practice answers separate.
 
 Start with the [watercolor and animation pipeline](design/watercolor-pipeline.md) for any new word picture, animation or visual correction. Use the [approved examples](design/illustration-prompts.md) and inspect the current painting before generating a revision. Keep the subject's natural pigments independent of the app palette.
 

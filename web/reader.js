@@ -67,7 +67,7 @@ export function reader({ deck, sheets, progress, signal, review, home }) {
     }
     stop();
     document.title = card.word + ' · LexiRex';
-    printHeadword(title, card.word, card.wordBreaks);
+    printHeadword(title, card.word, card.wordBreaks, card.contextPhrase);
     title.style.setProperty('--letters', Math.max(7, card.word.length + title.querySelectorAll('.division-dot').length * 0.5));
     say.setAttribute('aria-label', 'Hear ' + card.word);
     phon.textContent = '/' + card.ipa + '/';

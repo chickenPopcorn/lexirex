@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 from .batch import read_selection, us_definition_slot
+from .context import phrases, save_phrases
 from .division import divisions, save_divisions
 from .store import attach, connect, first_sense_id, master
 
@@ -52,6 +53,17 @@ class StoreTests(unittest.TestCase):
             db.execute("""INSERT INTO asset(sense_id,kind,prompt,generator)
                         VALUES('animal','illustration','paint','pending')""")
 
+    def test_phrases_are_specific_to_the_sense_and_gloss(self):
+        row = dict(id="equipment", spelling="bat", gloss="equipment", contextPhrase="a baseball bat")
+        with self.db as db:
+            save_phrases(db, [row])
+            self.assertEqual(phrases(db), {"equipment": "a baseball bat"})
+        with self.assertRaisesRegex(ValueError, "mismatch"), self.db as db:
+            save_phrases(db, [dict(row, id="animal")])
+        with self.db as db:
+            db.execute("UPDATE sense SET gloss='new meaning' WHERE id='equipment'")
+            self.assertEqual(phrases(db), {})
+
     def test_printed_breaks_belong_to_the_sense_and_preserve_spelling(self):
         rows = [{"id": "animal", "spelling": "bat", "wordBreaks": "bat"}]
         with self.db as db:
@@ -75,7 +87,7 @@ class StoreTests(unittest.TestCase):
             self.assertEqual(db.execute("SELECT count(*) FROM media").fetchone()[0], 2)
             self.assertFalse(db.execute("PRAGMA foreign_key_check").fetchall())
         with connect(self.path) as db:
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 3)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 4)
             self.assertEqual(
                 db.execute("SELECT state FROM asset WHERE id=1").fetchone()[0], "draft"
             )

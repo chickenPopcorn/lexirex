@@ -3,6 +3,7 @@
 import json
 import os
 import socket
+import sqlite3
 import subprocess
 from pathlib import Path
 
@@ -45,7 +46,19 @@ def test(browser, base):
 
     deck = json.loads((HERE.parent / ".private/v0-catalog.json").read_text())["deck"]
     total = len(deck)
-    assert total in (100, 200)
+    private = HERE.parent / ".private"
+    selection = private / "generation/wordlist/selection.json"
+    excluded = {row["id"] for row in json.loads(selection.read_text())["entries"]
+                if row["status"] != "keep"} if selection.exists() else set()
+    db = sqlite3.connect((private / "k/lexirex.sqlite3").as_uri() + "?mode=ro", uri=True)
+    try:
+        original = [row[0] for row in db.execute("""
+            SELECT sense_id FROM selection WHERE batch_id IN ('k-stretch-01','k-stretch-02')
+            ORDER BY batch_id,position""")]
+    finally:
+        db.close()
+    assert len(original) in (100, 200)
+    assert [c["id"] for c in deck] == [sid for sid in original if sid not in excluded]
     p = device()
     L = p.locator
     expect(L("h1")).to_have_text("Choose your grade")
@@ -59,6 +72,26 @@ def test(browser, base):
         )
         p.keyboard.press("Escape")
         expect(L(".headword .division-dot")).to_have_count(2)
+    # A phrase belongs to the heading. The audio button retains only its target.
+    p.evaluate("""async () => {
+        const { printHeadword } = await import('./widgets.js');
+        const heading = document.createElement('h1');
+        const target = document.createElement('button');
+        heading.append(target);
+        for (const [phrase, text] of [
+            ['a beaten path', 'a beaten path'],
+            ['beaten path', 'beaten path'],
+            ['unbeaten path', 'beaten'],
+            [null, 'beaten'],
+        ]) {
+            printHeadword(target, 'beaten', 'beat·en', phrase);
+            if (heading.textContent !== text || target.textContent !== 'beaten'
+                || target.getAttribute('aria-label') !== 'beaten'
+                || heading.querySelectorAll('.division-dot').length !== 1) {
+                throw Error('Incorrect target or phrase on a reused heading');
+            }
+        }
+    }""")
     expect(L(".count")).to_have_text(f"1 / {total}")
     synced(p)
     # Rex follows the pointer in both directions without making a choice until release.
@@ -227,7 +260,7 @@ def test(browser, base):
     p.goto(base + "#review")
     expect(L(".headword")).to_have_text("sunflower")
     p.keyboard.press("ArrowLeft")
-    expect(L(".headword")).to_have_text("toymaker" if total==200 else "pebble")
+    expect(L(".headword")).to_have_text(deck[-1]["word"])
     hit(p, "Next word")
     expect(L(".headword")).to_have_text("sunflower")
     expect(L(".count")).to_have_text(f"1 / {total}")
