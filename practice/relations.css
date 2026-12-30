@@ -1,0 +1,44 @@
+.rel-game .prompt {
+  display:flex; align-items:center; justify-content:center;
+  width:fit-content; margin:auto; text-wrap:balance;
+}
+.rel-game .rel-target {
+  gap:14px; font:400 clamp(50px,11cqw,76px)/1.1 Book,Georgia,serif;
+  letter-spacing:.025em; font-variant-ligatures:none;
+}
+.rel-hear {color:var(--action)}
+.rel-target:hover, .rel-hear:hover {color:var(--active)}
+.rel-hear {width:48px; min-height:48px; flex:none}
+.rel-pair {
+  display:grid; grid-template-columns:minmax(0,1fr); justify-items:center;
+  align-items:center; gap:10px; min-width:0;
+}
+.rel-choice {width:100%}
+.rel-example {
+  display:flex;align-items:center;justify-content:center;gap:clamp(15px,3cqw,30px);
+  margin:4px auto 28px;
+}
+.rel-art {
+  display:block;flex:none;aspect-ratio:1;background-repeat:no-repeat;
+  mix-blend-mode:multiply;
+}
+.rel-example .rel-art {width:clamp(92px,19svh,156px)}
+.rel-choice .paper-face {min-height:clamp(200px,31cqw,272px);padding:20px 12px}
+.rel-choice .rel-art {width:min(90%,18cqw,18svh);height:auto}
+section:has(.rel-game) .bottom {margin-top:6px}
+@container (max-width:535px) {
+  .rel-example {margin:4px auto 21px}
+  .rel-example .rel-art {width:clamp(84px,14svh,125px)}
+  .rel-pair {grid-template-columns:minmax(0,1fr) 48px}
+  .rel-choice .paper-face {min-height:0;padding:10px 6%;gap:8%}
+  .rel-choice .rel-art {width:clamp(58px,20cqw,78px)}
+  .rel-game {padding-bottom:8px}
+}
+@media(max-height:700px) {
+  section:has(.rel-game) #round {margin-top:5px}
+  section:has(.rel-game) h1 {font-size:clamp(26px,8vw,34px)}
+  .rel-example {margin:3px auto 16px}
+  .rel-example .rel-art {width:83px}
+  .rel-choice .paper-face {padding:8px 10px}
+  .rel-game .rel-target {font-size:46px}
+}

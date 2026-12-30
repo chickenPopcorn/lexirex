@@ -1,0 +1,133 @@
+"""Exercise the built SDK and callback while intercepting the test project's HTTP requests."""
+
+import json
+import os
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+from urllib.parse import parse_qs, urlparse
+
+from playwright.sync_api import expect, sync_playwright
+
+
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+
+def test(browser, origin):
+    p = browser.new_page(viewport={"width": 390, "height": 844})
+    p.set_default_timeout(5000)
+    errors = []
+    p.on("pageerror", lambda exc: errors.append(str(exc)))
+    account = "11111111-1111-4111-8111-111111111111"
+    host = "https://lexirex-mock.supabase.co"
+    calls = []
+
+    def mock(route):
+        req = route.request
+        path = urlparse(req.url).path
+        if req.url.startswith(origin):
+            if path == "/config.js":
+                return route.fulfill(
+                    content_type="text/javascript",
+                    body="export default "
+                    + json.dumps(
+                        {"url": host, "key": "sb_publishable_mock", "preview": False}
+                    ),
+                )
+            return route.continue_()
+        if not req.url.startswith(host + "/"):
+            errors.append("Unexpected external request")
+            return route.abort()
+        headers = {
+            "Access-Control-Allow-Origin": origin,
+            "Access-Control-Allow-Headers": "*",
+            "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
+        }
+        if req.method == "OPTIONS":
+            return route.fulfill(status=204, headers=headers)
+        calls.append(path)
+
+        def reply(data, code=200):
+            return route.fulfill(status=code, json=data, headers=headers)
+
+        if path == "/auth/v1/authorize":
+            args = parse_qs(urlparse(req.url).query)
+            assert args["provider"] == ["google"]
+            assert args["redirect_to"] == [origin + "/"]
+            assert args["code_challenge_method"][0].lower() == "s256"
+            return route.fulfill(
+                status=302, headers={"Location": origin + "/?code=preview-code"}
+            )
+        if path == "/auth/v1/token":
+            assert req.post_data_json["auth_code"] == "preview-code"
+            assert req.post_data_json["code_verifier"]
+            return reply(
+                {
+                    "access_token": "fake-session",
+                    "token_type": "bearer",
+                    "expires_in": 3600,
+                    "refresh_token": "test-only",
+                    "user": {
+                        "id": account,
+                        "email": "local@example.test",
+                        "aud": "authenticated",
+                        "role": "authenticated",
+                    },
+                }
+            )
+        if path == "/rest/v1/rpc/lexirex_sync":
+            assert req.post_data_json["learner"] == account
+            return reply(
+                {
+                    "fields": {"grade": {"value": "K", "id": "grade-test"}},
+                    "conflicts": {},
+                }
+            )
+        if path.endswith("/catalog.json"):
+            return reply({"deck": []})
+        if path.endswith("/examples/" + account + ".json"):
+            return reply({"statusCode": "403", "message": "Access denied"}, 403)
+        if path == "/auth/v1/logout":
+            assert parse_qs(urlparse(req.url).query)["scope"] == ["local"]
+            return reply({})
+        errors.append("Unexpected API path " + path)
+        return reply({}, 400)
+
+    p.route("**/*", mock)
+    p.goto(origin)
+    expect(p.get_by_text("Open local preview")).to_have_count(0)
+    sign_in = p.get_by_role("button", name="Continue with Google")
+    expect(sign_in).to_be_enabled()
+    sign_in.click()
+    expect(p.locator("h1")).to_have_text("Words coming soon")
+    assert "/auth/v1/token" in calls
+    p.reload()
+    expect(p.locator("h1")).to_have_text("Words coming soon")
+    p.locator('a[href="#account"]').click()
+    p.get_by_text("Sign out on this device").click()
+    expect(sign_in).to_be_visible()
+    assert "/auth/v1/logout" in calls
+    assert not errors, errors
+    print(
+        "SDK Google routing, simulated callback, session restoration, empty catalog, denied examples and local sign-out passed"
+    )
+
+
+if __name__ == "__main__":
+    root = Path(__file__).resolve().parent.parent / "dist"
+    with ThreadingHTTPServer(
+        ("127.0.0.1", 0), partial(Quiet, directory=root)
+    ) as server:
+        Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            with sync_playwright() as api:
+                browser = api.chromium.launch(
+                    executable_path=os.environ.get("CHROMIUM_PATH")
+                )
+                test(browser, f"http://127.0.0.1:{server.server_port}")
+                browser.close()
+        finally:
+            server.shutdown()

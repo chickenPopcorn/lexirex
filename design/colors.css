@@ -1,0 +1,25 @@
+/* Moss & Linen · LexiRex interface palette
+   Keep the original watercolor pigments and ivory card stock.
+   Run python3 design/palette.py --write after changing a token. */
+:root {
+  /* Surfaces and reading */
+  --ground: #ece9e0;
+  --paper: #fffcf1;
+  --line: #ded8c9;
+  --ink: #342f2a;
+  --secondary: #665d50;
+
+  /* Controls and narration */
+  --action: #486044;
+  --active: #984525;
+  --underline: #ae7647;
+  --spoken: #f5e7c7;
+
+  /* Answers and letter tiles */
+  --success: #3e603e;
+  --seal: #607851;
+  --success-line: #859571;
+  --retry: #914223;
+  --slot: #e6e2d7;
+  --slot-edge: #b4aa94;
+}

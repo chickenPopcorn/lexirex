@@ -1,0 +1,41 @@
+/* Keep the four printed faces upright, even when the deck wraps to two rows. */
+.odd-options.paper-deck {
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:clamp(14px,2.4cqw,22px);
+}
+.odd-options .odd-card {
+  font-size:clamp(22px,3.65cqw,31px);
+}
+.odd-options .paper-face {
+  min-height:clamp(190px,31cqw,265px);
+  padding:clamp(16px,3cqw,26px) 7px clamp(15px,2.5cqw,22px);
+}
+.odd-options .odd-picture {
+  width:88%; max-width:150px; height:auto; aspect-ratio:1;
+  background-size:300% 300%; background-repeat:no-repeat;
+}
+.odd-options .odd-card.correct .paper-check {
+  width:clamp(30px,5cqw,42px);top:-9px;right:-5px;
+}
+.odd-options .odd-card.wrong .paper-retry {
+  width:24px;height:24px;top:5px;right:6px;
+}
+@container (max-width:640px) {
+  .odd-options.paper-deck {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:20px 15px;max-width:470px;margin-inline:auto;
+  }
+  .odd-options .odd-card {font-size:clamp(21px,7cqw,30px)}
+  .odd-options .paper-face {
+    flex-direction:column;justify-content:space-around;gap:10px;
+    padding:16px 6px 13px;min-height:0;
+  }
+  .odd-options .odd-picture {max-width:clamp(82px,28cqw,124px)}
+}
+@media(max-height:700px) {
+  .odd-options .odd-picture {max-width:86px}
+  .odd-game .odd-hear {margin:0 auto 10px}
+  section:has(.odd-game) #round {margin-top:6px}
+  section:has(.odd-game) .bottom {margin-top:8px}
+  section:has(.odd-game) h1 {font-size:clamp(27px,8vw,32px)}
+}

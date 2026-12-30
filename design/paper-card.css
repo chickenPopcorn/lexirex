@@ -1,0 +1,93 @@
+/* Reusable printed stock. Keep all four shadow layers in the same order
+   to interpolate the edge and the cast shadow without a flash. */
+:root {
+  --paper-radius: 14px;
+  --paper-shadow-rest:
+    0 1px 1px #5a47292b,
+    0 2px 0 #ded4bc,
+    0 5px 4px #5947240a,
+    0 12px 21px -9px #5947243a;
+  --paper-shadow-correct:
+    0 1px 1px #5a47292b,
+    0 2px 0 #cdd1bb,
+    0 5px 4px #5947240a,
+    0 16px 30px -12px #45422e46;
+  --paper-shadow-retry:
+    0 1px 1px #5a47292b,
+    0 2px 0 #dfd4bf,
+    0 5px 4px #5947240a,
+    0 9px 15px -10px #5947242b;
+}
+.paper-table {container-type:inline-size}
+section:has(.paper-table) {background:none;box-shadow:none;padding:8px 0}
+section:has(.paper-table) .bottom {margin:24px 3px 0}
+@media(max-width:550px){
+  main:has(.paper-table){padding-inline:6px}
+  section:has(.paper-table) .bottom {margin-top:16px}
+}
+.paper-deck {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(13px,2.9cqw,26px)}
+.paper-deck .paper-card {
+  min-width:0;background:none;border:0;border-radius:var(--paper-radius);
+  color:var(--ink);font:400 clamp(27px,4.5cqw,38px)/1.15 Book,Georgia,serif;
+  letter-spacing:.012em;font-variant-ligatures:none;
+}
+.paper-deck .paper-card[aria-disabled=true] {cursor:default}
+.paper-face {
+  --rise:0px;
+  position:relative;display:flex;align-items:center;flex-direction:column;justify-content:space-around;
+  flex:1;min-width:0;gap:14px;min-height:clamp(204px,38cqw,324px);
+  background:var(--paper);border-radius:inherit;padding:28px 13px 25px;
+  box-shadow:var(--paper-shadow-rest);
+  transform:translateY(var(--rise));isolation:isolate;
+}
+.paper-picture {display:block;width:100%;height:clamp(112px,22cqw,184px);object-fit:contain;mix-blend-mode:multiply}
+.paper-face > svg {display:none;position:absolute;right:10px;top:10px}
+.paper-card.correct .paper-check {display:block;width:clamp(34px,6cqw,48px);height:auto;top:-10px;right:-6px;transform:rotate(7deg)}
+.paper-card.wrong .paper-retry {display:block;width:30px;height:30px;color:var(--retry)}
+.paper-card.correct .paper-face {
+  color:var(--success);
+  outline:2px solid #7b8e685e;outline-offset:-2px;
+  box-shadow:var(--paper-shadow-correct);
+}
+.paper-card.wrong .paper-face {outline:2px solid #bc886259;outline-offset:-2px;box-shadow:var(--paper-shadow-retry)}
+.paper-card.correct .paper-face>span {text-decoration:underline var(--success-line) 1.5px;text-underline-offset:.14em}
+@container (max-width:535px) {
+  .paper-deck {grid-template-columns:1fr;gap:15px}
+  .paper-face {flex-direction:row;justify-content:flex-start;min-height:0;gap:7%;padding:11px 6%}
+  .paper-picture {width:39%;height:clamp(66px,22cqw,91px)}
+  .paper-card.correct .paper-check {top:calc(50% - 17px);right:9px}
+  .paper-card.wrong .paper-retry {top:calc(50% - 15px);right:11px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .paper-face {transition:transform .17s ease-out, box-shadow .15s ease-out}
+  @media(hover:hover){
+    .paper-card:not([aria-disabled]):not(.wrong):hover .paper-face {--rise:-4px}
+  }
+  .paper-card:not([aria-disabled]):active .paper-face {transform:none}
+  .paper-card.correct .paper-face {--rise:-5px;animation:paper-pick .55s cubic-bezier(.2,.7,.2,1)}
+  .paper-card.correct .paper-check {animation:paper-stamp .28s .16s cubic-bezier(.14,.8,.26,1) backwards}
+  .paper-card.correct .paper-tick {stroke-dasharray:1;animation:paper-draw .26s .3s ease-out backwards}
+  .paper-card.wrong .paper-face {animation:paper-try .42s ease-in-out}
+  @keyframes paper-pick {
+    0% {transform:none}
+    45% {transform:translateY(-13px) rotate(-1.8deg) scale(1.025)}
+    100% {transform:translateY(var(--rise))}
+  }
+  @keyframes paper-stamp {from{opacity:0;transform:rotate(-15deg) scale(1.5)}}
+  @keyframes paper-draw {from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+  @keyframes paper-try {
+    0%,100%{transform:none}
+    22%{transform:translateX(-5px) rotate(-1.7deg)}
+    52%{transform:translateX(4px) rotate(1.2deg)}
+    80%{transform:translateX(-2px) rotate(-.5deg)}
+  }
+}
+@media(prefers-reduced-motion:no-preference){
+  section:has(.paper-table .paper-card.correct) #advance {animation:paper-arrive .24s .33s ease-out backwards}
+  @keyframes paper-arrive {from{opacity:0;transform:translateX(-5px)}}
+}
+
+.paper-table > .listen-btn {margin:10px auto 26px}
+@container (max-width:535px) {
+  .paper-table > .listen-btn {margin:6px auto 12px}
+}

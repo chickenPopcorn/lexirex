@@ -1,0 +1,125 @@
+import config from './config.js';
+
+const local = config.preview && location.hostname === '127.0.0.1';
+const previewKey = 'lexirex.preview.session';
+const client =
+  !config.preview && config.url && config.key
+    ? globalThis.supabase.createClient(config.url, config.key, {
+        auth: { flowType: 'pkce', storageKey: 'lexirex.auth.v0' },
+      })
+    : null;
+export const configured = Boolean(client);
+export const preview = local;
+export function previewAccount(index) {
+  if (!local || ![1, 2].includes(index)) throw Error('Local preview unavailable');
+  return { id: '00000000-0000-4000-8000-00000000000' + index, email: 'Preview ' + index };
+}
+export function watchAccount(fn) {
+  if (client) {
+    client.auth.onAuthStateChange((_event, session) => {
+      setTimeout(() => fn(session?.user || null), 0);
+    });
+  } else if (local) {
+    const reload = () => {
+      const n = Number(localStorage.getItem(previewKey));
+      fn(n === 1 || n === 2 ? previewAccount(n) : null);
+    };
+    addEventListener('storage', (e) => {
+      if (e.key === previewKey) reload();
+    });
+    reload();
+  } else fn(null);
+}
+export async function signInGoogle() {
+  if (!client) throw Error('Google sign-in needs LexiRex configuration.');
+  const { error } = await client.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: location.origin + location.pathname },
+  });
+  if (error) throw error;
+}
+export function signInPreview(index) {
+  const account = previewAccount(index);
+  localStorage.setItem(previewKey, String(index));
+  return account;
+}
+export async function signOut() {
+  if (local) localStorage.removeItem(previewKey);
+  if (client) {
+    const { error } = await client.auth.signOut({ scope: 'local' });
+    if (error) throw error;
+  }
+}
+
+async function request(user, path, body) {
+  const result = await fetch(path, {
+    method: body ? 'POST' : 'GET',
+    cache: 'no-store',
+    headers: { 'X-Preview-Account': user.id, 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(25000),
+  });
+  if (!result.ok) throw Error('Preview request failed');
+  return result.json();
+}
+export function transport(user) {
+  if (local) return (data) => request(user, './sync', data);
+  return async (data) => {
+    const { data: result, error } = await client
+      .rpc('lexirex_sync', data)
+      .abortSignal(AbortSignal.timeout(25000));
+    if (error) throw error;
+    return result;
+  };
+}
+export async function library(user) {
+  if (local) return request(user, './catalog');
+  if (config.localCatalog && location.hostname === '127.0.0.1') {
+    const {
+      data: { session },
+    } = await client.auth.getSession();
+    if (session?.user.id !== user.id) throw Error('Account changed.');
+    const response = await fetch('./catalog', {
+      headers: { Authorization: 'Bearer ' + session.access_token },
+      cache: 'no-store',
+      mode: 'same-origin',
+      redirect: 'error',
+      signal: AbortSignal.timeout(25000),
+    });
+    if (response.ok) return response.json();
+    if (response.status !== 403) throw Error('Local library unavailable.');
+  }
+  const bucket = client.storage.from('lexirex');
+  const { data, error } = await bucket.download('catalog.json');
+  if (error) {
+    if (String(error.statusCode) === '404') return { deck: [] };
+    throw error;
+  }
+  const catalog = JSON.parse(await data.text());
+  // Only explicitly permitted media packs live at the authenticated user's path.
+  // A missing or inaccessible pack leaves every definition playable.
+  try {
+    const { data: personal } = await bucket.download('examples/' + user.id + '.json');
+    if (personal) {
+      const samples = JSON.parse(await personal.text());
+      for (const card of catalog.deck) {
+        const x = samples[card.id];
+        if (
+          x?.text &&
+          x.title &&
+          x.location &&
+          x.voice?.startsWith('data:audio/mpeg;base64,') &&
+          Number.isInteger(x.start) &&
+          Number.isInteger(x.end) &&
+          x.start >= 0 &&
+          x.end <= x.text.length &&
+          x.text.slice(x.start, x.end).toLowerCase() === card.word
+        )
+          card.example = x;
+      }
+    }
+  } catch {
+    /* Definition fallback. */
+  }
+  return catalog;
+}

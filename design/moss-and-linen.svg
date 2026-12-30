@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 396" font-family="Georgia, serif">
+<title>Moss &amp; Linen · LexiRex interface colors</title>
+<rect width="780" height="396" rx="15" fill="#fffcf1"/>
+<g transform="translate(28 24)">
+<rect width="48" height="48" rx="12" fill="#ece9e0" stroke="#342f2a" stroke-opacity=".15"/>
+<text x="63" y="19" font-size="20" fill="#342f2a">--ground</text>
+<text x="63" y="42" font-size="16" fill="#665d50">#ece9e0</text>
+</g>
+<g transform="translate(277 24)">
+<rect width="48" height="48" rx="12" fill="#fffcf1" stroke="#342f2a" stroke-opacity=".15"/>
+<text x="63" y="19" font-size="20" fill="#342f2a">--paper</text>
+<text x="63" y="42" font-size="16" fill="#665d50">#fffcf1</text>
+</g>
+<g transform="translate(526 24)">
+<rect width="48" height="48" rx="12" fill="#ded8c9" stroke="#342f2a" stroke-opacity=".15"/>
+<text x="63" y="19" font-size="20" fill="#342f2a">--line</text>
+<text x="63" y="42" font-size="16" fill="#665d50">#ded8c9</text>
+</g>
+<g transform="translate(28 99)">
+<rect width="48" height="48" rx="12" fill="#342f2a" stroke="#342f2a" stroke-opacity=".15"/>
+<text x="63" y="19" font-size="20" fill="#342f2a">--ink</text>
+<text x="63" y="42" font-size="16" fill="#665d50">#342f2a</text>
+</g>
+<g transform="translate(277 99)">
+<rect width="48" height="48" rx="12" fill="#665d50" stroke="#342f2a" stroke-opacity=".15"/>
+<text x="63" y="19" font-size="20" fill="#342f2a">--secondary</text>
+<text x="63" y="42" font-size="16" fill="#665d50">#665d50</text>
+</g>
+<g transform="translate(526 99)">
+<rect width="48" height="48" rx="12" fill="#486044" stroke="#342f2a" stroke-opacity=".15"/>
+<text x="63" y="19" font-size="20" fill="#342f2a">--action</text>
+<text x="63" y="42" font-size="16" fill="#665d50">#486044</text>
+</g>
+<g transform="translate(28 174)">
+<rect width="48" height="48" rx="12" fill="#984525" stroke="#342f2a" stroke-opacity=".15"/>
+<text x="63" y="19" font-size="20" fill="#342f2a">--active</text>
+<text x="63" y="42" font-size="16" fill="#665d50">#984525</text>
+</g>
+<g transform="translate(277 174)">
+<rect width="48" height="48" rx="12" fill="#ae7647" stroke="#342f2a" stroke-opacity=".15"/>
+<text x="63" y="19" font-size="20" fill="#342f2a">--underline</text>
+<text x="63" y="42" font-size="16" fill="#665d50">#ae7647</text>
+</g>
+<g transform="translate(526 174)">
+<rect width="48" height="48" rx="12" fill="#f5e7c7" stroke="#342f2a" stroke-opacity=".15"/>
+<text x="63" y="19" font-size="20" fill="#342f2a">--spoken</text>
+<text x="63" y="42" font-size="16" fill="#665d50">#f5e7c7</text>
+</g>
+<g transform="translate(28 249)">
+<rect width="48" height="48" rx="12" fill="#3e603e" stroke="#342f2a" stroke-opacity=".15"/>
+<text x="63" y="19" font-size="20" fill="#342f2a">--success</text>
+<text x="63" y="42" font-size="16" fill="#665d50">#3e603e</text>
+</g>
+<g transform="translate(277 249)">
+<rect width="48" height="48" rx="12" fill="#607851" stroke="#342f2a" stroke-opacity=".15"/>
+<text x="63" y="19" font-size="20" fill="#342f2a">--seal</text>
+<text x="63" y="42" font-size="16" fill="#665d50">#607851</text>
+</g>
+<g transform="translate(526 249)">
+<rect width="48" height="48" rx="12" fill="#859571" stroke="#342f2a" stroke-opacity=".15"/>
+<text x="63" y="19" font-size="20" fill="#342f2a">--success-line</text>
+<text x="63" y="42" font-size="16" fill="#665d50">#859571</text>
+</g>
+<g transform="translate(28 324)">
+<rect width="48" height="48" rx="12" fill="#914223" stroke="#342f2a" stroke-opacity=".15"/>
+<text x="63" y="19" font-size="20" fill="#342f2a">--retry</text>
+<text x="63" y="42" font-size="16" fill="#665d50">#914223</text>
+</g>
+<g transform="translate(277 324)">
+<rect width="48" height="48" rx="12" fill="#e6e2d7" stroke="#342f2a" stroke-opacity=".15"/>
+<text x="63" y="19" font-size="20" fill="#342f2a">--slot</text>
+<text x="63" y="42" font-size="16" fill="#665d50">#e6e2d7</text>
+</g>
+<g transform="translate(526 324)">
+<rect width="48" height="48" rx="12" fill="#b4aa94" stroke="#342f2a" stroke-opacity=".15"/>
+<text x="63" y="19" font-size="20" fill="#342f2a">--slot-edge</text>
+<text x="63" y="42" font-size="16" fill="#665d50">#b4aa94</text>
+</g>
+</svg>
