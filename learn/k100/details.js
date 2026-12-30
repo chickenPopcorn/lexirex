@@ -142,10 +142,29 @@ detail('horseshoe.n.01',2020,'A glint follows the curve of the iron.',t=>{
 detail('moose.n.01',2240,'A little cloud of breath rises from the moose’s nose.',t=>{
   washArt();puff(t,209,95,16);
 });
-detail('robin.n.01',1730,'The robin hops and lands on its feet.',t=>{
-  const u=windowed(t,.18,.76),air=4*u*(1-u);
-  groundShadow(124+37*u,205,32,.19-.14*air);
-  pose(96+39*u,123-air*26,.106*air*(2*u-1),.92,()=>{pen.translate(-120,-120);washArt()});
+// The feet, not the center of the sprite cell, register each standing pose.
+// Airborne poses use a virtual foot line to keep the breast on a single arc.
+const robinFootline=[
+  [218,317], [218,317], [218,317], [218,317],
+  [218,295], [219,306], [204,280], [214,288],
+  [218,305], [218,317], [218,317], [218,317]
+];
+const robinDuration=3240;
+sheetOf['accent-robin.n.01']='robin';
+detail('robin.n.01',robinDuration,'The robin blinks, looks down, hops with its wings open, then puffs its orange breast.',t=>{
+  const ms=t*robinDuration;
+  // Brief holds make the glance, weight transfer and two calls readable.
+  const n=indexAt(ms,[285,367,606,722,1000,1130,1215,1375,1460,1560,
+                       1720,1900,2080,2210,2330,2410,2530,2710,2800]);
+  const frame=[0,1,0,2,3,4,5,6,7,8,2,9,10,11,10,11,10,9,1,0][n];
+  const u=clamp((ms-1130)/330);
+  const lift=4*u*(1-u);
+  const x=107+62*u, y=209;
+  const [ax,ay]=robinFootline[frame];
+  groundShadow(x,y+1,47-17*lift,.24-.19*lift);
+  pose(x,y-44*lift,.105*lift*(u-.5),.665,()=>{
+    region('robin',[(frame%4)*362,Math.floor(frame/4)*362,362,362],-ax,-ay,362,362);
+  });
 });
 detail('parrot.n.01',1990,'A patch of sunlight passes over the parrot’s feathers.',t=>{
   washArt();sweep(t,163,57,-90,141,59,23,.43,.72);

@@ -34,3 +34,9 @@ Open [Stories](http://127.0.0.1:52492/k-story.html#peek) or the [review grid](ht
 Each entry in [details.js](details.js) supplies the sense, duration, accessible description and drawing routine. Treat the smaller movements as invitations to look, not as demonstrations of the definition. For example, the toy truck stays still while light moves across the grain. The sound words retain their existing word and definition recordings, with no new sound effects. Keep the original paintings for reduced motion, as in the Story deck.
 
 The standard build produces both versions. Run `LEXIREX_LIVELY=1 uv run --no-project --with playwright python -m learn.k100.check` to exercise all 100 motions. This checks playback and layout, but judging the relevance of a detail still requires a reader.
+
+### Robin motion study
+
+[Replay the robin](http://127.0.0.1:52492/k-lively.html?all=1#robin) to review the first animal-specific update. The robin uses a 4 × 3 sheet of twelve watercolor poses. A blink and glance lead into a crouch, a short hop with a wing assist, then a lifted breast and two beak movements. Align the standing poses at the toes and animate the shadow independently of the body. Preserve the original painting for reduced motion and fallback.
+
+The additional sheet is embedded only in the Lively preview. Keep the WebP, PNG master and prompt from built-in ImageGen under `.private/story/robin.*`. A new version of the painting needs a fresh check of the toe positions, wing clearance and contact frames. This trial changes only the robin.

@@ -57,7 +57,10 @@ def build():
     extra = re.findall(r"^detail\('([^']+)'", details, re.M)
     if len(extra)!=len(ids)-len(plan) or set(extra)!=ids-set(plan):
         raise ValueError("Each remaining sense must have exactly one detail")
-    lively = page.replace("{{DETAILS}}",details)
+    # Additional painted poses live only in the Lively build. Leave the
+    # original deck and its reduced-motion posters available offline.
+    wildlife = {"robin": uri("image/webp", (ART / "robin.webp").read_bytes())}
+    lively = page.replace("{{DETAILS}}", "Object.assign(media,"+encode(wildlife)+");\n"+details)
     page = page.replace("{{DETAILS}}","")
     if re.search(r"\{\{[A-Z]+\}\}",page):
         raise ValueError("Unfilled template")
