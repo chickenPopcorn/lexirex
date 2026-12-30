@@ -31,14 +31,14 @@ Start with the [watercolor and animation pipeline](design/watercolor-pipeline.md
 - Serve only the generated demo folder on loopback. For an existing local build use `python3 -m http.server 52491 --bind 127.0.0.1 --directory .private/cards`. Check for an already running preview before starting another server.
 - The local builder needs Python, Poppler, FFmpeg, private assets and the user-supplied edition as its first argument. A fresh clone will lack these files. Keep a public-safe fixture path for shared work. Never paste a private path into committed files.
 - Practice modules live under `practice/`. Preserve Learn when editing Practice. Use shared controls, feedback, audio and word data. Stop audio and remove listeners on transitions. Avoid duplicate IDs and unscoped activity CSS. Distinguish isolated code, browser-tested behavior, user approval and deployment.
-- Keep the demo usable without a service or network calls. Deployment, bulk generation and review scheduling remain open. Do not assume a framework or a production build exists.
+- Keep the demo usable without a service or network calls. Updates to `main` publish only the static `dist/` shell from `npm run build` through [GitHub Pages](web/README.md#github-pages). Keep the reviewer ID, secret keys, preview build and vocabulary files out of it. Bulk generation and review scheduling remain open. Do not assume a framework.
 
 ## Non-negotiable content boundaries
 
 - Public repository, private family use. No child identifiers, learning records, full texts, restricted data, private excerpts, audio reading those excerpts, screenshots containing them, credentials or personal file paths in Git. Keep them under ignored `.private/` or outside the repo. Check staged diffs and ignored paths before publishing. Serve neither the repository root nor the research folder.
 - Use exact, edition-verified text and highlight its actual span. Preserve punctuation, location, edition and rights. Original exercises are separate. If a suitable passage is missing, mark it pending. A purchase alone does not establish redistribution rights.
 - Keep one inventory with separate senses, evidence, suitability, book occurrences and learner outcomes. The discovery pool includes unsuitable terms. Never auto-publish raw lists to a child. Names and inflections need context. Infer neither independent reading nor mastery from coverage percentages.
-- Practice is tap or type only. No microphone, voice recognition, automatic speaking assessment or required parent grading. Do not restore rejected modes. Keep pronunciation and sentence playback independent and offline. No client secrets.
+- Practice is tap, drag or type only. No microphone, voice recognition, automatic speaking assessment or required parent grading. Do not restore rejected modes. Keep pronunciation and sentence playback independent and offline. No client secrets.
 
 ## Verification and handoff
 
