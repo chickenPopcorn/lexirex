@@ -46,3 +46,9 @@ The additional sheet is embedded only in the Lively preview. Keep the WebP, PNG 
 [Replay the parrot](http://127.0.0.1:52492/k-lively.html?all=1#parrot). The parrot blinks, turns its head, preens one shoulder, spreads its near wing and opens its beak. The little pauses are intentional. The talons and perch reuse a single section of the first painting. Keep that section below the moving flight feathers.
 
 Keep the 4 × 3 sheet and built-in ImageGen prompt in the private `.private/story/parrot.*` files. Only the Lively build includes these poses. The other versions and reduced motion retain the original painting.
+
+### Beaver motion study
+
+[Replay the beaver](http://127.0.0.1:52492/k-lively.html?all=1#beaver). The seated beaver raises a twig, gnaws it twice and lifts its nose. Register the twelve poses at the haunch and keep the tail and hind feet on the same patch of ground. Keep the nibbling action in the forepaws and jaw.
+
+The 4 × 3 pose sheet, master and built-in ImageGen prompt live under `.private/story/beaver.*`. The Lively preview loads the extra art for the moving beaver. Reduced motion uses the original painting.

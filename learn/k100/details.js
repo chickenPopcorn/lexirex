@@ -208,13 +208,47 @@ detail('piglet.n.01',1680,'The piglet gives its curled tail two quick wiggles.',
   cut('M0 0H240V240H0V83L33 83L50 74L63 57L0 54Z');
   pivot(46,79,.42*Math.sin(TAU*3*t)*pulse(t),()=>cut('M23 56H55L49 76L37 85L21 80Z'));
 });
-detail('beaver.n.01',2050,'The broad flat tail lifts and settles.',t=>{
-  // Draw the body last so the fur occludes the moving end of the tail.
-  const shape='M0 134L42 153Q80 155 92 175L88 190L58 219H0Z';
-  pivot(89,173,.158*pulse(t),()=>cut('M0 134L45 145Q73 151 98 171L98 201L56 220H0Z'));
-  pen.globalCompositeOperation='source-over';
-  const body=new Path2D(shape);body.rect(0,0,240,240);
-  pen.clip(body,'evenodd');washArt();
+// Each pose is painted as a whole animal. Register on the seated haunch,
+// keeping the same grounded hind feet and paddle tail throughout the action.
+const beaverDuration=3430;
+const beaverPoses=[
+  [0,0],[232,1],[321,0],[545,2],                  // blink, inspect the twig
+  [805,3],[931,4],[1040,5],[1170,6],[1320,8],     // lift, gnaw and release
+  [1490,5],[1610,6],[1690,7],[1840,6],[1960,8],   // second bite
+  [2150,4],[2260,3],[2380,9],[2540,11],           // lower the twig
+  [2700,10],[2950,11],[3050,1],[3140,0]           // sniff and settle
+];
+sheetOf['accent-beaver.n.01']='beaver';
+detail('beaver.n.01',beaverDuration,'The beaver lifts a twig in its paws, takes two bites and looks up.',t=>{
+  const ms=t*beaverDuration;
+  let frame=0;
+  for(const [at,cell] of beaverPoses){
+    if(ms<at)break;
+    frame=cell;
+  }
+  const col=frame%4,row=Math.floor(frame/4);
+  pose(122,121,0,.697,()=>{
+    pen.translate(-181,-174);
+    // Correct the small offsets between columns of the watercolor sheet.
+    region('beaver',[col*362,row*362,362,362],col*2,row===2?-2:0,362,362);
+    layer(()=>{
+      pen.clip(new Path2D('M0 207L100 207Q142 245 195 249L331 254L362 362H0Z'));
+      region('beaver',[0,0,362,362],0,0,362,362);
+    });
+    // A curl breaks loose at contact, then falls under gravity.
+    for(const [start,dx,spin] of [[1195,38,5],[1650,58,8]]){
+      const u=(ms-start)/535;
+      if(u<=0||u>=1)continue;
+      pose(275+dx*u+6*Math.sin(u*TAU),169-14*u+146*u*u,spin*u,1,()=>{
+        pen.globalAlpha=windowed(u,0,.1)*(1-windowed(u,.74,1));
+        pen.globalCompositeOperation='source-over';
+        pen.beginPath();pen.moveTo(-6,-1);pen.quadraticCurveTo(-1,4,5,-2);
+        pen.lineTo(3,2);pen.quadraticCurveTo(-1,5,-6,0);
+        pen.fillStyle='#d59553';pen.fill();
+        pen.strokeStyle='#ae7238';pen.lineWidth=.7;pen.stroke();
+      });
+    }
+  });
 });
 detail('eagle.n.01',2040,'The light catches the eagle’s eye and hooked beak.',t=>{
   focus(t,164,59,.075);

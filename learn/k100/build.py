@@ -60,8 +60,8 @@ def build():
     # Additional painted poses live only in the Lively build. Leave the
     # original deck and its reduced-motion posters available offline.
     wildlife = {
-        bird: uri("image/webp", (ART / (bird + ".webp")).read_bytes())
-        for bird in ("robin", "parrot")
+        animal: uri("image/webp", (ART / (animal + ".webp")).read_bytes())
+        for animal in ("robin", "parrot", "beaver")
     }
     lively = page.replace("{{DETAILS}}", "Object.assign(media,"+encode(wildlife)+");\n"+details)
     page = page.replace("{{DETAILS}}","")
