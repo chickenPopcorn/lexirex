@@ -25,6 +25,8 @@ def test(browser, origin):
     host = "https://lexirex-mock.supabase.co"
     calls = []
     private_deck = False
+    relational = False
+    rounds = []
 
     def mock(route):
         req = route.request
@@ -79,6 +81,45 @@ def test(browser, origin):
                     },
                 }
             )
+        if path == "/rest/v1/rpc/lexirex_finish":
+            rounds.append(req.post_data_json)
+            return route.fulfill(status=204, headers=headers)
+        if path == "/storage/v1/object/sign/lexirex":
+            return reply(
+                [
+                    {"path": x, "signedURL": "/object/sign/lexirex/" + x}
+                    for x in req.post_data_json["paths"]
+                ]
+            )
+        if path.startswith("/storage/v1/object/sign/lexirex/"):
+            return route.fulfill(
+                status=200,
+                headers=headers,
+                content_type="image/png",
+                body=(
+                    Path(__file__).resolve().parent.parent / "dist/favicon-32.png"
+                ).read_bytes(),
+            )
+        if path == "/rest/v1/rpc/lexirex_catalog" and relational:
+            return reply(
+                {
+                    "deck": [
+                        {
+                            "id": "cat.n.01",
+                            "word": "cat",
+                            "alt": "A cat.",
+                            "src": "cat.webp",
+                            "voice": "cat.mp3",
+                            "meaningVoice": "definition.mp3",
+                            "meaning": "A pet.",
+                            "ipa": "kæt",
+                        }
+                    ],
+                    "extras": {},
+                }
+            )
+        if path == "/rest/v1/rpc/lexirex_catalog":
+            return route.fulfill(status=204, headers=headers)
         if path == "/rest/v1/rpc/lexirex_sync":
             assert req.post_data_json["learner"] == account
             return reply(
@@ -154,6 +195,30 @@ def test(browser, origin):
     expect(p.locator("h1")).to_have_text("Account")
     expect(p.locator(".conflict")).to_have_count(0)
     print("Two tabs shared a migrated conflict and its resolution")
+    relational = True
+    calls.clear()
+    p.goto(origin + "/#spell")
+    p.reload()
+    expect(p.locator(".sp-bank")).to_be_visible()
+    assert not any("/decks/" in path for path in calls)
+    assert "/storage/v1/object/sign/lexirex" in calls
+    p.keyboard.type("x")
+    expect(p.locator("#feedback")).to_have_text("Try another letter.")
+    p.keyboard.type("cat")
+    expect(p.locator("#advance")).to_be_visible()
+    assert rounds == []
+    p.locator("#advance").click()
+    expect(p.locator(".finished")).to_be_visible()
+    p.wait_for_function(
+        "!Object.keys(localStorage).some(k=>k.startsWith('lexirex.round.'))"
+    )
+    assert len(rounds) == 1 and rounds[0]["game"] == "spell"
+    assert rounds[0]["results"] == [
+        {"sense": "cat.n.01", "correct": False},
+        {"sense": "cat.n.01", "correct": True},
+    ]
+    print("Relational catalog, media signing and completion-only results passed")
+    p.goto(origin + "/#account")
     p.get_by_text("Sign out on this device").click()
     expect(sign_in).to_be_visible()
     assert "/auth/v1/logout" in calls

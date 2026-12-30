@@ -13,6 +13,7 @@ let user,
   version = 0,
   page = '',
   ready = false;
+let renewal;
 let loginIssue = new URLSearchParams(location.search).has('error') || location.hash.includes('error=');
 function reset() {
   scope?.abort();
@@ -74,6 +75,8 @@ async function enter(account, force = false) {
   const token = ++version;
   ready = false;
   store?.close();
+  clearInterval(renewal);
+  content?.rounds?.close();
   store = null;
   content = null;
   user = account;
@@ -95,6 +98,11 @@ async function enter(account, force = false) {
     if (!ids.every(validSenseId) || new Set(ids).size !== ids.length)
       throw Error('Invalid or duplicate sense ID');
     content = catalog;
+    if (catalog.rounds) {
+      catalog.rounds.changed = updateNotice;
+      catalog.rounds.flush();
+      renewal = setInterval(refreshMedia, 60000);
+    }
     progress.status = updateNotice;
     progress.changed = () => {
       if (!ready || progress !== store) return;
@@ -116,11 +124,24 @@ async function enter(account, force = false) {
   }
 }
 
+function refreshMedia() {
+  if (document.hidden || !content?.renew) return;
+  const current = content;
+  current.renew().catch(() => {
+    if (current === content) {
+      $('notice').replaceChildren('Couldn’t refresh pictures and audio.',
+        button('Try again', 'text-link', () => enter(user, true)));
+    }
+  });
+}
+function hasPending() {
+  return store.queue.length || content?.rounds?.pending;
+}
 function updateNotice() {
   const notice = $('notice');
   notice.replaceChildren();
   if (!store || !ready) return;
-  if (page === 'logout' && !store.queue.length) {
+  if (page === 'logout' && !hasPending()) {
     go('account', true);
     return;
   }
@@ -129,6 +150,9 @@ function updateNotice() {
       store.queue.length ? 'Changes saved on this device only.' : 'Couldn’t refresh your words.',
       button('Try again', 'text-link', () => store.refresh()),
     );
+  } else if (content?.rounds?.error) {
+    notice.append('Practice saved on this device only.',
+      button('Try again', 'text-link', content.rounds.flush));
   } else if (Object.keys(store.conflicts).length && page !== 'account') {
     notice.append('A parent can check changes in ', link('Account', 'account'));
   }
@@ -165,7 +189,7 @@ function account() {
     card.append(box);
   }
   card.append(
-    button('Sign out on this device', 'text-link', () => (store.queue.length ? go('logout') : logout())),
+    button('Sign out on this device', 'text-link', () => (hasPending() ? go('logout') : logout())),
     link('Back to My words', 'home', 'back'),
   );
 }
@@ -244,7 +268,7 @@ function render(want, undo = null) {
   const games = ['practice', 'listen', 'match', 'meaning', 'spell', 'odd', 'relations'];
   const routes = ['home', 'account', 'logout', 'learn', 'review', 'remembered', ...games];
   page = routes.includes(want) ? want : 'home';
-  if (page === 'logout' && !store.queue.length) page = 'account';
+  if (page === 'logout' && !hasPending()) page = 'account';
   if (!state.grade && page !== 'account' && page !== 'logout') page = 'grade';
   else if (!deck.length && !['account', 'logout'].includes(page)) page = 'home';
   else if (page === 'learn' && !active.length) page = 'home';
@@ -267,8 +291,8 @@ function render(want, undo = null) {
       heading('Still saving'),
       caption('Unsent changes stay on this device until you sign in again with the same account.'),
       action('Try again', async () => {
-        await store.refresh();
-        if (ready && !store.queue.length) go('account', true);
+        await Promise.all([store.refresh(), content?.rounds?.flush()]);
+        if (ready && !hasPending()) go('account', true);
       }),
       button('Sign out on this device', 'text-link', logout),
       link('Cancel', 'account'),
@@ -288,12 +312,19 @@ function render(want, undo = null) {
 }
 
 window.addEventListener('hashchange', () => render(location.hash.slice(1)));
-window.addEventListener('online', () => store?.refresh());
+window.addEventListener('online', () => {
+  store?.refresh();
+  content?.rounds?.flush();
+  refreshMedia();
+});
 window.addEventListener('focus', () => {
   if (ready) store.refresh();
 });
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && ready) store.refresh();
+  if (!document.hidden && ready) {
+    store.refresh();
+    refreshMedia();
+  }
 });
 window.addEventListener('pageshow', (event) => {
   if (event.persisted) location.reload();

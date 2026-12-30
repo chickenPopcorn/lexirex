@@ -158,7 +158,7 @@ def build(preview=False):
     vendor = ROOT / "node_modules/@supabase/supabase-js/dist/umd/supabase.js"
     shutil.copyfile(vendor, out / "supabase.js")
     shutil.copyfile(vendor.parents[2] / "LICENSE", out / "supabase.LICENSE.txt")
-    for name in ("app", "sync", "session", "reader", "games", "ui"):
+    for name in ("app", "sync", "session", "reader", "games", "ui", "library"):
         shutil.copyfile(WEB / f"{name}.js", out / f"{name}.js")
     style = (
         (PRACTICE / "view.html").read_text().split("<style>")[1].split("</style>")[0]

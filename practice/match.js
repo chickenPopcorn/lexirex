@@ -243,6 +243,7 @@ function matchingBoard(ctx, {left, right, instruction, makeFace, boardClass = ''
     tie(selected,tile);
     selected = null;
     pairs++;
+    ctx.matched?.(tile.card.id);
     (onProgress || ctx.setProgress)?.(pairs, firstColumn.length);
     play(tile.card.voice);
     prompt.textContent = pairs === firstColumn.length ? 'All pairs matched!' : 'Find the next pair.';

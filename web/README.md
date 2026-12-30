@@ -20,7 +20,9 @@ The public shell has no vocabulary data, mock accounts or private database acces
 
 ## Private v0 deck
 
-An administrator can place a permitted, definition-only deck at `decks/<account UUID>.json` in the private `lexirex` bucket. Confirm the verified account first. Use the existing card IDs and include only learner-facing fields, illustrations, US audio and authorized game assets. The client requests that account's file first and falls back to the released catalog when absent. The storage policy restricts reads to the matching signed-in account. There are no client upload permissions. Remove the private object to revoke access on the next load. Keep the SQLite library, review server, book material and account identifiers out of the public site and repository.
+The hosted app uses the [relational library and migration procedure](../supabase/MIGRATION.md). Apply 004 and 005 after the original three migrations as documented there. The assigned account loads text and media locations through the catalog function. Private URLs last one hour and renew while the app is active. The browser downloads pictures and sound on use. The original private pack remains available to assigned accounts for rollback. Never put a private pack into the shared catalog.
+
+Only a hosted learner with an assigned deck saves completed practice. Selecting Finish queues the activity and ordered binary results for that account. Leaving before Finish sends nothing. No guesses, typed text or raw answers are stored. The loopback prototype is independent and uses the original sync contract with embedded Postgres.
 
 ## Sync behavior
 

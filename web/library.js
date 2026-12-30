@@ -1,0 +1,87 @@
+// Only metadata and expiring URLs are held in memory. The browser requests media on use.
+export async function loadMedia(manifest, bucket) {
+  const deck = manifest.deck.map((card) => ({ ...card }));
+  const catalog = { deck, sounds: {}, relationArt: {} };
+  const refs = [];
+  for (const card of deck) {
+    for (const key of ['src', 'voice', 'meaningVoice']) refs.push([card, key, card[key]]);
+  }
+  for (const [name, path] of Object.entries(manifest.extras)) {
+    const [group, key] = name.split('.');
+    if (group === 'illustrations') refs.push([catalog, group, path]);
+    else refs.push([catalog[group], key, path]);
+  }
+  const paths = [...new Set(refs.map(([, , path]) => path))];
+  let expires = 0;
+  let pending;
+  async function sign() {
+    const urls = new Map();
+    const batches = [];
+    for (let i = 0; i < paths.length; i += 100) batches.push(paths.slice(i, i + 100));
+    await Promise.all(batches.map(async (batch) => {
+      const { data, error } = await bucket.createSignedUrls(batch, 3600);
+      if (error) throw error;
+      for (const entry of data) {
+        if (entry.error || !entry.signedUrl) throw Error('Private media unavailable');
+        urls.set(entry.path, entry.signedUrl);
+      }
+    }));
+    if (paths.some((path) => !urls.has(path))) throw Error('Missing private media');
+    for (const [item, key, path] of refs) item[key] = urls.get(path);
+    expires = Date.now() + 45 * 60 * 1000;
+  }
+  catalog.renew = () => {
+    if (Date.now() < expires) return Promise.resolve();
+    pending ??= sign().finally(() => { pending = null; });
+    return pending;
+  };
+  await catalog.renew();
+  return catalog;
+}
+
+// A separate queue keeps a delayed result upload from blocking card edits.
+export function completedRounds(account, send, storage = localStorage) {
+  const prefix = 'lexirex.round.' + account + '.';
+  let running, retry, closed = false;
+  const keys = () => Object.keys(storage).filter((key) => key.startsWith(prefix));
+  const queue = {
+    changed: () => {},
+    error: false,
+    get pending() { return keys().length > 0; },
+    finish(game, results) {
+      if (closed) return;
+      const id = crypto.randomUUID();
+      storage.setItem(prefix + id, JSON.stringify({ game, results }));
+      queue.flush();
+    },
+    flush() {
+      if (closed || running) return running;
+      clearTimeout(retry);
+      running = drain().finally(() => {
+        running = null;
+        if (!closed) queue.changed();
+      });
+      return running;
+    },
+    close() {
+      closed = true;
+      clearTimeout(retry);
+    },
+  };
+  async function drain() {
+    try {
+      for (let key; !closed && (key = keys()[0]);) {
+        const item = storage.getItem(key);
+        if (!item) continue;
+        const { game, results } = JSON.parse(item);
+        await send({ learner: account, session_id: key.slice(prefix.length), game, results });
+        storage.removeItem(key);
+      }
+      queue.error = false;
+    } catch {
+      queue.error = true;
+      if (!closed) retry = setTimeout(queue.flush, 15000);
+    }
+  }
+  return queue;
+}
