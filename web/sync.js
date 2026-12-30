@@ -7,6 +7,17 @@ function currentFields(fields) {
   return Object.fromEntries(Object.entries(fields).filter(([key]) => !key.startsWith('member:')));
 }
 
+// Same contract as lexirex_sync in 001_progress.sql.
+export function validSenseId(id) {
+  return typeof id === 'string' && /^[a-z0-9._-]{1,96}$/.test(id);
+}
+
+function validChange(key, value) {
+  if (key === 'grade') return value === 'K';
+  if (key === 'cursor') return validSenseId(value);
+  return key.startsWith('known:') && validSenseId(key.slice(6)) && typeof value === 'boolean';
+}
+
 // Store each edit separately so another tab cannot overwrite an unsent update.
 export class Progress {
   constructor(user, send, storage = localStorage) {
@@ -15,7 +26,7 @@ export class Progress {
     this.storage = storage;
     this.prefix = 'lexirex.v0.' + user.id + '.';
     this.confirmed = {};
-    this.conflicts = {};
+    this.conflictPrefix = this.prefix + 'conflict.';
     this.queue = [];
     this.error = false;
     this.changed = () => {};
@@ -23,9 +34,28 @@ export class Progress {
     this.closed = false;
     this.readCache();
   }
+  // A stale tab must never persist a snapshot of another tab's pending decisions.
+  get conflicts() {
+    const result = {};
+    for (let i = 0; i < this.storage.length; i++) {
+      const key = this.storage.key(i);
+      if (!key?.startsWith(this.conflictPrefix)) continue;
+      const raw = this.storage.getItem(key);
+      if (raw !== null) result[key.slice(this.conflictPrefix.length)] = JSON.parse(raw);
+    }
+    return result;
+  }
   readCache() {
-    const saved = this.storage.getItem(this.prefix + 'conflicts');
-    this.conflicts = saved ? currentFields(JSON.parse(saved)) : {};
+    const legacy = this.prefix + 'conflicts';
+    const saved = this.storage.getItem(legacy);
+    if (saved) {
+      for (const [key, value] of Object.entries(JSON.parse(saved))) {
+        const dest = this.conflictPrefix + key;
+        if (validChange(key, value) && this.storage.getItem(dest) === null)
+          this.storage.setItem(dest, JSON.stringify(value));
+      }
+      this.storage.removeItem(legacy);
+    }
     const ops = [];
     for (let i = 0; i < this.storage.length; i++) {
       const key = this.storage.key(i);
@@ -35,7 +65,11 @@ export class Progress {
       }
     }
     for (const op of ops) {
-      op.changes = currentFields(op.changes);
+      // A single unsupported ID makes the RPC reject the entire operation.
+      // Keep valid sibling edits with their original operation and base IDs.
+      op.changes = Object.fromEntries(
+        Object.entries(op.changes).filter(([key, edit]) => validChange(key, edit?.value)),
+      );
       if (!Object.keys(op.changes).length) this.storage.removeItem(this.prefix + 'edit.' + op.operation);
       else this.queue.push(op);
     }
@@ -57,7 +91,7 @@ export class Progress {
     if (this.closed) return;
     const changes = {};
     for (const [k, value] of Object.entries(delta)) {
-      if (base[k]?.value !== value) changes[k] = { value, base: base[k]?.id ?? null };
+      if (validChange(k, value) && base[k]?.value !== value) changes[k] = { value, base: base[k]?.id ?? null };
     }
     if (!Object.keys(changes).length) return;
     const operation = crypto.randomUUID();
@@ -73,9 +107,10 @@ export class Progress {
     this.refresh();
   }
   resolve(key, value) {
+    const pending = this.conflictPrefix + key;
+    if (this.closed || this.storage.getItem(pending) === null) return;
     this.write({ [key]: value });
-    delete this.conflicts[key];
-    this.storage.setItem(this.prefix + 'conflicts', JSON.stringify(this.conflicts));
+    this.storage.removeItem(pending);
     this.status();
   }
   refresh() {
@@ -106,10 +141,15 @@ export class Progress {
         const before = this.values;
         this.confirmed = currentFields(result.fields);
         if (op) {
+          const pending = this.prefix + 'edit.' + op.operation;
+          // A second tab may have replayed the same offline edit and resolved it already.
+          if (this.storage.getItem(pending) !== null) {
+            for (const [key, value] of Object.entries(currentFields(result.conflicts))) {
+              this.storage.setItem(this.conflictPrefix + key, JSON.stringify(value));
+            }
+            this.storage.removeItem(pending);
+          }
           this.queue.shift();
-          Object.assign(this.conflicts, currentFields(result.conflicts));
-          this.storage.setItem(this.prefix + 'conflicts', JSON.stringify(this.conflicts));
-          this.storage.removeItem(this.prefix + 'edit.' + op.operation);
           // Rebase dependent local changes if another client had already saved the same value.
           for (const later of this.queue) {
             for (const [key, edit] of Object.entries(later.changes)) {

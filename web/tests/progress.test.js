@@ -157,3 +157,89 @@ test('legacy choices cannot hide grade words or reset the learner’s place', as
   assert.deepEqual(client.conflicts, { 'known:b': true });
   assert.equal(storage.getItem(prefix + 'edit.old'), null);
 });
+
+test('another tab saving a cursor cannot erase a pending choice or revive a resolved one', async () => {
+  const shared = new Storage();
+  const a = device(first, shared);
+  const b = device(first, shared);
+  const remote = device();
+  await Promise.all([a.refresh(), b.refresh(), remote.refresh()]);
+  remote.write({ 'known:bat.n.01': true });
+  await remote.running;
+  remote.write({ 'known:bat.n.01': false });
+  await remote.running;
+  a.write({ 'known:bat.n.01': true });
+  await a.running;
+  assert.equal(a.conflicts['known:bat.n.01'], true);
+  b.write({ cursor: 'cat.n.01' });
+  await b.running;
+  assert.equal(device(first, shared).conflicts['known:bat.n.01'], true);
+  await b.refresh();
+  assert.equal(b.conflicts['known:bat.n.01'], true);
+  a.resolve('known:bat.n.01', false);
+  b.write({ cursor: 'owl.n.01' });
+  await b.running;
+  assert.deepEqual(device(first, shared).conflicts, {});
+  await b.refresh();
+  assert.deepEqual(b.conflicts, {});
+});
+
+test('a rejected sense ID cannot strand valid offline edits on reload', async () => {
+  const storage = new Storage();
+  const prefix = 'lexirex.v0.' + second + '.edit.';
+  for (const [time, changes] of [
+    { cursor: { value: 'ice cream.n.01' } },
+    { 'known:bat (club).n.01': { value: true }, 'known:bee.n.01': { value: true } },
+    { cursor: { value: 'bee.n.01' } },
+  ].entries()) {
+    const operation = crypto.randomUUID();
+    storage.setItem(prefix + operation, JSON.stringify({ operation, time, changes }));
+  }
+  const client = device(second, storage);
+  try {
+    await client.refresh();
+    assert.equal(client.error, false);
+    assert.equal(client.queue.length, 0);
+    assert.equal(device(second, storage).queue.length, 0);
+    const saved = await transact(db, second, { learner: second });
+    assert.equal(saved.fields['known:bee.n.01'].value, true);
+    assert.equal(saved.fields.cursor.value, 'bee.n.01');
+  } finally {
+    client.close();
+  }
+});
+
+test('new invalid IDs never enter the queue, even alongside valid edits', async () => {
+  const client = device();
+  try {
+    client.write({ cursor: 'ice cream.n.01', ['known:' + 'x'.repeat(97)]: true });
+    client.write({ 'known:ice (pack).n.01': true, 'known:tree.n.01': true });
+    await client.running;
+    assert.equal(client.error, false);
+    assert.equal(client.queue.length, 0);
+    assert.equal(client.confirmed['known:tree.n.01'].value, true);
+  } finally {
+    client.close();
+  }
+});
+
+test('late replay of a resolved offline edit cannot reopen the conflict', async () => {
+  const shared = new Storage();
+  const operation = crypto.randomUUID();
+  const key = 'known:oak.n.01';
+  shared.setItem(
+    'lexirex.v0.' + first + '.edit.' + operation,
+    JSON.stringify({ operation, time: 1, changes: { [key]: { value: true } } }),
+  );
+  const result = { fields: { [key]: { value: false, id: 'newer' } }, conflicts: { [key]: true } };
+  let release;
+  const delayed = device(first, shared, () => new Promise((resolve) => (release = resolve)));
+  const fast = device(first, shared, async () => result);
+  const waiting = delayed.refresh();
+  await fast.refresh();
+  fast.resolve(key, false);
+  release(result);
+  await waiting;
+  assert.deepEqual(delayed.conflicts, {});
+  assert.deepEqual(device(first, shared).conflicts, {});
+});

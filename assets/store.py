@@ -2,12 +2,26 @@
 
 import hashlib
 import json
+import re
 import sqlite3
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 DEFAULT = ROOT / ".private/k/lexirex.sqlite3"
+
+
+# Same alphabet and length as the cursor and known fields in lexirex_sync.
+SENSE_ID = re.compile(r"[a-z0-9._-]{1,96}")
+
+
+def first_sense_id(word, pos):
+    """Preserve existing IDs. Hash the exact spelling and part of speech only for exceptions."""
+    candidate = f"{word}.{pos}.01"
+    if SENSE_ID.fullmatch(candidate):
+        return candidate
+    # No dots in this namespace, so it cannot collide with a readable .01 ID.
+    return "id-" + hashlib.sha256(candidate.encode("utf-8")).hexdigest()
 
 
 def connect(path=DEFAULT):

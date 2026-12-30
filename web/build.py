@@ -9,6 +9,8 @@ import shutil
 import sqlite3
 from pathlib import Path
 
+from assets.store import SENSE_ID
+
 WEB = Path(__file__).resolve().parent
 ROOT = WEB.parent
 DESIGN = ROOT / "design"
@@ -34,6 +36,8 @@ def words(db, preview=False):
             not preview and sense["review"] != "approved"
         ):
             continue
+        if not SENSE_ID.fullmatch(sense["id"]):
+            raise ValueError("Invalid sense ID in catalog")
         item = {
             "id": sense["id"],
             "word": sense["spelling"],

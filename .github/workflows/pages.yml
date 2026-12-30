@@ -27,6 +27,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: python3 -m unittest discover -s web/tests -v
+      - run: python3 -m unittest discover -s assets -t . -v
       - name: Build the public application only
         env:
           LEXIREX_SUPABASE_URL: ${{ vars.LEXIREX_SUPABASE_URL }}

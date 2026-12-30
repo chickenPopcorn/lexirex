@@ -3,8 +3,32 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from .batch import us_definition_slot
-from .store import attach, connect, master
+from .batch import read_selection, us_definition_slot
+from .store import attach, connect, first_sense_id, master
+
+
+class SenseIdTests(unittest.TestCase):
+    def test_stable_sync_ids(self):
+        self.assertEqual(first_sense_id("bat", "n"), "bat.n.01")
+        spellings = ["ice cream", "ice-cream", "ice_cream", "bat (club)", "a" * 100]
+        ids = [first_sense_id(w, "n") for w in spellings]
+        self.assertEqual(len(set(ids)), len(ids))
+        for name, sid in zip(spellings, ids):
+            self.assertRegex(sid, r"^[a-z0-9._-]{1,96}$")
+            self.assertEqual(sid, first_sense_id(name, "n"))
+            self.assertNotEqual(sid, first_sense_id(name, "v"))
+
+    def test_group_order_uses_record_boundaries(self):
+        words = ["ice cream", "bat (club)"] + [f"item{i}" for i in range(98)]
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "content.psv").write_text("\n".join(words))
+            groups = [" ".join(words[i : i + 9]) for i in range(0, 100, 9)]
+            (folder / "groups.txt").write_text("\n".join(groups))
+            self.assertEqual([row[0] for row in read_selection(folder)], words)
+            (folder / "groups.txt").write_text("\n".join(reversed(groups)))
+            with self.assertRaises(ValueError):
+                read_selection(folder)
 
 
 class StoreTests(unittest.TestCase):

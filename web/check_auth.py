@@ -17,7 +17,7 @@ class Quiet(SimpleHTTPRequestHandler):
 
 
 def test(browser, origin):
-    p = browser.new_page(viewport={"width": 390, "height": 844})
+    p = browser.new_context(viewport={"width": 390, "height": 844}).new_page()
     p.set_default_timeout(5000)
     errors = []
     p.on("pageerror", lambda exc: errors.append(str(exc)))
@@ -133,6 +133,27 @@ def test(browser, origin):
     p.reload()
     expect(p.locator("h1")).to_have_text("My words")
     p.locator('a[href="#account"]').click()
+    # One tab upgrades a saved conflict while another already has Account open.
+    other = p.context.new_page()
+    other.on("pageerror", lambda exc: errors.append(str(exc)))
+    other.route("**/*", mock)
+    other.goto(origin + "/#account")
+    expect(other.locator("h1")).to_have_text("Account")
+    p.evaluate(
+        """id => localStorage.setItem('lexirex.v0.' + id + '.conflicts',
+            JSON.stringify({'known:cat.n.01': true}))""",
+        account,
+    )
+    p.reload()
+    for tab in (p, other):
+        expect(tab.locator(".conflict h2")).to_have_text("cat")
+    other.get_by_role("button", name="Keep practicing").click()
+    expect(p.locator(".conflict")).to_have_count(0)
+    other.close()
+    p.reload()
+    expect(p.locator("h1")).to_have_text("Account")
+    expect(p.locator(".conflict")).to_have_count(0)
+    print("Two tabs shared a migrated conflict and its resolution")
     p.get_by_text("Sign out on this device").click()
     expect(sign_in).to_be_visible()
     assert "/auth/v1/logout" in calls

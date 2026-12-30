@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .passages import add_passages
 from .seed import seed
-from .store import DEFAULT, attach, connect, master
+from .store import DEFAULT, attach, connect, first_sense_id, master
 
 BATCH = "k-stretch-01"
 RULE = (
@@ -29,11 +29,9 @@ def read_selection(folder):
         records = list(csv.reader(f, delimiter="|"))
     words = [r[0] for r in records]
     groups = [line.split() for line in (folder / "groups.txt").read_text().splitlines()]
-    if (
-        [len(g) for g in groups] != [9] * 11 + [1]
-        or words != [w for group in groups for w in group]
-        or len(set(words)) != 100
-    ):
+    # The PSV provides word boundaries, including spellings containing spaces.
+    expected = [" ".join(words[i : i + 9]).split() for i in range(0, len(words), 9)]
+    if len(words) != 100 or len(set(words)) != 100 or groups != expected:
         raise ValueError(
             "Expected 100 unique records in the same order as the illustration groups"
         )
@@ -53,7 +51,7 @@ def select(db, folder):
         ).fetchone()
         if not item or not all((ipa, gloss, scene)) or pos not in {"n", "v", "adj"}:
             raise ValueError(f"Ineligible or incomplete entry: {word}")
-        sid = f"{word}.{pos}.01"
+        sid = first_sense_id(word, pos)
         values = (sid, item[0], pos, gloss, ipa, "en-US", scene)
         db.execute(
             """INSERT INTO sense(id,word_id,pos,gloss,ipa,locale,image_description)
