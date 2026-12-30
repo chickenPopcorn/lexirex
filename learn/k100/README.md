@@ -80,3 +80,9 @@ The Lively build uses the 4 × 3 pose sheet. The master, WebP and built-in Image
 ### Wooden
 
 [Replay the truck](http://127.0.0.1:52492/k-lively.html?all=1#wooden). The toy rolls a short distance toward the reader and coasts to a stop. The two wheel faces use the original watercolor as their texture. Turn them by the same angle in their own perspective, preserving the hubs and the wood grain. Reduced motion keeps the original painting.
+
+### Captain
+
+[Replay the helm](http://127.0.0.1:52492/k-lively.html?all=1#captain). The captain makes one small steering correction. Draw the stationary torso first, then the forearm and the wheel about a common axle. The hand already contains the top handle, so omit that handle from the wheel layer.
+
+The original portrait remains the reduced-motion fallback. The separate painted layers live under `.private/story/helm-clear.*`. The original separation and transparency cleanup prompts for built-in ImageGen are `.private/story/helm.txt` and `.private/story/helm-clear.txt`.

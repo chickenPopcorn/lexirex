@@ -677,8 +677,32 @@ detail('accident.n.01',1930,'A last drop spills out and the puddle spreads.',t=>
   });
   ring(101,197,17*windowed(t,.5,.95),pulse(clamp((t-.5)*2))*.76,'#a09279');
 });
-detail('captain.n.01',2530,'The captain and ship’s wheel rock gently with a swell.',t=>{
-  bobble(t,116,223,.054);flash(120,26,15,.68*pulse(t));
+// The top handle is painted in the hand layer. Anchor its base at
+// the rim, then rotate the arm and wheel about the same brass hub.
+sheetOf['accent-captain.n.01']='helm-clear';
+detail('captain.n.01',2630,'The captain makes a small turn of the ship’s wheel and steadies the helm.',t=>{
+  const key='helm-clear';
+  const turn=9-14*windowed(t,.065,.47)+15.5*windowed(t,.53,.89)-1.5*windowed(t,.89,1);
+  pose(0,0,0,240/724,()=>{
+    // The rotating sleeve replaces the end of the stationary upper arm.
+    pen.save();
+    pen.clip(new Path2D('M0 0H724V421L646 473C638 543 668 576 583 633L526 710H0Z'));
+    region(key,[0,0,724,724],0,0,724,724);
+    pen.restore();
+    layer(()=>{
+      pose(390,746,turn*Math.PI/180,1,()=>{
+        // Hand and striped cuff behind the rim, knob aligned to the spoke.
+        pose(0,-232,0,.50,()=>region(key,[1448,0,724,724],-186,-438,724,724));
+        region(key,[724,125,724,599],-361,-232,724,599);
+      });
+    });
+    // The portrait ends at the axle with a soft edge like the source wash.
+    layer(()=>{
+      const wash=pen.createLinearGradient(0,676,0,712);
+      wash.addColorStop(0,'#fff0');wash.addColorStop(1,'#fff');
+      pen.fillStyle=wash;pen.fillRect(-100,676,930,148);
+    });
+  });
 });
 detail('pebble.n.01',2240,'The leaf beside the smooth pebble lifts in a breeze.',t=>{
   const leaf='M159 169L171 158L175 151L182 143H216V188H159Z';

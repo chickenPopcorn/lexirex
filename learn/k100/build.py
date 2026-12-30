@@ -61,7 +61,7 @@ def build():
     # original deck and its reduced-motion posters available offline.
     poses = {
         name: uri("image/webp", (ART / (name + ".webp")).read_bytes())
-        for name in ("robin", "parrot", "beaver", "eagle", "eyelash", "cucumber", "grumpy")
+        for name in ("robin", "parrot", "beaver", "eagle", "eyelash", "cucumber", "grumpy", "helm-clear")
     }
     lively = page.replace("{{DETAILS}}", "Object.assign(media,"+encode(poses)+");\n"+details)
     page = page.replace("{{DETAILS}}","")
