@@ -250,9 +250,35 @@ detail('beaver.n.01',beaverDuration,'The beaver lifts a twig in its paws, takes 
     }
   });
 });
-detail('eagle.n.01',2040,'The light catches the eagle’s eye and hooked beak.',t=>{
-  focus(t,164,59,.075);
-  flash(173,25,8,.76*pulse(t));flash(193,30,13,.8*pulse(clamp((t-.24)/.68)));
+// Give the eagle a deliberate scan and a single stretch on the perch.
+// Paint the supporting toes and stone from one exposure throughout.
+const eagleDuration=3460;
+const eaglePoses=[
+  [0,0],[265,1],[350,0],                           // blink
+  [515,2],[685,3],[1080,2],[1210,0],[1390,4],       // look around and down
+  [1600,5],[1740,6],[1840,7],[1950,8],              // unfurl
+  [2270,7],[2380,9],[2510,6],[2610,5],[2720,10],    // tuck the primaries
+  [2920,11],[3210,0]
+];
+sheetOf['accent-eagle.n.01']='eagle';
+detail('eagle.n.01',eagleDuration,'The eagle looks around, stretches one wing and folds it back while gripping the rock.',t=>{
+  let frame=0;
+  for(const [at,cell] of eaglePoses){
+    if(at>t*eagleDuration)break;
+    frame=cell;
+  }
+  const x=frame%4*362, y=Math.floor(frame/4)*362;
+  // The horizontal wing crosses the boundary between cells 6 and 7.
+  const left=frame===7?-14:0;
+  const width=frame===6?347:362-left;
+  pose(114,122,0,.664,()=>{
+    pen.translate(-181,-178);
+    region('eagle',[x+left,y,width,362],left,0,width,362);
+    layer(()=>{
+      pen.clip(new Path2D('M151 274L182 255L213 257L240 255L322 271V350H103V309Z'));
+      region('eagle',[0,0,362,362],0,0,362,362);
+    });
+  });
 });
 // Buildings and landscape
 detail('pigpen.n.01',2150,'A pig stirs up dust inside the pen.',t=>{

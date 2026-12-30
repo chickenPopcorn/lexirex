@@ -61,7 +61,7 @@ def build():
     # original deck and its reduced-motion posters available offline.
     wildlife = {
         animal: uri("image/webp", (ART / (animal + ".webp")).read_bytes())
-        for animal in ("robin", "parrot", "beaver")
+        for animal in ("robin", "parrot", "beaver", "eagle")
     }
     lively = page.replace("{{DETAILS}}", "Object.assign(media,"+encode(wildlife)+");\n"+details)
     page = page.replace("{{DETAILS}}","")

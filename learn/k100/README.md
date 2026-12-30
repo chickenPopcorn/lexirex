@@ -52,3 +52,9 @@ Keep the 4 × 3 sheet and built-in ImageGen prompt in the private `.private/stor
 [Replay the beaver](http://127.0.0.1:52492/k-lively.html?all=1#beaver). The seated beaver raises a twig, gnaws it twice and lifts its nose. Register the twelve poses at the haunch and keep the tail and hind feet on the same patch of ground. Keep the nibbling action in the forepaws and jaw.
 
 The 4 × 3 pose sheet, master and built-in ImageGen prompt live under `.private/story/beaver.*`. The Lively preview loads the extra art for the moving beaver. Reduced motion uses the original painting.
+
+### Eagle motion study
+
+[Replay the eagle](http://127.0.0.1:52492/k-lively.html?all=1#eagle). The eagle scans its surroundings and stretches a wing before settling. Keep the claws and rock stationary. The horizontal wing extends into the adjacent cell, so the renderer uses a wider crop for that pose and a narrower one for its neighbor.
+
+The 4 × 3 sheet, master and built-in ImageGen prompt live under `.private/story/eagle.*`. The Lively preview uses the new poses. The original painting remains the reduced-motion fallback.
