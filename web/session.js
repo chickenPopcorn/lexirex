@@ -90,18 +90,20 @@ export async function library(user) {
     if (response.status !== 403) throw Error('Local library unavailable.');
   }
   const bucket = client.storage.from('lexirex');
-  const { data, error } = await bucket.download('catalog.json');
-  if (error) {
-    if (String(error.statusCode) === '404') return { deck: [] };
+  // A private v0 deck replaces the release for its owner. Storage enforces ownership.
+  const read = async (path) => {
+    const { data, error } = await bucket.download(path, {}, { cache: 'no-store' });
+    if (!error) return JSON.parse(await data.text());
+    if (['403', '404'].includes(String(error.statusCode)) || error.code === 'NoSuchKey') return null;
     throw error;
-  }
-  const catalog = JSON.parse(await data.text());
+  };
+  const catalog = (await read('decks/' + user.id + '.json')) ?? (await read('catalog.json'));
+  if (!catalog?.deck?.length) return { deck: [] };
   // Only explicitly permitted media packs live at the authenticated user's path.
   // A missing or inaccessible pack leaves every definition playable.
   try {
-    const { data: personal } = await bucket.download('examples/' + user.id + '.json');
-    if (personal) {
-      const samples = JSON.parse(await personal.text());
+    const samples = await read('examples/' + user.id + '.json');
+    if (samples) {
       for (const card of catalog.deck) {
         const x = samples[card.id];
         if (

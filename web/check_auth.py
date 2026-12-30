@@ -24,6 +24,7 @@ def test(browser, origin):
     account = "11111111-1111-4111-8111-111111111111"
     host = "https://lexirex-mock.supabase.co"
     calls = []
+    private_deck = False
 
     def mock(route):
         req = route.request
@@ -86,6 +87,21 @@ def test(browser, origin):
                     "conflicts": {},
                 }
             )
+        if path.endswith("/decks/" + account + ".json"):
+            if not private_deck:
+                return reply({"statusCode": "404", "message": "Not found"}, 400)
+            return reply(
+                {
+                    "deck": [
+                        {
+                            "id": "cat.n.01",
+                            "word": "cat",
+                            "alt": "A cat.",
+                            "src": "favicon-32.png",
+                        }
+                    ]
+                }
+            )
         if path.endswith("/catalog.json"):
             return reply({"deck": []})
         if path.endswith("/examples/" + account + ".json"):
@@ -106,13 +122,23 @@ def test(browser, origin):
     assert "/auth/v1/token" in calls
     p.reload()
     expect(p.locator("h1")).to_have_text("Words coming soon")
+    private_deck = True
+    calls.clear()
+    p.get_by_role("button", name="Check again").click()
+    expect(p.locator("h1")).to_have_text("My words")
+    expect(p.get_by_text("1 word to practice")).to_be_visible()
+    assert any(path.endswith("/decks/" + account + ".json") for path in calls)
+    assert any(path.endswith("/examples/" + account + ".json") for path in calls)
+    assert not any(path.endswith("/catalog.json") for path in calls)
+    p.reload()
+    expect(p.locator("h1")).to_have_text("My words")
     p.locator('a[href="#account"]').click()
     p.get_by_text("Sign out on this device").click()
     expect(sign_in).to_be_visible()
     assert "/auth/v1/logout" in calls
     assert not errors, errors
     print(
-        "SDK Google routing, simulated callback, session restoration, empty catalog, denied examples and local sign-out passed"
+        "SDK Google routing, simulated callback, session restoration, empty and private catalogs, denied examples and local sign-out passed"
     )
 
 

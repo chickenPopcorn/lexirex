@@ -12,11 +12,15 @@ Use **My words** to continue, practice or restore words under **Known words**. I
 
 The public shell has no vocabulary data, mock accounts or private database access enabled. The local server and its Postgres emulator are separate from the deployed code. With no project configuration the Google button is disabled and the app shows a setup message.
 
-1. Use a dedicated Supabase project. After authorization, apply [progress](../supabase/migrations/001_progress.sql) and [storage](../supabase/migrations/002_content.sql) in order. Keep the private bucket inaccessible to anonymous visitors and disable any broader read policies. The progress table has no direct browser grants. The RPC verifies the current account before reading or writing.
+1. Use a dedicated Supabase project. After authorization, apply [progress](../supabase/migrations/001_progress.sql) then [storage](../supabase/migrations/002_content.sql) and [private decks](../supabase/migrations/003_private_decks.sql) in order. Keep the private bucket inaccessible to anonymous visitors and disable any broader read policies. The progress table has no direct browser grants. The RPC verifies the current account before reading or writing.
 2. Enable [Google sign-in](https://supabase.com/docs/guides/auth/social-login/auth-google) in Supabase. Set the Google application's allowed callback to the one provided by that project. Allow the exact LexiRex site and local callback paths in Supabase. Register the client secret only with the provider service. Never borrow another app's credentials.
 3. Configure the two public variables in [the example](../.env.example) through the environment or a local ignored `.env.local` file. Run `npm run build` for the standalone shell in `dist/`. Serve that folder only, on HTTPS or loopback. Verify sign-in and session restoration with separate real accounts before releasing.
 4. After editorial and distribution clearance, `python3 -m web.build --release-catalog` exports only approved K senses with approved images and US audio to `.private/release/catalog.json`. An empty release or missing required media fails the export. Upload only the reviewed release pack as `catalog.json` inside the private LexiRex storage bucket. If no pack is ready, the account sees the empty library state. The release exporter omits the extra games by default. They require independently cleared artwork and audio, matching the `sounds`, `illustrations` and `relationArt` fields in the preview catalog.
 5. Private passages never enter the general pack. A trusted administrator may grant a permitted account a separate `examples/<account UUID>.json` pack keyed by sense ID. Each entry requires `text`, `title`, `location`, zero-based `start` and exclusive `end` for the exact word, and a `voice` MP3 data URI. Omit unavailable examples. Revoke access by removing that account's pack. No excerpt or audio appears when a pack is missing or denied.
+
+## Private v0 deck
+
+An administrator can place a permitted, definition-only deck at `decks/<account UUID>.json` in the private `lexirex` bucket. Confirm the verified account first. Use the existing card IDs and include only learner-facing fields, illustrations, US audio and authorized game assets. The client requests that account's file first and falls back to the released catalog when absent. The storage policy restricts reads to the matching signed-in account. There are no client upload permissions. Remove the private object to revoke access on the next load. Keep the SQLite library, review server, book material and account identifiers out of the public site and repository.
 
 ## Sync behavior
 
@@ -31,7 +35,7 @@ Each device sends changes to the grade, remembered status and reading position. 
 
 ### Google sign-in with the private library on this Mac
 
-Use `npm run start:google` for the [signed-in local app](http://127.0.0.1:52510/). It uses the dedicated LexiRex Google sign-in and cloud progress. The app itself binds only to loopback. The local server looks up the signed-in user through the configured Supabase project. Only the verified user whose UUID matches `LEXIREX_LOCAL_REVIEWER_ID` in the ignored `.env.local` receives the draft library. Other accounts use the released catalog. A static deployment never receives this local option, reviewer ID, or draft content. The earlier `npm start` test-account demo is independent.
+Use `npm run start:google` for the [signed-in local app](http://127.0.0.1:52510/). It uses the dedicated LexiRex Google sign-in and cloud progress. The app itself binds only to loopback. The local server looks up the signed-in user through the configured Supabase project. Only the verified user whose UUID matches `LEXIREX_LOCAL_REVIEWER_ID` in the ignored `.env.local` receives the draft library. Other accounts follow the normal cloud lookup. A static deployment never receives this local option, reviewer ID, or draft content. The earlier `npm start` test-account demo is independent.
 
 ## GitHub Pages
 

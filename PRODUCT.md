@@ -16,7 +16,7 @@ The v0 web app uses JavaScript modules, an offline SQLite editorial library and 
 
 One Google account represents one learner. Any Google account may sign in. The learner chooses a level once. Kindergarten is the only level in v0. Open the first card immediately and include every available word for that level. Returning learners can continue or practice from My words. Sync the level, remembered words and the current card between devices. Ignore any earlier manual selections. Keep unfinished exercises on the current device only.
 
-Use spoken US definitions until both a checked sentence and its audio are available to that account. Never expose family excerpts to general accounts. The private prototype can display all 100 drafts. A general release requires separate content review.
+Use spoken US definitions until both a checked sentence and its audio are available to that account. Never expose family excerpts to general accounts. The 100-word draft deck is available locally and to the designated Google account through private Supabase Storage. Its cloud copy uses definitions and contains no book excerpts. A general release requires separate content review.
 
 ## Users
 
