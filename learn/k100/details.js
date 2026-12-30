@@ -740,22 +740,50 @@ detail('accident.n.01',spillDuration,'A child reaches out and accidentally tips 
   const x=frame%4*362,y=Math.floor(frame/4)*362;
   region('accident',[x,y,362,362],-2,-2,244,244);
 });
-// The top handle is painted in the hand layer. Anchor its base at
-// the rim, then rotate the arm and wheel about the same brass hub.
+// The fist and handle travel together around the hub. The jacket pivots
+// at the shoulder, with the striped sleeve joining elbow to wrist.
 sheetOf['accent-captain.n.01']='helm-clear';
 detail('captain.n.01',2630,'The captain makes a small turn of the ship’s wheel and steadies the helm.',t=>{
   const key='helm-clear';
   const turn=9-14*windowed(t,.065,.47)+15.5*windowed(t,.53,.89)-1.5*windowed(t,.89,1);
+  const angle=turn*Math.PI/180;
+  // On the half-size grip layer the cuff (356,322) is offset (85,-290)
+  // from the wheel axle, and the painted elbow is at (558,445).
+  const wristX=390+85*Math.cos(angle)+290*Math.sin(angle);
+  const wristY=746+85*Math.sin(angle)-290*Math.cos(angle);
+  // The sleeve turns inward as the forearm comes across the chest.
+  const swing=(10.5-turn)*.019;
+  const elbowX=585+97*Math.cos(1.33+swing),elbowY=460+97*Math.sin(1.33+swing);
+  const reach=Math.hypot(elbowY-wristY,elbowX-wristX);
+  const forearm=Math.atan2(elbowY-wristY,elbowX-wristX);
+  const coat=()=>region(key,[0,0,724,724],0,0,724,724);
+  const grip=()=>region(key,[1448,0,724,724],0,0,724,724);
   pose(0,0,0,240/724,()=>{
-    // The rotating sleeve replaces the end of the stationary upper arm.
-    pen.save();
-    pen.clip(new Path2D('M0 0H724V421L646 473C638 543 668 576 583 633L526 710H0Z'));
-    region(key,[0,0,724,724],0,0,724,724);
-    pen.restore();
     layer(()=>{
-      pose(390,746,turn*Math.PI/180,1,()=>{
-        // Hand and striped cuff behind the rim, knob aligned to the spoke.
-        pose(0,-232,0,.50,()=>region(key,[1448,0,724,724],-186,-438,724,724));
+      pen.save();
+      pen.clip(new Path2D('M0 0H724V385Q620 421 610 463L595 531L538 710H0Z'));
+      coat();
+      pen.restore();
+      // Swing the jacket from its shoulder seam. Bury the lower edge inside the elbow.
+      pose(585,460,swing,1,()=>{
+        pen.translate(-585,-460);
+        pen.clip(new Path2D('M540 474Q580 395 611 413C651 439 656 493 638 533Q611 564 562 568Z'));
+        coat();
+      });
+      // Foreshorten only along the sleeve, keeping the cuff width constant.
+      pose(wristX,wristY,forearm,.5,()=>{
+        pen.scale(2*reach/Math.hypot(202,123),1);
+        pen.rotate(-Math.atan2(123,202));
+        pen.translate(-356,-322);
+        pen.clip(new Path2D('M319 297L724 288V680H303L276 433Q355 380 319 297Z'));
+        grip();
+      });
+      pose(390,746,angle,1,()=>{
+        pose(0,-232,0,.5,()=>{
+          pen.translate(-186,-438);
+          pen.clip(new Path2D('M0 0H323L342 303C389 315 387 409 341 452L293 448L0 453Z'));
+          grip();
+        });
         region(key,[724,125,724,599],-361,-232,724,599);
       });
     });

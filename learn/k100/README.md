@@ -83,7 +83,7 @@ The Lively build uses the 4 × 3 pose sheet. The master, WebP and built-in Image
 
 ### Captain
 
-[Replay the helm](http://127.0.0.1:52492/k-lively.html?all=1#captain). The captain makes one small steering correction. Draw the stationary torso first, then the forearm and the wheel about a common axle. The hand already contains the top handle, so omit that handle from the wheel layer.
+[Replay the helm](http://127.0.0.1:52492/k-lively.html?all=1#captain). The captain makes one small steering correction. Keep the shoulder anchored to the coat. The upper arm pivots at the shoulder while the hand follows the wheel. Join the elbow to the wrist with the striped sleeve, keeping the white cuff snug against the hand through both turns. The fist already holds the top handle, so omit that handle from the wheel layer.
 
 The original portrait remains the reduced-motion fallback. The separate painted layers live under `.private/story/helm-clear.*`. The original separation and transparency cleanup prompts for built-in ImageGen are `.private/story/helm.txt` and `.private/story/helm-clear.txt`.
 
