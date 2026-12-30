@@ -59,11 +59,11 @@ def build():
         raise ValueError("Each remaining sense must have exactly one detail")
     # Additional painted poses live only in the Lively build. Leave the
     # original deck and its reduced-motion posters available offline.
-    wildlife = {
-        animal: uri("image/webp", (ART / (animal + ".webp")).read_bytes())
-        for animal in ("robin", "parrot", "beaver", "eagle")
+    poses = {
+        name: uri("image/webp", (ART / (name + ".webp")).read_bytes())
+        for name in ("robin", "parrot", "beaver", "eagle", "eyelash")
     }
-    lively = page.replace("{{DETAILS}}", "Object.assign(media,"+encode(wildlife)+");\n"+details)
+    lively = page.replace("{{DETAILS}}", "Object.assign(media,"+encode(poses)+");\n"+details)
     page = page.replace("{{DETAILS}}","")
     if re.search(r"\{\{[A-Z]+\}\}",page):
         raise ValueError("Unfilled template")

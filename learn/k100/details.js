@@ -349,8 +349,15 @@ detail('porch.n.01',2300,'Soft evening light spreads across the porch boards.',t
   flash(87,111,1,.43*windowed(t,.3,.9),23,51);
 });
 // Body parts and clothing
-detail('eyelash.n.01',2060,'Light follows the lash line out to the tips.',t=>{
-  focus(t,154,96,.084);pathOfLight(t,[[66,145],[91,122],[135,98],[161,92],[188,79]],17);
+// Six paintings share the same inner corner. Close quickly, hold the
+// lashes together for a beat, then ease back to the open pose.
+const blinkDuration=1550;
+sheetOf['accent-eyelash.n.01']='eyelash';
+detail('eyelash.n.01',blinkDuration,'The eyelashes sweep down as the eye blinks and opens again.',t=>{
+  const phase=indexAt(t*blinkDuration,[380,426,465,502,538,650,692,740,796,868]);
+  const frame=phase<=5?phase:10-phase;
+  const x=frame%3*512, y=Math.floor(frame/3)*512;
+  region('eyelash',[x,y,512,512],0,0,240,240);
 });
 detail('wrist.n.01',1870,'The hand bends where it meets the forearm.',t=>{
   const joint='M0 53L118 79Q142 84 149 112L124 215L0 240Z';

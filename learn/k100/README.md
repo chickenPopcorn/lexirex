@@ -58,3 +58,9 @@ The 4 × 3 pose sheet, master and built-in ImageGen prompt live under `.private/
 [Replay the eagle](http://127.0.0.1:52492/k-lively.html?all=1#eagle). The eagle scans its surroundings and stretches a wing before settling. Keep the claws and rock stationary. The horizontal wing extends into the adjacent cell, so the renderer uses a wider crop for that pose and a narrower one for its neighbor.
 
 The 4 × 3 sheet, master and built-in ImageGen prompt live under `.private/story/eagle.*`. The Lively preview uses the new poses. The original painting remains the reduced-motion fallback.
+
+### Eyelash
+
+[Replay the blink](http://127.0.0.1:52492/k-lively.html?all=1#eyelash). Six painted poses show the upper lashes closing over the eye and returning a little more slowly. The final open pose is identical to the first. Keep the original painting for reduced motion.
+
+The Lively build uses the 3 × 2 sheet, master and built-in ImageGen prompt stored under `.private/story/eyelash.*`.
