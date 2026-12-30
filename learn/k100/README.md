@@ -92,3 +92,7 @@ The original portrait remains the reduced-motion fallback. The separate painted 
 [Replay the rocking chair](http://127.0.0.1:52492/k-lively.html?all=1#porch). The Lively deck plays a sequence of eight complete watercolor chair poses over one fixed porch. Hold the same floor line as the runners roll, then settle into the original viewing angle. The ordinary Story deck and reduced-motion setting retain the original illustration.
 
 The private assets are the empty porch plate, two reference poses and the transparent 4 × 2 chair sheet. Keep the PNG masters, WebP exports and built-in ImageGen prompts under `.private/story/porch*` and `.private/story/rocking.*`. The Lively check verifies that the backrest moves on replay, the surrounding porch stays fixed and the chair returns to rest.
+
+### Float
+
+[Replay the cork](http://127.0.0.1:52492/k-lively.html?all=1#float). The cork rolls slightly after the water rises. Keep its reflection attached, preserve the original painted ripples and blend the moving water into the fixed outer wash. Check the full-size illustration at the highest and lowest points. A hard clip leaves an oval seam, and bright strokes over the reflection can look like cuts.

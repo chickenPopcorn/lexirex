@@ -184,30 +184,44 @@ function wash(t){
   }
   pen.globalAlpha=1;spray(134,113,(t*4)%1,9,19,16);
 }
-function bob(t){
-  const u=t*TAU*2;
-
-  const delta=Math.sin(u)*4*pulse(t);
-  // The wide wash stays pinned to the page. Only the inner area
-  // follows the surface. The cork and its reflection roll together.
-  cut();
-  pen.save();
-  pen.globalCompositeOperation='source-over';
-  pen.beginPath();pen.ellipse(120,124,84,58,-.12,0,TAU);pen.clip();
-  pose(120,128+delta,.068*Math.sin(u-.4)*pulse(t),1,()=>{
-    pen.translate(-120,-128);
-    cut();
-  });
-  pen.restore();
-  pen.save();pen.globalCompositeOperation='source-over';
-  for(let j=0;j<3;j++){
-    const v=(1.7*t+j/3)%1;
-    pen.globalAlpha=.88*pulse(v);
-    pen.beginPath();pen.ellipse(118,133+delta*.7,52+62*v,9+18*v,-.032,-.04,3.24);
-    pen.lineWidth=1.4;pen.strokeStyle='#7498ae';pen.stroke();
-    pen.translate(0,-1.6);pen.strokeStyle='#ffffff';pen.stroke();pen.translate(0,1.6);
+// Keep the paint at the outer edge of the water fixed. The interior
+// carries the cork and its painted reflection together as one exposure.
+let floatingWash;
+function floatLayer(art){
+  if(floatingWash?.source===art.src)return floatingWash.image;
+  const image=document.createElement('canvas');
+  image.width=art.naturalWidth;
+  image.height=art.naturalHeight;
+  const ctx=image.getContext('2d');
+  ctx.drawImage(art,0,0);
+  ctx.globalCompositeOperation='destination-in';
+  ctx.scale(image.width/240,image.height/240);
+  ctx.translate(120,125);
+  ctx.scale(108,79);
+  const wash=ctx.createRadialGradient(0,0,0,0,0,1);
+  // Fully opaque beyond the entire cork silhouette. The transition
+  // falls in the pale water and eases to zero before the paper edge.
+  for(let i=0;i<=16;i++){
+    const k=i/16;
+    wash.addColorStop(.69+.31*k,`rgba(0,0,0,${1-ease(k)})`);
   }
-  pen.restore();
+  ctx.fillStyle=wash;
+  ctx.fillRect(-2,-2,4,4);
+  floatingWash={source:art.src,image};
+  return image;
+}
+function bob(t){
+  cut();
+  if(t<=0||t>=1)return;
+  const phase=2*TAU*t, swell=pulse(t);
+  const height=3.7*Math.sin(phase)*swell;
+  const roll=.048*Math.sin(phase-.85)*swell;
+  // Pivot at the waterline. The small delay between heave and roll
+  // keeps one end lifting just after the other.
+  pose(120+2.5*Math.sin(phase/2)*swell,132+height,roll,1,()=>{
+    pen.globalCompositeOperation='source-over';
+    pen.drawImage(floatLayer(images.art),-120,-132,240,240);
+  });
 }
 function bells(t){
   const q=TAU*3*t;
