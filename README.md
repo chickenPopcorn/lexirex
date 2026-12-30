@@ -45,6 +45,6 @@ Run `uv run --no-project --with playwright python learn/check_story.py` to compa
 
 [Generate and evaluate a watercolor or animation](design/watercolor-pipeline.md) · [Review checklist](learn/k100/review.md)
 
-[Browse all 100 animated words](http://127.0.0.1:52492/k-lively.html) · [Review grid](http://127.0.0.1:52492/k-review.html) · [Build and test](learn/k100/README.md)
+[Browse all 200 animated words](http://127.0.0.1:52492/k-lively.html) · [Review grid](http://127.0.0.1:52492/k-review.html) · [Build and test](learn/k100/README.md)
 
 These drafts are separate from Learn. Each card uses the existing pronunciation, definition and artwork for its sense. The animation loops silently after a three-second pause.

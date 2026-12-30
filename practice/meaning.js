@@ -64,7 +64,8 @@ function meaning(ctx) {
       const hear = button('', 'meaning-audio', ()=>play(word ? card.voice : card.meaningVoice, hear));
       hear.innerHTML = speaker;
       hear.setAttribute('aria-label','Hear '+text);
-      entry.append(node,hear);
+      entry.append(node);
+      if (word || card.meaningVoice) entry.append(hear);
       return entry;
     }
   });

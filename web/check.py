@@ -1,6 +1,7 @@
 """Browser integration checks with a disposable Postgres instance and two independent clients."""
 
 import os
+import json
 import socket
 import subprocess
 from pathlib import Path
@@ -42,12 +43,14 @@ def test(browser, base):
     def hit(p, word):
         p.get_by_role("button", name=word, exact=True).click()
 
+    total = len(json.loads((HERE.parent / ".private/v0-catalog.json").read_text())["deck"])
+    assert total in (100, 200)
     p = device()
     L = p.locator
     expect(L("h1")).to_have_text("Choose your grade")
     hit(p, "Kindergarten")
     expect(L(".headword")).to_have_text("sunflower")
-    expect(L(".count")).to_have_text("1 / 100")
+    expect(L(".count")).to_have_text(f"1 / {total}")
     synced(p)
     # Rex follows the pointer in both directions without making a choice until release.
     rect = L(".stage>article").bounding_box()
@@ -65,7 +68,7 @@ def test(browser, base):
     expect(peek).to_have_count(0)
     p.mouse.up()
     expect(L(".stage>article")).to_have_css("transform", "none")
-    expect(L(".count")).to_have_text("1 / 100")
+    expect(L(".count")).to_have_text(f"1 / {total}")
     p.goto(base + "#edit")
     expect(L(".panel .forward")).to_have_text("Continue with sunflower")
     expect(L('a[href="#edit"]')).to_have_count(0)
@@ -98,7 +101,7 @@ def test(browser, base):
             )
         expect(Q(".rex-peek .rex")).to_have_count(1 if left else 0)
         expect(Q(".chomp, .paper-bit, .departure")).to_have_count(0)
-        expect(Q('a[href="#practice"]')).to_have_text("Practice (100)")
+        expect(Q('a[href="#practice"]')).to_have_text(f"Practice ({total})")
         if left:
             q.evaluate("window.waitingRex = document.querySelector('.rex-peek .rex')")
         session.send(
@@ -126,16 +129,16 @@ def test(browser, base):
     assert Q(".bite > .paper-bit").count() > 1
     expect(Q(".departure")).to_have_count(0)
     expect(Q(".result")).to_have_text("sunflower · Known")
-    expect(Q('a[href="#practice"]')).to_have_text("Practice (99)")
+    expect(Q('a[href="#practice"]')).to_have_text(f"Practice ({total-1})")
     q.screenshot(path=screens / "fed.png")
     hit(q, "Undo")
-    expect(Q('a[href="#practice"]')).to_have_text("Practice (100)")
+    expect(Q('a[href="#practice"]')).to_have_text(f"Practice ({total})")
     expect(Q(".headword")).to_have_text("sunflower")
     Q(".turn > button").first.tap()
     expect(Q(".departure.bite")).to_have_count(1)
     expect(Q(".departure")).to_have_count(0)
     expect(Q(".result")).to_have_text("sunflower · Known")
-    expect(Q('a[href="#practice"]')).to_have_text("Practice (99)")
+    expect(Q('a[href="#practice"]')).to_have_text(f"Practice ({total-1})")
     hit(q, "Undo")
     q.emulate_media(reduced_motion="reduce")
     q.keyboard.press("ArrowLeft")
@@ -144,9 +147,9 @@ def test(browser, base):
     p.reload()
     expect(L(".panel .forward")).to_have_text("Continue with groundhog")
     expect(L('a[href="#remembered"]')).to_have_text("Known words (1)")
-    expect(L(".panel .small-copy")).to_have_text("99 words to practice")
+    expect(L(".panel .small-copy")).to_have_text(f"{total-1} words to practice")
     open_link(p, "practice")
-    expect(L(".group-name").first).to_have_text("My words (99)")
+    expect(L(".group-name").first).to_have_text(f"My words ({total-1})")
     open_link(p, "odd")
     expect(L("#progress")).to_have_text("1 / 2")
     open_link(p, "practice")
@@ -178,19 +181,19 @@ def test(browser, base):
     p.unroute("**/catalog", small_level)
     open_link(p, "home")
     p.reload()
-    expect(L(".panel .small-copy")).to_have_text("99 words to practice")
+    expect(L(".panel .small-copy")).to_have_text(f"{total-1} words to practice")
     open_link(p, "remembered")
     hit(p, "Restore sunflower")
     synced(p)
     open_link(p, "home")
-    expect(L(".panel .small-copy")).to_have_text("100 words to practice")
+    expect(L(".panel .small-copy")).to_have_text(f"{total} words to practice")
     open_link(p, "learn")
     expect(L(".headword")).to_have_text("groundhog")
     p.get_by_role("button", name="Keep practicing", exact=True).click()
     expect(L(".departure.keep")).to_have_count(1)
     expect(L(".departure")).to_have_count(0)
     expect(L(".headword")).to_have_text("pretzel")
-    expect(L(".count")).to_have_text("3 / 100")
+    expect(L(".count")).to_have_text(f"3 / {total}")
     card = L(".stage>article").bounding_box()
     x, y = card["x"] + 0.20 * card["width"], card["y"] + 0.55 * card["height"]
     p.mouse.move(x, y)
@@ -199,12 +202,12 @@ def test(browser, base):
     p.mouse.up()
     expect(L(".departure.keep")).to_have_count(1)
     expect(L(".departure")).to_have_count(0)
-    expect(L(".count")).to_have_text("4 / 100")
+    expect(L(".count")).to_have_text(f"4 / {total}")
     p.keyboard.press("ArrowRight")
     expect(L(".departure.keep")).to_have_count(1)
     expect(L(".departure")).to_have_count(0)
     expect(L(".headword")).to_have_text("umbrella")
-    expect(L(".count")).to_have_text("5 / 100")
+    expect(L(".count")).to_have_text(f"5 / {total}")
     p.keyboard.press("ArrowLeft")
     expect(L(".departure.bite")).to_have_count(1)
     expect(L(".departure")).to_have_count(0)
@@ -215,10 +218,10 @@ def test(browser, base):
     p.goto(base + "#review")
     expect(L(".headword")).to_have_text("sunflower")
     p.keyboard.press("ArrowLeft")
-    expect(L(".headword")).to_have_text("pebble")
+    expect(L(".headword")).to_have_text("toymaker" if total==200 else "pebble")
     hit(p, "Next word")
     expect(L(".headword")).to_have_text("sunflower")
-    expect(L(".count")).to_have_text("1 / 100")
+    expect(L(".count")).to_have_text(f"1 / {total}")
     open_link(p, "home")
     expect(L(".panel .forward")).to_have_text("Continue with umbrella")
     print(

@@ -7,7 +7,7 @@ import re
 from assets.store import SENSE_ID
 
 
-def unpack(pack):
+def unpack(pack, *, allow_text_only=False):
     """Only return card fields and game media. Never include passages or editorial records."""
     items, assets, blobs = [], [], {}
     seen = set()
@@ -51,6 +51,8 @@ def unpack(pack):
             }
         )
         for key in ("src", "voice", "meaningVoice"):
+            if allow_text_only and key == "meaningVoice" and key not in card:
+                continue
             media(sid, key, card[key], key != "src")
     if not items:
         raise ValueError("Empty library")

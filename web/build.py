@@ -1,4 +1,4 @@
-"""Build a public application shell or an isolated, local 100-word prototype."""
+"""Build a public application shell or an isolated local prototype."""
 
 import argparse
 import base64
@@ -29,9 +29,9 @@ def words(db, preview=False):
     """Allowlist only learner fields. Private passages and research evidence never enter this file."""
     result = []
     allowed = ("approved", "draft") if preview else ("approved",)
-    for sense in db.execute("""SELECT s.*,w.spelling FROM selection b JOIN sense s ON b.sense_id=s.id
-        JOIN word w ON w.id=s.word_id WHERE b.batch_id='k-stretch-01' AND w.grade=0
-        ORDER BY b.position"""):
+    for sense in db.execute("""SELECT s.*,w.spelling,b.batch_id FROM selection b JOIN sense s ON b.sense_id=s.id
+        JOIN word w ON w.id=s.word_id WHERE b.batch_id IN ('k-stretch-01','k-stretch-02') AND w.grade=0
+        ORDER BY b.batch_id,b.position"""):
         if sense["review"] == "rejected" or (
             not preview and sense["review"] != "approved"
         ):
@@ -67,6 +67,7 @@ def words(db, preview=False):
         if all(
             item.get(k)
             for k in ("id", "word", "ipa", "src", "meaning", "voice", "meaningVoice")
+            if not (preview and k == "meaningVoice" and sense["batch_id"] == "k-stretch-02")
         ):
             result.append(item)
         elif not preview:
@@ -87,8 +88,8 @@ def catalog(preview=False):
         if not deck:
             raise ValueError("No cleared words. No release catalog generated.")
         return {"deck": deck}
-    if len(deck) != 100:
-        raise ValueError("Check the 100-word preview library")
+    if len(deck) not in (100, 200):
+        raise ValueError("Check the Kindergarten preview library")
     audio = PRIVATE / "pronounce/practice"
     names = ["hot", "big", "quick", "happy", "odd", "similar", "opposite"]
     paths = [audio / (k + ".mp3") for k in names] + list(
@@ -165,7 +166,7 @@ def build(preview=False):
     painters = "\n".join([
         "const plan = " + (motion / "plan.json").read_text() + ";",
         (ROOT / "research/motion/scenes.js").read_text(),
-        *[(motion / name).read_text() for name in ("poses.js", "paint.js", "details.js")],
+        *[(motion / name).read_text() for name in ("poses.js", "paint.js", "details.js", "sequence.js")],
     ])
     (out / "motion.js").write_text((WEB / "motion.js").read_text().replace("/* PAINTERS */", painters))
     style = (

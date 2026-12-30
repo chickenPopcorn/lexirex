@@ -42,6 +42,7 @@ function stop(){
 }
 function say(meaning=false){
   silence();
+  if(meaning && !card.gloss_audio)return;
   const audio=new Audio(meaning?card.gloss_audio:card.word_audio);
   activeClip=audio;
   audio.onplaying=()=>{
@@ -106,6 +107,7 @@ function present(speak=true,run=true){
   el('ipa').textContent='/'+card.ipa+'/';
   el('hear').setAttribute('aria-label','Hear '+card.spelling);
   el('gloss').textContent=card.gloss;
+  el('gloss').disabled=!card.gloss_audio;
   poster.src=card.illustration;
   poster.alt=card.spelling;
   el('picture').disabled=!item;

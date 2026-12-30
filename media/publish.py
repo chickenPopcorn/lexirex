@@ -17,16 +17,26 @@ PRIVATE = ROOT / ".private"
 MOTION = "motion/K/v1.json"
 
 
-def assets(folder):
+def assets(folder, *, append=False):
     # Compare with the manifest from the relational import before touching storage.
-    meta, blobs = unpack(json.loads((folder / "deck.json").read_text()))
+    meta, blobs = unpack(json.loads((folder / "deck.json").read_text()), allow_text_only=append)
     if meta != json.loads((folder / "metadata.json").read_text()):
         raise ValueError("The deck and authorized database manifest differ")
     plan = json.loads((ROOT / "learn/k100/plan.json").read_text())
-    if set(plan) != {row["id"] for row in meta["cards"]}:
+    ids = {row["id"] for row in meta["cards"]}
+    if append:
+        if len(ids) != 100 or ids != {key for key, item in plan.items() if len(item) > 3}:
+            raise ValueError("Expected the complete second batch")
+    elif set(plan) != ids and ids != {key for key, item in plan.items() if len(item) == 3}:
         raise ValueError("Mismatched animation plan")
-    sheets = {}
+    sheets = json.loads((folder / "previous-index.json").read_text()) if append else {}
+    if append and set(sheets) != {k for k in sheet_files() if not k.startswith("k2-")}:
+        raise ValueError("Unexpected installed motion index")
     for name, path in sheet_files().items():
+        if append and name in sheets:
+            if sheets[name] != "media/K/" + hashlib.sha256(path.read_bytes()).hexdigest() + ".webp":
+                raise ValueError("Existing sheet differs from local build")
+            continue
         data = path.read_bytes()
         if data[:4] != b"RIFF" or data[8:12] != b"WEBP":
             raise ValueError(f"Expected WebP for {name}")
@@ -39,12 +49,13 @@ def assets(folder):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path, help="Private relational export directory")
+    parser.add_argument("--append", action="store_true", help="Append the second K batch to a verified index")
     parser.add_argument("--upload", action="store_true", help="Write and read back each object")
     parser.add_argument("--verify", action="store_true", help="Read back existing objects only")
     args = parser.parse_args()
     if args.upload and args.verify:
         parser.error("Choose upload or verification")
-    blobs, index = assets(args.source)
+    blobs, index = assets(args.source, append=args.append)
     print(len(blobs), "objects,", sum(map(len, blobs.values())), "bytes", flush=True)
     if not (args.upload or args.verify):
         return

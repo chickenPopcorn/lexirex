@@ -61,7 +61,7 @@ Keep stable vocabulary sense IDs across Learn and Practice. The local flag in `l
 
 ## Kindergarten content store
 
-Use [the local asset pipeline](assets/README.md) for the first 100 harder K words. The SQLite database and private inputs live under ignored `.private/k/`. Reuse the audited spelling inventory. Preserve sense IDs, source evidence, exact book spans, media versions, generation prompts and review status. Keep the parent review export separate from the learner deck. Do not publish the raw data or automatically promote drafts. Run `python3 -m unittest discover -s assets -t . -v` and verify the local data with `python3 -m assets.verify`.
+Use [the local asset pipeline](assets/README.md) for the first two 100-word K batches. The SQLite database and private inputs live under ignored `.private/k/`. Reuse the audited spelling inventory. Preserve sense IDs, source evidence, exact book spans, media versions, generation prompts and review status. Keep the parent review export separate from the learner deck. Do not publish the raw data or automatically promote drafts. Run `python3 -m unittest discover -s assets -t . -v` and verify the local data with `python3 -m assets.verify`.
 
 ## Animation worktree
 

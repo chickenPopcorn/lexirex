@@ -49,7 +49,7 @@ function showLogin() {
   error.setAttribute('role', 'alert');
   if (session.preview) {
     card.append(
-      caption('Kindergarten · 100 words'),
+      caption('Kindergarten'),
       action('Open local preview', () => enter(session.signInPreview(1))),
       button('Use second test account', 'text-link', () => enter(session.signInPreview(2))),
     );

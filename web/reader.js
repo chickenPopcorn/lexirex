@@ -75,6 +75,7 @@ export function reader({ deck, sheets, progress, signal, review, home }) {
     img.alt = card.alt;
     motion.show(card);
     const x = card.example;
+    body.disabled = !(x?.voice || card.meaningVoice);
     citation.hidden = !x;
     if (x) {
       body.replaceChildren(
@@ -94,7 +95,8 @@ export function reader({ deck, sheets, progress, signal, review, home }) {
     if (auto) narrate();
   }
   function narrate() {
-    play(current.voice, say, [current.example?.voice || current.meaningVoice, body]);
+    const explanation = current.example?.voice || current.meaningVoice;
+    play(current.voice, say, explanation ? [explanation, body] : null);
   }
   function browseReview(dx) {
     if (busy || swipe?.active()) return;
