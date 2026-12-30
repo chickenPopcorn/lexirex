@@ -6,7 +6,10 @@ export async function loadMedia(manifest, bucket, authorize) {
   const catalog = { deck, sounds: {}, relationArt: {}, sheets: {} };
   const refs = [];
   for (const card of deck) {
-    for (const key of ['src', 'voice', 'meaningVoice']) refs.push([card, key, card[key]]);
+    for (const key of ['src', 'voice', 'meaningVoice']) {
+      if (key === 'meaningVoice' && !card[key]) continue;
+      refs.push([card, key, card[key]]);
+    }
   }
   for (const [name, path] of Object.entries(manifest.extras)) {
     const [group, key] = name.split('.');

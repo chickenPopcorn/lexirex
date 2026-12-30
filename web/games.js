@@ -16,7 +16,7 @@ export function choices(deck, content) {
     listen: media,
     match: media,
     spell: media.filter((c) => /^[a-z]+$/.test(c.word)),
-    meaning: media.filter((c) => c.meaning && c.meaningVoice),
+    meaning: media.filter((c) => c.meaning),
     odd: !!(content.illustrations && sounds.odd),
     relations: !!(
       content.relationArt?.things &&

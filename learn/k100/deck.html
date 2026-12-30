@@ -27,7 +27,7 @@ h1{margin:0;font:400 clamp(40px,min(11.5vw,8svh),68px)/1.07 Book,Georgia,serif}
 #picture:focus-visible::after{content:"";display:block;width:2em;height:2px;background:var(--active);margin:auto}
 #picture>*{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
 #gloss{display:grid;max-width:29ch;margin:0 auto;align-content:center;min-height:4.05em;font:400 clamp(19px,2.95svh,27px)/1.35 Text,Georgia,serif;color:var(--ink);text-wrap:balance}
-#gloss:is(:hover,.playing){color:var(--active)}
+#gloss:enabled:is(:hover,.playing){color:var(--active)}
 #gloss:focus-visible{outline:none;text-decoration:underline 1px;text-underline-offset:.16em}
 [hidden]{display:none!important}
 .status{display:inline-flex;align-items:center;min-height:44px;color:var(--secondary);font-size:18px}

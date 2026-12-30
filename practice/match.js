@@ -212,7 +212,8 @@ function matchingBoard(ctx, {left, right, instruction, makeFace, boardClass = ''
 
   function select(tile) {
     if (tile.node.classList.contains('correct')) {
-      play(tile.side === 'meaning' ? tile.card.meaningVoice : tile.card.voice);
+      const recording = tile.side === 'meaning' ? tile.card.meaningVoice : tile.card.voice;
+      if (recording) play(recording);
       return;
     }
     if (missed) {
@@ -237,7 +238,10 @@ function matchingBoard(ctx, {left, right, instruction, makeFace, boardClass = ''
 
     for (const item of [selected, tile]) {
       item.node.removeAttribute('aria-pressed');
-      item.node.setAttribute('aria-label', 'Matched. Hear ' + (item.side === 'meaning' ? item.card.meaning : item.card.word));
+      const silent = item.side === 'meaning' && !item.card.meaningVoice;
+      const label = item.side === 'meaning' ? item.card.meaning : item.card.word;
+      item.node.setAttribute('aria-label', (silent ? 'Matched. ' : 'Matched. Hear ') + label);
+      if (silent) item.node.setAttribute('aria-disabled', 'true');
       item.node.classList.add('correct');
     }
     tie(selected,tile);

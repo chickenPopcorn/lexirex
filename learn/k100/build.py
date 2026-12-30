@@ -18,7 +18,8 @@ def sheet_files():
     names = ("movement", "change", "hands", "play", "nature", "banana",
              "robin", "parrot", "beaver", "eagle", "eyelash", "cucumber", "grumpy", "furry",
              "helm-clear", "porch", "rocking", "hawk", "accident")
-    return {**{name: ART / (name + ".webp") for name in names},
+    extra = {f"k2-{n:02d}": PRIVATE / "k2/poses" / f"{n:02d}.webp" for n in range(1, 26)}
+    return {**extra, **{name: ART / (name + ".webp") for name in names},
             "hare-poses": PRIVATE / "motion-lab/hare-poses.webp"}
 
 
@@ -32,18 +33,21 @@ def build():
     finally:
         db.close()
     ids = {r["sense_id"] for r in records}
-    if len(ids) != 100 or len(records) != 100 or set(plan) != ids:
-        raise ValueError("Expected the first 100 senses and a matching motion plan")
+    if len(ids) == 100:
+        plan = {k: v for k, v in plan.items() if len(v) == 3}
+    if len(ids) not in (100, 200) or len(records) != len(ids) or set(plan) != ids:
+        raise ValueError("Expected complete Kindergarten batches and a matching motion plan")
     if len(set(v[0] for v in plan.values())) != len(plan):
         raise ValueError("Duplicate animation name")
-    assets = {key: uri("image/webp", path.read_bytes()) for key, path in sheet_files().items()}
+    assets = {key: uri("image/webp", path.read_bytes()) for key, path in sheet_files().items()
+              if len(ids) == 200 or not key.startswith("k2-")}
     page = (HERE / "deck.html").read_text()
     review = (DEFAULT.parent / "review.html").read_text()
     fonts, licenses = typography()
     styles = fonts + (ROOT / "design/colors.css").read_text()
     fields = ("sense_id", "spelling", "ipa", "gloss", "illustration", "word_audio", "gloss_audio")
-    items = [{field: r[field] for field in fields} for r in records]
-    if not all(all(row.values()) for row in items):
+    items = [{field: r.get(field) for field in fields} for r in records]
+    if not all(all(row[f] for f in fields if f != "gloss_audio") for row in items):
         raise ValueError("Missing draft word, definition or media")
     def encode(value):
         return json.dumps(value, separators=(',', ':')).replace("<", r"\u003c")
@@ -55,7 +59,7 @@ def build():
         "SCENES": (SOURCE/"scenes.js").read_text(),
         "PAINT": (HERE/"paint.js").read_text(),
         "POSES": (HERE/"poses.js").read_text(),
-        "DETAILS": (HERE/"details.js").read_text(),
+        "DETAILS": (HERE/"details.js").read_text() + "\n" + (HERE/"sequence.js").read_text(),
         "DECK": (HERE/"deck.js").read_text(),
         "CARDS": encode(items), "PLAN": encode(plan), "MEDIA": encode(assets),
     }.items():
@@ -75,7 +79,7 @@ def build():
         writer.writerow(["position","word","sense","mode","duration_ms","direction","existing_art_note"])
         for r in records:
             sid=r["sense_id"]
-            _,ms,cue=plan[sid]
+            _,ms,cue=plan[sid][:3]
             writer.writerow([r['position'],r['spelling'],sid,"Animated",ms,cue,r.get('flag')])
     print(f"{len(records)} animated cards · one deck")
 

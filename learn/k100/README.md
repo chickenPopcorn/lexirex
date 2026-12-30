@@ -1,4 +1,4 @@
-# First 100 · Kindergarten word cards
+# Kindergarten word cards
 
 This branch adds a read-only review deck to the [Kindergarten library](../../assets/README.md). It runs independently of Learn, Practice and remembered words. It preserves all review flags, draft status and recordings. Only the review grid includes checked book examples. The cards use the short definitions so that every word can be reviewed.
 
@@ -27,7 +27,13 @@ uv run --no-project --with playwright python -m assets.check_review
 
 Use the same Chromium setup and loopback server as [Story Learn](../../README.md#story-animation-preview). The build also needs the private sheets listed in [build.py](build.py) and the studies below. The build writes `k-lively.html` and `k-review.html` in `.private/cards/`. Keep them together for offline review. The old `k-story.html` address redirects to the same deck and preserves the word. The generated review checklist is in `.private/story/review.csv`. The editorial notes in `.private/story/decisions.csv` are a separate snapshot of this review.
 
-Open [all 100 cards](http://127.0.0.1:52492/k-lively.html) or the [review grid](http://127.0.0.1:52492/k-review.html). The word menu is alphabetical, while the page arrows follow batch order. Each animation holds its final frame for three seconds before looping silently. Tap the painting to restart immediately, the word to hear it with its action, or the definition for its recording. Reduced motion keeps a still image. The review parameter `?hold` keeps the first frame still until playback is requested. Swipe or use arrow keys to navigate. Escape stops playback. None of these actions records progress.
+Open [all 200 cards](http://127.0.0.1:52492/k-lively.html) or the [review grid](http://127.0.0.1:52492/k-review.html). The word menu is alphabetical, while the page arrows follow batch order. Each animation holds its final frame for three seconds before looping silently. Tap the painting to restart immediately, the word to hear it with its action, or the definition for its recording. Reduced motion keeps a still image. The review parameter `?hold` keeps the first frame still until playback is requested. Swipe or use arrow keys to navigate. Escape stops playback. None of these actions records progress.
+
+## Second batch
+
+Positions 101–200 use 25 private watercolor sheets under `.private/k2/poses/`. Each row has four separately painted poses. A plan entry adds a sheet key, timing pattern and measured source rectangles to the renderer name, duration and accessible description. [Sequence playback](sequence.js) handles grounded hops, sliding and rolling, short contacts and slower changes in light or growth.
+
+The editor keeps the original PNG and prompt alongside the private selection, clip timings and poster crops. Preserve the initial 100 ordinals and existing IDs. A text-only definition still appears in Learn and can be matched in Practice. Only offer playback when its recording is present.
 
 ## Animation studies
 

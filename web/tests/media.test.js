@@ -60,3 +60,13 @@ test('a denied grant never falls through to an older catalog or Storage', async 
   const bad = {...manifest,deck:[{...manifest.deck[0],src:'../private'}]};
   await assert.rejects(loadMedia(bad,null,async()=>({sig:'x',exp:123,sheets:{}})),/Invalid asset/);
 });
+
+test('a text-only definition needs no audio URL', async () => {
+  const textOnly = { ...manifest.deck[0], meaning:'A flying mammal.' };
+  delete textOnly.meaningVoice;
+  const catalog = await loadMedia({deck:[textOnly],extras:{}}, null,
+    async()=>({sig:'sample',exp:2000000000,sheets:{}}));
+  assert.equal(catalog.deck[0].meaning,textOnly.meaning);
+  assert.equal(catalog.deck[0].meaningVoice,undefined);
+  assert.ok(catalog.deck[0].voice.startsWith(mediaOrigin+'/media/K/'));
+});

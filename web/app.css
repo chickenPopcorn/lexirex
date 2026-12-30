@@ -291,6 +291,7 @@ a:hover {
 .definition.playing mark {
   background: var(--spoken);
 }
+.definition:disabled { opacity: 1; color: var(--ink); cursor: default; }
 .stage cite {
   font-size: 17px;
   color: var(--secondary);

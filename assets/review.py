@@ -34,9 +34,10 @@ def typography():
 def export(db, out, *, story_ids=None):
     records = []
     for row in db.execute(
-        "SELECT * FROM review_queue WHERE batch_id=? ORDER BY position", (BATCH,)
+        "SELECT * FROM review_queue WHERE batch_id IN (?,?) ORDER BY batch_id,position", (BATCH, "k-stretch-02")
     ):
         card = dict(row)
+        card["position"] = len(records) + 1
         for item in db.execute(
             """SELECT a.kind,a.note,m.mime,m.content FROM asset a JOIN media m
               ON a.media_hash=m.sha256 WHERE sense_id=? AND state IN ('draft','approved')
