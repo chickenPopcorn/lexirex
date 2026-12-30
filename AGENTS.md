@@ -1,4 +1,4 @@
-# Working on LexiRex
+# Working on Talesaurus
 
 Read [PRODUCT.md](PRODUCT.md) for the current decisions and [DESIGN.md](DESIGN.md) for the approved card, typography, spacing, imagery and interaction rules. The design guide includes machine-readable YAML. Keep it aligned with the UI when an approved change lands. [SCOPE.md](SCOPE.md) describes the pilot plan. [Research findings](research/FINDINGS.md) explain the inventory and its limits. Later user decisions take priority over early proposals.
 
@@ -6,7 +6,7 @@ Read [PRODUCT.md](PRODUCT.md) for the current decisions and [DESIGN.md](DESIGN.m
 
 Let the learner choose a level only. Start Learn with every available word in that level and exclude remembered senses from normal rotation. Do not show a word picker. Keep the editorial review library separate.
 
-The signed-in prototype lives in `web/`. Follow [the v0 guide](web/README.md). Check the existing loopback preview at port 52508 before starting a server. `npm start` builds the private Kindergarten prototype and serves only the generated app with its local preview endpoints. Keep the learner database separate from editorial SQLite. Use a separate LexiRex Supabase configuration. No publication or live schema changes without a request.
+The signed-in prototype lives in `web/`. Follow [the v0 guide](web/README.md). Check the existing loopback preview at port 52508 before starting a server. `npm start` builds the private Kindergarten prototype and serves only the generated app with its local preview endpoints. Keep the learner database separate from editorial SQLite. Use a separate Talesaurus Supabase configuration. No publication or live schema changes without a request.
 
 Use [the shared stock](design/stock.css) for Learn, practice cards and spelling tiles. Use the fine grain and 2px edge of A with the warmer ivory face of B. Preserve artwork colors. The older three-card demo is still available for regression checks.
 
@@ -14,15 +14,15 @@ Production uses [private R2 storage and the media Worker](media/README.md) for l
 
 ## Generating or reviewing word art
 
-Use the repository skill [$lexirex-word-generation](.agents/skills/lexirex-word-generation/SKILL.md) for word batches, watercolor sheets, timed narration and pronunciation checks. The [batch commands](.agents/skills/lexirex-word-generation/references/batch.md) work from the repository root. Check for existing receipts before submitting jobs. Keep draft output in `.private/generation/` and require human review before release.
+Use the repository skill [$talesaurus-word-generation](.agents/skills/talesaurus-word-generation/SKILL.md) for word batches, watercolor sheets, timed narration and pronunciation checks. The [batch commands](.agents/skills/talesaurus-word-generation/references/batch.md) work from the repository root. Check for existing receipts before submitting jobs. Keep draft output in `.private/generation/` and require human review before release.
 
-Run [word list selection](.agents/skills/lexirex-word-generation/references/word-list.md) across the complete level before generation. Prefer everyday US English. Filter out obsolete words, redundant variants and obscure senses before creating jobs. Keep exclusion reasons in the private selection. Exclude numbers. Link verb forms and plurals to the matching base sense. Show only irregular changes in the study list. Note nouns with no usual plural, unchanged plurals and plural-only or usually plural usage by sense. Keep all links for editorial checks. Check every proposed base against the complete study list and linked forms before drafting. Preserve distinct meanings and prepare a review draft for each missing base sense with its source forms. Keep inflection metadata separate from learner progress and the current card layout.
+Run [word list selection](.agents/skills/talesaurus-word-generation/references/word-list.md) across the complete level before generation. Prefer everyday US English. Filter out obsolete words, redundant variants and obscure senses before creating jobs. Keep exclusion reasons in the private selection. Exclude numbers. Link verb forms and plurals to the matching base sense. Show only irregular changes in the study list. Note nouns with no usual plural, unchanged plurals and plural-only or usually plural usage by sense. Keep all links for editorial checks. Check every proposed base against the complete study list and linked forms before drafting. Preserve distinct meanings and prepare a review draft for each missing base sense with its source forms. Keep inflection metadata separate from learner progress and the current card layout.
 
 Use `python3 -m assets.generation wordlist INPUT.json --level K` or the relevant numeric grade before planning. Recheck with `--check` and use the same `--level` on new production plans. Keep grade-specific judgments in private input rows and base notes. Build the review from the repository command.
 
-Every new word requires [dictionary division review](.agents/skills/lexirex-word-generation/references/word-breaks.md). Keep printed dots in the separate `wordBreaks` display field, with plain spelling for all exercises and speech.
+Every new word requires [dictionary division review](.agents/skills/talesaurus-word-generation/references/word-breaks.md). Keep printed dots in the separate `wordBreaks` display field, with plain spelling for all exercises and speech.
 
-Check [sense context](.agents/skills/lexirex-word-generation/references/context-phrases.md) before generating art. Give rare, ambiguous and idiomatic meanings a short `contextPhrase` such as “a beaten path”. Keep the target spelling, audio, IPA and practice answers separate.
+Check [sense context](.agents/skills/talesaurus-word-generation/references/context-phrases.md) before generating art. Give rare, ambiguous and idiomatic meanings a short `contextPhrase` such as “a beaten path”. Keep the target spelling, audio, IPA and practice answers separate.
 
 Start with the [watercolor and animation pipeline](design/watercolor-pipeline.md) for any new word picture, animation or visual correction. Use the [approved examples](design/illustration-prompts.md) and inspect the current painting before generating a revision. Keep the subject's natural pigments independent of the app palette.
 

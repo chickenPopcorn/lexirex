@@ -1,4 +1,4 @@
-"""Keep the LexiRex color guide and swatches in sync with colors.css."""
+"""Keep the Talesaurus color guide and swatches in sync with colors.css."""
 import argparse
 from pathlib import Path
 import re
@@ -21,7 +21,7 @@ def chart():
         raise ValueError("Check the swatch layout against colors.css")
     parts = [
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 396" font-family="Georgia, serif">',
-        '<title>Moss &amp; Linen · LexiRex interface colors</title>',
+        '<title>Moss &amp; Linen · Talesaurus interface colors</title>',
         f'<rect width="780" height="396" rx="15" fill="{colors["paper"]}"/>',
     ]
     for y, row in enumerate(rows):

@@ -1,4 +1,4 @@
-"""Re-run the LexiRex scope investigation. No dependencies beyond Python 3.11+."""
+"""Re-run the Talesaurus scope investigation. No dependencies beyond Python 3.11+."""
 
 import argparse
 import csv

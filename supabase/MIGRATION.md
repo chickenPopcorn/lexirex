@@ -14,7 +14,7 @@ Migrate the signed-in Kindergarten deck, its media, learner state, conflict vers
 
 ## Running the migration
 
-Use a privileged connection for the designated LexiRex project. Keep service credentials off the client. Deployments with migrations 001–003 already applied start at 004. The two new migrations are ordered, one-time scripts. The migration runner must own the transaction.
+Use a privileged connection for the designated Talesaurus project. Keep service credentials off the client. Deployments with migrations 001–003 already applied start at 004. The two new migrations are ordered, one-time scripts. The migration runner must own the transaction.
 
 - Pass the authorized deck to `supabase.catalog.unpack`. It returns a metadata dictionary and a map from private object path to bytes. Retain both in memory or ignored storage. Never import the raw editorial database. Check the target user is the verified owner of that pack.
 - Upload the blobs to the existing private `lexirex` bucket at their exact map keys, with the listed MIME types and overwrite disabled. Check each object against its original bytes. A matching object can be reused. Abort on any difference.

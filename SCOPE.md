@@ -1,10 +1,10 @@
-# LexiRex | Web app scope
+# Talesaurus | Web app scope
 
 **Recommendation · Pilot a private, single-device web app with 8–12 reviewed meanings from stories the child wants to revisit.** The K–12 inventory is large enough. The open question is whether a child can meet a word in a story and understand it later in a different situation.
 
 ## What the product does
 
-LexiRex helps a multilingual early reader understand and use English words through real books. The dinosaur companion makes a short visit feel familiar. Over time the same library can support K–12 reading, with *Harry Potter* as a possible first family read-aloud and a later independent reading milestone.
+Talesaurus helps a multilingual early reader understand and use English words through real books. The dinosaur companion makes a short visit feel familiar. Over time the same library can support K–12 reading, with *Harry Potter* as a possible first family read-aloud and a later independent reading milestone.
 
 **The child** can listen to a passage, hear a word explained, try it out loud and move on if it is already familiar. The pilot requires no independent reading, spelling or microphone. A gesture or an explanation in another language can show understanding even when the English word is hard to retrieve.
 

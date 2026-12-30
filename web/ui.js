@@ -29,7 +29,7 @@ export function picture(src, cls = 'portrait', alt = '') {
 export function heading(title) {
   const h = node('h1', '', title);
   h.tabIndex = -1;
-  document.title = title === 'LexiRex' ? title : title + ' · LexiRex';
+  document.title = title === 'Talesaurus' ? title : title + ' · Talesaurus';
   return h;
 }
 export function bar(label, route, right) {

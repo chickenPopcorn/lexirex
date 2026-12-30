@@ -1,6 +1,6 @@
-# LexiRex
+# Talesaurus
 
-LexiRex is a vocabulary web app prototype for early readers. The goal is to help kids learn new words, recognize them in stories, and use them in their own sentences.
+Talesaurus is a vocabulary web app prototype for early readers. The goal is to help kids learn new words, recognize them in stories, and use them in their own sentences.
 
 [Product decisions](PRODUCT.md) · [Design guide](DESIGN.md) · [Agent guide](AGENTS.md)
 
@@ -43,9 +43,9 @@ Run `uv run --no-project --with playwright python learn/check_story.py` to compa
 
 ### Kindergarten word cards
 
-Start with [word list preprocessing](.agents/skills/lexirex-word-generation/references/word-list.md). Run `python3 -m assets.generation wordlist INPUT.json --level K` on the complete inventory, open the private review, then repeat with `--check` to verify a reproducible rebuild. Grades 1–12 use separate output folders.
+Start with [word list preprocessing](.agents/skills/talesaurus-word-generation/references/word-list.md). Run `python3 -m assets.generation wordlist INPUT.json --level K` on the complete inventory, open the private review, then repeat with `--check` to verify a reproducible rebuild. Grades 1–12 use separate output folders.
 
-Use [$lexirex-word-generation](.agents/skills/lexirex-word-generation/SKILL.md) in Codex or follow the [batch commands](.agents/skills/lexirex-word-generation/references/batch.md). A clean checkout can prepare image prompts and timed narration scripts from your own words. Supply the generated PNG and WAV masters to build a local, animated review deck. The workflow keeps all media outside Git.
+Use [$talesaurus-word-generation](.agents/skills/talesaurus-word-generation/SKILL.md) in Codex or follow the [batch commands](.agents/skills/talesaurus-word-generation/references/batch.md). A clean checkout can prepare image prompts and timed narration scripts from your own words. Supply the generated PNG and WAV masters to build a local, animated review deck. The workflow keeps all media outside Git.
 
 [Generate and evaluate a watercolor or animation](design/watercolor-pipeline.md) · [Review checklist](learn/k100/review.md)
 

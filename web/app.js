@@ -44,7 +44,7 @@ function go(route, replace = false, undo = null) {
 function showLogin() {
   reset();
   $('notice').replaceChildren();
-  const card = panel(logo(), heading('LexiRex'));
+  const card = panel(logo(), heading('Talesaurus'));
   const error = node('p', 'issue', loginIssue ? 'Sign-in didn’t finish. Please try again.' : '');
   error.setAttribute('role', 'alert');
   if (session.preview) {
@@ -66,7 +66,7 @@ function showLogin() {
     });
     google.disabled = !session.configured;
     card.append(caption('Keep your place on every device.'), google);
-    if (!session.configured) error.textContent = 'Google sign-in needs a LexiRex connection.';
+    if (!session.configured) error.textContent = 'Google sign-in needs a Talesaurus connection.';
   }
   card.append(error);
 }

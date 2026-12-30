@@ -47,7 +47,7 @@ export function reader({ deck, sheets, progress, signal, review, home }) {
   const top = bar('My words', 'home', review ? node('span', '', 'Review') : practice);
   const hintLine = node('div', 'gesture-guide');
   const feedHint = node('span', 'feed-hint');
-  feedHint.append(picture('lexirex-512.png', 'tiny-rex'), 'Swipe or tap left to feed Rex.');
+  feedHint.append(picture('talesaurus-512.png', 'tiny-rex'), 'Swipe or tap left to feed Rex.');
   hintLine.append(feedHint, node('span', '', 'Swipe or tap right to keep practicing.'));
   layout.append(top, stage, nav, hintLine);
   $('app').append(layout);
@@ -66,7 +66,7 @@ export function reader({ deck, sheets, progress, signal, review, home }) {
       return;
     }
     stop();
-    document.title = card.word + ' · LexiRex';
+    document.title = card.word + ' · Talesaurus';
     printHeadword(title, card.word, card.wordBreaks, card.contextPhrase);
     title.style.setProperty('--letters', Math.max(7, card.word.length + title.querySelectorAll('.division-dot').length * 0.5));
     say.setAttribute('aria-label', 'Hear ' + card.word);

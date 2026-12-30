@@ -1,5 +1,5 @@
 ---
-name: LexiRex
+name: Talesaurus
 description: Moss & Linen interface for watercolor reading pages and printed practice cards
 colors:
   ground: "#ece9e0"
@@ -96,7 +96,7 @@ components:
   paper-card-correct:
     textColor: "{colors.success}"
 ---
-# LexiRex
+# Talesaurus
 
 ## Overview
 

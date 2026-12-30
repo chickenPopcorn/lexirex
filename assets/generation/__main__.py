@@ -1,4 +1,4 @@
-"""Plan model jobs and assemble private, reviewable LexiRex batches."""
+"""Plan model jobs and assemble private, reviewable Talesaurus batches."""
 
 import argparse
 import hashlib

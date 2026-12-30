@@ -78,7 +78,7 @@ def build():
     (OUT / "k-lively.html").write_text(page)
     # Existing bookmarks should land on the same word in the single deck.
     (OUT / "k-story.html").write_text(
-        '<!doctype html><meta charset="utf-8"><title>LexiRex</title>'
+        '<!doctype html><meta charset="utf-8"><title>Talesaurus</title>'
         '<script>location.replace("k-lively.html"+location.search+location.hash)</script>'
         '<a href="k-lively.html">Open the word cards</a>'
     )

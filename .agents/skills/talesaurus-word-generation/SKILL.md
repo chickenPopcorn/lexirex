@@ -1,11 +1,11 @@
 ---
-name: lexirex-word-generation
-description: Produce or review LexiRex vocabulary batches. Use for selecting new Kindergarten senses, preparing ImageGen watercolor pose sheets, coordinating Sound narration, splitting and checking pronunciation and definition clips, or assembling a private animated review deck.
+name: talesaurus-word-generation
+description: Produce or review Talesaurus vocabulary batches. Use for selecting new Kindergarten senses, preparing ImageGen watercolor pose sheets, coordinating Sound narration, splitting and checking pronunciation and definition clips, or assembling a private animated review deck.
 ---
 
-# LexiRex word generation
+# Talesaurus word generation
 
-Work from the LexiRex repository root. Read [the batch commands](references/batch.md) for inputs, filenames and a runnable pilot. Use the public Python modules in `assets/generation`. Keep masters, generated requests, model state, audio and review artifacts under ignored `.private/`. A clean clone can plan from supplied records. Existing learner content, voice references and the editorial SQLite inventory are private inputs.
+Work from the Talesaurus repository root. Read [the batch commands](references/batch.md) for inputs, filenames and a runnable pilot. Use the public Python modules in `assets/generation`. Keep masters, generated requests, model state, audio and review artifacts under ignored `.private/`. A clean clone can plan from supplied records. Existing learner content, voice references and the editorial SQLite inventory are private inputs.
 
 ## Plan and produce
 

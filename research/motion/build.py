@@ -1,4 +1,4 @@
-"""Build the private, standalone LexiRex motion study without changing Learn."""
+"""Build the private, standalone Talesaurus motion study without changing Learn."""
 from pathlib import Path
 from base64 import b64encode
 import json

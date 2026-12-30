@@ -1,6 +1,6 @@
 # When a watercolor should move
 
-**Recommendation for LexiRex** · Start with *leap*, *flutter* and *wobbly*. If you cover the animation and lose the essential action, animation has a job. Keep a clear still for every sense, including the most informative moment of a moving scene. Give the child one short action, then time to read.
+**Recommendation for Talesaurus** · Start with *leap*, *flutter* and *wobbly*. If you cover the animation and lose the essential action, animation has a job. Keep a clear still for every sense, including the most informative moment of a moving scene. Give the child one short action, then time to read.
 
 This is a separate, local study. It does not modify Learn, answer choices, remembered words, scoring, artwork masters or the content database. A technical pass says whether a prototype works. Enjoyment and learning still need to be checked with readers.
 
@@ -14,7 +14,7 @@ This is a separate, local study. It does not modify Learn, answer choices, remem
 | In a randomized preschool study with 86 participants, motion on illustration details hindered comprehension overall. Effects of plot-related motion varied with difficulty and vocabulary. Story enjoyment did not differ across conditions. [Son et al., 2024](https://onlinelibrary.wiley.com/doi/10.1111/1467-9817.12452) | Keep the rabbit surprise optional. Check whether children request replays and what they notice. Animation alone is no guarantee of delight. |
 | A synthesis of 43 studies involving 2,147 children found small average gains in comprehension and expressive vocabulary for technology-enhanced stories. That comparison included features beyond motion. [Takacs, Swart & Bus, 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4647204/) | Separate preference, recognition and later recall. Do not extrapolate the study effects to a single flashcard. |
 
-These sources support a direction. The timings, individual poses, card behavior and following judgments are LexiRex design experiments.
+These sources support a direction. The timings, individual poses, card behavior and following judgments are Talesaurus design experiments.
 
 ## Six experiments
 

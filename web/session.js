@@ -32,7 +32,7 @@ export function watchAccount(fn) {
   } else fn(null);
 }
 export async function signInGoogle() {
-  if (!client) throw Error('Google sign-in needs LexiRex configuration.');
+  if (!client) throw Error('Google sign-in needs Talesaurus configuration.');
   const { error } = await client.auth.signInWithOAuth({
     provider: 'google',
     options: { redirectTo: location.origin + location.pathname },
