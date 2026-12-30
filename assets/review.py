@@ -15,7 +15,23 @@ def uri(mime, blob):
     return f"data:{mime};base64," + base64.b64encode(blob).decode()
 
 
-def export(db, out):
+def typography():
+    font_dir = ROOT / ".private/design"
+    fonts = ""
+    for alias, file in [
+        ("Book", "EB+Garamond:wght@400"),
+        ("Text", "Source+Serif+4:wght@400"),
+        ("Phon", "Gentium+Plus"),
+    ]:
+        data = uri("font/ttf", (font_dir / (file + ".ttf")).read_bytes())
+        fonts += f'@font-face{{font-family:{alias};src:url({data}) format("truetype")}}'
+    licenses = "\n".join(f.read_text() for f in sorted(font_dir.glob("*.LICENSE.txt")))
+    if licenses.count("SIL OPEN FONT LICENSE") < 3:
+        raise ValueError("Missing font license")
+    return fonts, html.escape(licenses)
+
+
+def export(db, out, *, story_ids=None):
     records = []
     for row in db.execute(
         "SELECT * FROM review_queue WHERE batch_id=? ORDER BY position", (BATCH,)
@@ -41,29 +57,20 @@ def export(db, out):
         ).fetchone()
         if example:
             card["example"] = dict(example)
+        if story_ids is not None:
+            card["story"] = row["sense_id"] in story_ids
         records.append(card)
     if not records:
         raise ValueError("No batch selected")
     design = ROOT / "design"
-    font_dir = ROOT / ".private/design"
-    fonts = ""
-    for alias, file in [
-        ("Book", "EB+Garamond:wght@400"),
-        ("Text", "Source+Serif+4:wght@400"),
-        ("Phon", "Gentium+Plus"),
-    ]:
-        data = uri("font/ttf", (font_dir / (file + ".ttf")).read_bytes())
-        fonts += f'@font-face{{font-family:{alias};src:url({data}) format("truetype")}}'
-    licenses = "\n".join(f.read_text() for f in sorted(font_dir.glob("*.LICENSE.txt")))
-    if licenses.count("SIL OPEN FONT LICENSE") < 3:
-        raise ValueError("Missing font license")
+    fonts, licenses = typography()
     page = (
         (HERE / "review.html")
         .read_text()
         .replace("/* COLORS */", (design / "colors.css").read_text())
     )
     page = page.replace("/* FONTS */", fonts).replace(
-        "<!-- LICENSES -->", html.escape(licenses)
+        "<!-- LICENSES -->", licenses
     )
     page = page.replace("</style>",inline_stock()+"</style>")
     page = page.replace("<!-- SPEAKER -->", (design / "speaker.svg").read_text())
@@ -86,6 +93,7 @@ def export(db, out):
         writer = csv.DictWriter(f, fieldnames=columns, extrasaction="ignore")
         writer.writeheader()
         writer.writerows(records)
+    return records
 
 
 if __name__ == "__main__":

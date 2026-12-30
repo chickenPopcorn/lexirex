@@ -1,0 +1,137 @@
+"""Browser checks for all cards in the read-only Kindergarten animation export."""
+import json
+import os
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+root = Path(__file__).resolve().parents[2] / ".private"
+deck = (root / "cards/k-story.html").as_uri()
+out = root / "story-check"
+out.mkdir(exist_ok=True)
+plan = json.loads(Path(__file__).with_name("plan.json").read_text())
+errors = []
+with sync_playwright() as api:
+    b = api.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH"))
+    p = b.new_page(viewport={"width": 1000, "height": 760})
+    p.on("pageerror", lambda error: errors.append(str(error)))
+    p.set_default_timeout(4000)
+    p.goto((root / 'cards/k-review.html').as_uri())
+    expect(p.locator("article")).to_have_count(100)
+    p.locator("#filter").select_option("story")
+    expect(p.locator("article")).to_have_count(len(plan))
+    p.get_by_role("link", name="Play peek story").click()
+    expect(p.locator("#word")).to_have_text("peek")
+    expect(p.locator("canvas")).to_be_visible()
+    p.locator("#all").click()
+    expect(p.locator("#jump option")).to_have_count(100)
+    p.evaluate('document.fonts.ready')
+    report=p.evaluate("""async()=>{
+      const scratch=document.createElement('canvas');
+      scratch.width=240;scratch.height=160;
+      const ctx=scratch.getContext('2d',{willReadFrequently:true});
+      const results={};
+      for(const word of words){
+        choose(word,false,false);
+        await poster.decode();
+        const setup=plan[word.sense_id];
+        if(!setup){
+          if(!canvas.hidden||poster.hidden||!el('repeat').hidden)throw Error('Unexpected motion '+word.spelling);
+          results[word.spelling]=null;
+          continue;
+        }
+        const [n,d]=setup;
+        if(sheetOf[n])await source(sheetOf[n]);
+        if(n==='leap')await source('hare-poses');
+        await new Promise(requestAnimationFrame);
+        if(canvas.hidden||!poster.hidden||!stories[n])throw Error('Missing '+n);
+        let cropped=0,changed=0,min=Infinity,first;
+        for(let step=0;step<=64;step++){
+          paintScene(stories[n],step/64,'story');
+          ctx.drawImage(canvas,0,0,240,160);
+          const rgba=ctx.getImageData(0,0,240,160).data;
+          let border=0,diff=0,ink=0;
+          for(let j=0;j<rgba.length;j+=4){
+            const x=j/4%240,y=Math.floor(j/960);
+            if(rgba[j+1]<219){
+              ink++;
+              if(x===0||x===239||y===0||y===159)border++;
+            }
+            // Compare with the first exposure so a slow sunrise counts
+            // even when consecutive colors differ by only one channel.
+            if(first && (Math.abs(first[j]-rgba[j])>12 || Math.abs(first[j+1]-rgba[j+1])>12 || Math.abs(first[j+2]-rgba[j+2])>12))diff++;
+          }
+          if(border>2)cropped++;
+          if(diff>=3)changed++;
+          min=Math.min(min,ink);
+          if(!first)first=rgba;
+        }
+        results[word.spelling]={cropped,changed,min};
+      }
+      return results;
+    }""")
+    (out / 'frames.json').write_text(json.dumps(report,indent=2))
+    assert len(report)==100 and sum(bool(x) for x in report.values())==len(plan)
+    problems={k:v for k,v in report.items() if v and (v['cropped'] or not v['changed'] or v['min']<200)}
+    print('Frame issues:',problems)
+    # Exercise the player as well as the renderers, including rapid
+    # replacement and aborts while drawing.
+    p.locator('#motion').click()
+    for word in [k for k,v in report.items() if v]:
+        p.locator('#jump').select_option(word)
+        p.wait_for_function("clock && clock.currentTime>25 && !canvas.hidden")
+        expect(p.locator('#word')).to_have_text(word)
+        p.locator('#repeat').click()
+        p.wait_for_function("clock && clock.currentTime>25 && !activeClip")
+    p.set_viewport_size(dict(width=390,height=844))
+    p.locator('#jump').select_option('cartwheel')
+    p.locator('#jump').blur()
+    box=p.locator('article').bounding_box()
+    y=box['y']+box['height']*.45
+    session=p.context.new_cdp_session(p)
+    for j in range(10):
+        session.send('Input.dispatchTouchEvent',
+            dict(type='touchStart' if j==0 else 'touchMove',
+                 touchPoints=[dict(x=box['x']+box['width']*(.83-j*.07),y=y)]))
+    session.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+    session.detach()
+    expect(p.locator('#word')).to_have_text('hopscotch')
+    p.locator('#jump').select_option('peel')
+    p.locator('#word').click()
+    p.wait_for_function('clock && !!activeClip && !activeClip.paused')
+    p.locator('#gloss').click()
+    p.wait_for_function('activeClip.src===card.gloss_audio && !activeClip.paused')
+    p.locator('#repeat').click()
+    p.wait_for_function('!activeClip && clock && clock.currentTime>50')
+    p.keyboard.press("Escape")
+    assert p.evaluate("!clock && !activeClip && !poster.hidden")
+    p.locator('#next').click()
+    p.locator('#prev').click()
+    expect(p.locator('#word')).to_have_text('peel')
+    p.wait_for_function('clock && !canvas.hidden')
+    p.wait_for_function('!clock && !canvas.hidden')
+    for w,h in [(320,568),(390,844),(768,1024),(844,390),(1000,760)]:
+        p.set_viewport_size(dict(width=w,height=h))
+        assert p.evaluate("""()=>{
+          list=words;
+          return words.every(w=>{
+            card=w;present(false,false);
+            return document.documentElement.scrollWidth<=innerWidth &&
+            el('word').getBoundingClientRect().right<=document.querySelector('article').getBoundingClientRect().right+1
+          })
+        }"""),(w,h)
+    p.emulate_media(reduced_motion='reduce')
+    assert p.evaluate("""async()=>{
+      for(const word of animated){
+        choose(word,false,true);
+        await poster.decode();
+        const landing=word.spelling==='hopscotch';
+        if(landing)await new Promise(requestAnimationFrame);
+        if(canvas.hidden===landing || poster.hidden!==landing || clock || !el('repeat').hidden)return false;
+      }
+      return true
+    }""")
+    assert not errors, errors
+    assert not problems,problems
+    print('100 drafts,',len(plan),'Story sequences, 65 samples each, reduced motion, audio, replay, stop, navigation and layout passed.')
+    b.close()

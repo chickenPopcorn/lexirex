@@ -43,7 +43,7 @@ cite{color:var(--secondary)}
 <main>
 <header><div><h1>Kindergarten · First 100</h1><p id="summary"></p></div>
 <input type="search" id="search" placeholder="Find a word" aria-label="Find a word"></header>
-<nav><select id="filter" aria-label="Show words"><option value="all">All words</option><option value="checked">With a book sentence</option><option value="missing">Needs a book sentence</option><option value="flag">Check illustration</option><option value="voice">Check definition voice</option><option value="n">Nouns</option><option value="v">Verbs</option><option value="adj">Adjectives</option></select>
+<nav><select id="filter" aria-label="Show words"><option value="all">All words</option><option value="story" hidden>Story animations</option><option value="checked">With a book sentence</option><option value="missing">Needs a book sentence</option><option value="flag">Check illustration</option><option value="voice">Check definition voice</option><option value="n">Nouns</option><option value="v">Verbs</option><option value="adj">Adjectives</option></select>
 <span id="count" role="status"></span></nav>
 <div id="cards"></div><p role="alert" id="error"></p>
 </main>
@@ -53,6 +53,12 @@ cite{color:var(--secondary)}
 const words=/* RECORDS */;
 const find=id=>document.getElementById(id);
 const player=new Audio();
+const storyCount=words.filter(w=>w.story).length;
+if(storyCount){
+ const option=find('filter').querySelector('[value="story"]');
+ option.hidden=false;
+ option.textContent='Story animations ('+storyCount+')';
+}
 let speaking=[];
 function stop(){player.pause();speaking.forEach(b=>b.classList.remove('playing'));speaking=[]}
 player.onended=stop;
@@ -76,6 +82,13 @@ function card(w){
  if(w.illustration){
   const image=new Image();image.alt='';image.src=w.illustration;a.prepend(image);
  }else{const placeholder=element('p','Illustration pending');placeholder.className='blank';a.prepend(placeholder)}
+ if(w.story){
+  const link=element('a','Play story');
+  link.href='k-story.html#'+encodeURIComponent(w.spelling);
+  link.style.cssText='color:var(--action);text-underline-offset:4px;min-height:44px;display:grid;align-content:center';
+  link.setAttribute('aria-label','Play '+w.spelling+' story');
+  item('footer').before(link);
+ }
  item('.title').textContent=w.spelling;
  item('.phon span').textContent='/'+w.ipa+'/';
  item('.phon').setAttribute('aria-label','Hear '+w.spelling);
@@ -99,7 +112,7 @@ function card(w){
 function render(){
  stop();
  const query=find('search').value.toLowerCase().trim(), f=find('filter').value;
- const visible=words.filter(w=>w.spelling.includes(query)&&(f==='all'||f===w.pos||(f==='checked'&&w.example)||(f==='missing'&&!w.example)||(f==='voice'&&w.voice_note)||(f==='flag'&&w.flag)));
+ const visible=words.filter(w=>w.spelling.includes(query)&&(f==='all'||(f==='story'&&w.story)||f===w.pos||(f==='checked'&&w.example)||(f==='missing'&&!w.example)||(f==='voice'&&w.voice_note)||(f==='flag'&&w.flag)));
  find('cards').replaceChildren(...visible.map(card));
  find('count').textContent=visible.length+' of '+words.length;
 }
