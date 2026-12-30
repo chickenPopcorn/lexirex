@@ -16,6 +16,7 @@ function updateMemory(card,known) {
   }
 }
 function display(index,autoplay) {
+  story?.reset();
   stopAudio();
   const active=activeCards();
   const finished=!active.length;
@@ -103,6 +104,7 @@ function listWords(){
 el('see-all').onclick=el('saved').onclick=()=>{
   if(animating)return;
   stopAudio();
+  story?.stop();
   listWords();
   if(el('saved-words').childElementCount)library.showModal();
 };

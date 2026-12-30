@@ -76,6 +76,13 @@ function card(w){
  if(w.illustration){
   const image=new Image();image.alt='';image.src=w.illustration;a.prepend(image);
  }else{const placeholder=element('p','Illustration pending');placeholder.className='blank';a.prepend(placeholder)}
+ if(w.story){
+  const link=element('a','Open card');
+  link.href='k-lively.html#'+encodeURIComponent(w.spelling);
+  link.style.cssText='color:var(--action);text-underline-offset:4px;min-height:44px;display:grid;align-content:center';
+  link.setAttribute('aria-label','Open '+w.spelling+' card');
+  item('footer').before(link);
+ }
  item('.title').textContent=w.spelling;
  item('.phon span').textContent='/'+w.ipa+'/';
  item('.phon').setAttribute('aria-label','Hear '+w.spelling);

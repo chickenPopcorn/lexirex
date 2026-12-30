@@ -45,6 +45,9 @@ function departure(article, feed, peek) {
   const sheet = document.createElement('div');
   sheet.className = 'sheet';
   const copy = article.cloneNode(true);
+  // The outgoing card needs the current canvas pixels as well as the element.
+  const painting = article.querySelector('canvas:not([hidden])');
+  if (painting) copy.querySelector('canvas').getContext('2d').drawImage(painting, 0, 0);
   for (const node of copy.querySelectorAll('[id]')) node.removeAttribute('id');
   copy.className = 'outgoing';
   // Carry the last pose under the pointer straight into the toss.

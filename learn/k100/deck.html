@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LexiRex · Kindergarten words</title>
+<style>
+{{STYLES}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font:20px/1.32 Book,Georgia,serif}
+main{display:grid;min-height:100svh;align-content:center;justify-items:center;padding:12px;text-align:center}
+.wrap{width:min(94vw,clamp(470px,69svh,640px));position:relative}
+button,select{font:inherit;background:none;border:0;padding:0 2px;color:var(--action);min-height:44px;min-width:44px;cursor:pointer;touch-action:manipulation}
+button:hover,select:hover,button.playing{color:var(--active)}
+button:disabled{color:inherit;cursor:default}
+:focus-visible{outline:2px solid var(--active);outline-offset:3px}
+header{color:var(--secondary);display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:13px}
+header select{max-width:40%;text-overflow:ellipsis}
+article{border-radius:15px;box-shadow:0 1px 1px #5a47292b,0 3px 0 var(--line),0 5px 4px #5947240a,0 12px 23px -12px #5e492e36;background:var(--paper);padding:clamp(16px,3svh,32px) 5% 15px;touch-action:pan-y pinch-zoom;user-select:none}
+h1{margin:0;font:400 clamp(40px,min(11.5vw,8svh),68px)/1.07 Book,Georgia,serif}
+#word{letter-spacing:.012em;font-variant-ligatures:none;color:var(--ink)}
+#word:hover,#word.playing{color:var(--active)}
+#hear{display:flex;justify-content:center;align-items:center;gap:11px;margin:auto;font:clamp(19px,2.75svh,25px) Phon,serif;color:var(--secondary)}
+.speaker{width:24px;color:var(--action)}
+#hear:is(.playing,:hover),#hear:is(.playing,:hover) .speaker{color:var(--active)}
+#picture{display:block;height:clamp(180px,35svh,350px);width:100%;padding:0;margin:6px auto 10px;mix-blend-mode:multiply;touch-action:pan-y pinch-zoom}
+#picture:focus-visible{outline:none}
+#picture:focus-visible::after{content:"";display:block;width:2em;height:2px;background:var(--active);margin:auto}
+#picture>*{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#gloss{display:grid;max-width:29ch;margin:0 auto;align-content:center;min-height:4.05em;font:400 clamp(19px,2.95svh,27px)/1.35 Text,Georgia,serif;color:var(--ink);text-wrap:balance}
+#gloss:is(:hover,.playing){color:var(--active)}
+#gloss:focus-visible{outline:none;text-decoration:underline 1px;text-underline-offset:.16em}
+[hidden]{display:none!important}
+.status{display:inline-flex;align-items:center;min-height:44px;color:var(--secondary);font-size:18px}
+nav{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:315px;margin:10px auto 0;color:var(--secondary)}
+nav button{width:65px;display:grid;place-items:center}
+nav svg{width:56px;fill:currentColor}
+.wash{opacity:.6}
+#prev svg{transform:scaleX(-1)}
+#count{font-variant-numeric:lining-nums;letter-spacing:.09em}
+#error{margin:0;font-size:16px;color:var(--retry)}
+@media(min-width:760px){
+.wrap{max-width:calc(100vw - 202px)}
+nav{justify-content:center;height:44px}
+nav button{position:absolute;top:calc(50% - 43px);height:70px}
+#prev{right:calc(100% + 12px)}#next{left:calc(100% + 12px)}
+}
+@media(max-width:550px){header{font-size:18px;gap:4px;margin-bottom:8px}#picture{height:min(61vw,32svh)}main{padding:7px}}
+@media(max-width:360px){header{font-size:16px}#gloss{font-size:17px}}
+@media(max-height:580px) and (min-width:630px){
+main{padding-block:3px}.wrap{width:min(89vw,780px)}header{margin:0}article{display:grid;grid-template-columns:49% 51%;padding:12px;align-items:center}h1{font-size:clamp(32px,5vw,44px)}
+#picture{grid-area:1/1/5/2;margin:0;height:49svh}#gloss{font-size:18px}nav{margin-top:0}}
+</style>
+<main><div class="wrap">
+<header>
+<span>Kindergarten · Drafts</span>
+<select id="jump" aria-label="Jump to word"></select>
+</header>
+<article>
+<h1 aria-live="polite"><button id="word"></button></h1>
+<button id="hear">{{SPEAKER}}<span id="ipa"></span></button>
+<button id="picture" aria-label="Replay illustration"><img id="poster" alt=""><canvas hidden width="1152" height="768" aria-hidden="true"></canvas></button>
+<button id="gloss"></button>
+<span class="status" hidden></span>
+</article>
+<nav><button id="prev" aria-label="Previous word">{{ARROW}}</button><span id="count"></span><button id="next" aria-label="Next word">{{ARROW}}</button></nav>
+<p id="error" role="status"></p>
+</div></main>
+{{LICENSES}}
+<script>
+'use strict';
+const words={{CARDS}};
+const plan={{PLAN}};
+const media={{MEDIA}};
+const canvas=document.querySelector('canvas');
+{{SCENES}}
+{{POSES}}
+{{PAINT}}
+{{DETAILS}}
+{{DECK}}
+</script></html>

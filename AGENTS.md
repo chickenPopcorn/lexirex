@@ -10,6 +10,16 @@ The signed-in prototype lives in `web/`. Follow [the v0 guide](web/README.md). C
 
 Use [the shared stock](design/stock.css) for Learn, practice cards and spelling tiles. Use the fine grain and 2px edge of A with the warmer ivory face of B. Preserve artwork colors. The older three-card demo is still available for regression checks.
 
+Production uses [private R2 storage and the media Worker](media/README.md) for learner art, audio and animation sheets. Keep Supabase auth, catalog grants and progress intact. Keep the live player and offline preview on the same motion plan. Test the animated canvas in the Rex bite and preserve the still fallback.
+
+## Generating or reviewing word art
+
+Start with the [watercolor and animation pipeline](design/watercolor-pipeline.md) for any new word picture, animation or visual correction. Use the [approved examples](design/illustration-prompts.md) and inspect the current painting before generating a revision. Keep the subject's natural pigments independent of the app palette.
+
+1. Prepare one sense with `python3 -m learn.k100.art brief <sense-id>`. Describe the intended clue, action, fixed anchor and outcome. Keep the reference, sent ImageGen prompt, master, crop, version and review notes private.
+2. Choose complete painted poses for changing anatomy or material, and connected parts for rigid motion. Check the silhouette, physical contact, perspective and edges at both extremes. See the [diagnosis table](design/watercolor-pipeline.md#5-find-the-cause-of-a-bad-frame) before adding effects.
+3. For the K animation deck, rebuild with `python3 -m learn.k100.build`. Run `uv run --no-project --with playwright python -m learn.k100.art proof <sense-id> --video` for a private review packet. Omit `--video` without ffmpeg. Review the filmstrip, live playback, phone and reduced-motion versions. Fill in the packet's [review record](learn/k100/review.md), run the [deck checks](design/watercolor-pipeline.md#6-capture-and-review), and present one card at a time. Automated results never promote a draft.
+
 ## What is here
 
 - Independent vocabulary web app for an early multilingual reader. Keep activities short, playful and easy to use on a family tablet. The parent reviews one activity at a time.
@@ -52,3 +62,7 @@ Keep stable vocabulary sense IDs across Learn and Practice. The local flag in `l
 ## Kindergarten content store
 
 Use [the local asset pipeline](assets/README.md) for the first 100 harder K words. The SQLite database and private inputs live under ignored `.private/k/`. Reuse the audited spelling inventory. Preserve sense IDs, source evidence, exact book spans, media versions, generation prompts and review status. Keep the parent review export separate from the learner deck. Do not publish the raw data or automatically promote drafts. Run `python3 -m unittest discover -s assets -t . -v` and verify the local data with `python3 -m assets.verify`.
+
+## Animation worktree
+
+Use the [Story build](README.md#story-animation-preview) for this branch. It assembles Learn, Practice and the separate motion study. The standard Learn renderer alone produces a static deck. Use the local Story port when testing to avoid running checks against a different worktree. Keep image masters and pose sheets out of Git. Map motion to a reviewed sense and preserve the still illustration as the fallback.

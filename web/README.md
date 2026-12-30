@@ -1,5 +1,9 @@
 # LexiRex v0
 
+## Production media
+
+The live reader uses [private R2 media](../media/README.md) and Supabase for sign-in, catalog access, progress and practice results. Learn and Review use the shared watercolor painters. Each animation rests for three seconds between silent loops. Escape stops the animation and reduced motion keeps the still. In Learn, the left gesture feeds Rex and the right gesture keeps practicing. Review only browses.
+
 ## Local prototype
 
 Use Node 22 or later, Python 3.11 or later, and `npm ci`. Run `npm start` from the repository root, then open [the local preview](http://127.0.0.1:52508/). Set `LEXIREX_PORT` if that port is busy. The command requires the [private K library](../assets/README.md) and the local practice sheets and audio described in [AGENTS.md](../AGENTS.md). The preview intentionally stays on loopback.

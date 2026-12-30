@@ -191,6 +191,8 @@ Reuse the paper material for new manipulable pieces. A letter tile can use the s
 
 **Practice.** Reuse the typography, color, original media and quiet spacing. Each round has one question and a clear answer action. Practice audio must not give away an answer. Let the learner retry and advance deliberately. See [the six exercises](PRODUCT.md#practice).
 
+**Watercolor production and review.** Use the [picture and animation pipeline](design/watercolor-pipeline.md) for generation, poses, contact points, compositing and visual acceptance. In the Kindergarten decks, hold the final frame for three seconds, then loop silently. Omit a separate replay button. Respect reduced motion. UI transition durations apply to controls. In the K preview, use an underline for keyboard focus on definitions and mark illustration focus with a short underline. Keep the painting free of focus rectangles.
+
 **Image generation.** Use the built-in image generator for artwork alone. The following is a reusable starting prompt. Replace both brackets with details of the intended meaning.
 
 > An original, naturalistic watercolor spot illustration for a young child's first picture book. [One concrete subject and the action that makes the word clear.] [One playful detail.] A small field study, lightly painted with transparent wet-on-wet washes, irregular dry brush accents and gentle natural pigments. Warm browns, muted greens, soft greys or faded blue as the subject calls for. Realistic proportions and a readable silhouette. One isolated composition centered on pure white unprinted paper, 3:2 landscape, with a little white margin around the entire subject. No typography, border, labels, backdrop, cartoon outlines, glossy 3D or shadows.
