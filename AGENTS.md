@@ -4,9 +4,9 @@ Read [PRODUCT.md](PRODUCT.md) for the current decisions and [DESIGN.md](DESIGN.m
 
 ## Kindergarten v0
 
-Let the learner choose a level only. Start Learn with every available word in that level and exclude remembered senses from normal rotation. Do not show a word picker. Keep the editorial review library separate.
+Follow [the flow and word states](PRODUCT.md#the-flow) and [the open book design](DESIGN.md#the-open-book). Sorting has no limit. Practice takes a few words a day from the words to learn. Do not show a word picker. Keep the editorial review library separate.
 
-The signed-in prototype lives in `web/`. Follow [the v0 guide](web/README.md). Check the existing loopback preview at port 52508 before starting a server. `npm start` builds the private Kindergarten prototype and serves only the generated app with its local preview endpoints. Keep the learner database separate from editorial SQLite. Use a separate Talesaurus Supabase configuration. No publication or live schema changes without a request.
+The signed-in app is React and strict TypeScript in `src/`, built by Vite. Follow [the app guide](web/README.md). Check the existing loopback preview at port 52508 before starting a server. `npm start` serves the private Kindergarten preview on loopback only. Decide a word's state only in `src/words.ts`. Keep the learner database separate from editorial SQLite. Use a separate Talesaurus Supabase configuration. No publication or live schema changes without a request.
 
 Use [the shared stock](design/stock.css) for Learn, practice cards and spelling tiles. Use the fine grain and 2px edge of A with the warmer ivory face of B. Preserve artwork colors. The older three-card demo is still available for regression checks.
 
@@ -49,7 +49,8 @@ Start with the [watercolor and animation pipeline](design/watercolor-pipeline.md
 ## Verification and handoff
 
 - Run `python3 -m unittest discover -s research -v` for the audit. Tests needing local snapshots may skip on a clean checkout. Check [source terms](research/sources.json) before fetching anything. Keep grade counts and book-token coverage distinct.
-- Check changed JavaScript with `node --check`. Exercise correct and incorrect answers, retries, completion, replay, keyboard controls, duplicate letters, phone layout, card switching and no overlapping sound.
+- For the app, run `npm run lint`, `npm run format:check`, `npm test` and `npm run test:e2e`. Set `CHROMIUM_PATH` to use an installed Chrome. Look at the real cards in the preview after a visual change.
+- Check changed JavaScript in the review decks with `node --check`. Exercise correct and incorrect answers, retries, completion, replay, keyboard controls, duplicate letters, phone layout, card switching and no overlapping sound.
 - Use the exact approved prompts in [design/illustration-prompts.md](design/illustration-prompts.md) as a quality reference. Avoid regenerating assets just to explore a layout. Do not launch large paid jobs or publish changes without a user request.
 - Update the relevant guide when the user changes a decision. Do not put conversation transcripts, private notes or tentative proposals into the project rules.
 
@@ -57,7 +58,7 @@ Start with the [watercolor and animation pipeline](design/watercolor-pipeline.md
 
 Use the [Moss & Linen guide](DESIGN.md#moss--linen) and [shared CSS variables](design/colors.css) for the app interface. Run `python3 design/palette.py` to check consistency and text contrast without the private assets. Preserve the original colors of vocabulary illustrations and keep palette choices out of their generation prompts.
 
-All six practice activities use the shared paper cards. For new answer choices, start from [the shared paper styles](design/paper-card.css) and [the button helper](design/paper-card.js). Listen & Find is the approved reference. Use its rim, four-layer shadow and steady hit target for new physical pieces. Keep the Learn page and existing activities unchanged unless requested. The [design guide](DESIGN.md) documents compact layouts, success and retry feedback, and reduced motion. Rebuild and check Practice after changing shared styles.
+The six activities of the offline review build use the shared paper cards. For new answer choices, start from [the shared paper styles](design/paper-card.css) and [the button helper](design/paper-card.js). Listen & Find is the approved reference. Use its rim, four-layer shadow and steady hit target for new physical pieces. Keep the Learn page and existing activities unchanged unless requested. The [design guide](DESIGN.md) documents compact layouts, success and retry feedback, and reduced motion. Rebuild and check Practice after changing shared styles.
 
 ## Practice review build
 

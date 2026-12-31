@@ -1,0 +1,534 @@
+import { readFile } from 'node:fs/promises';
+import { expect, test as base, type Page } from '@playwright/test';
+import { WORDS, fakeServer, signedIn, type FakeServer } from './fake-supabase';
+
+const test = base.extend<{ server: FakeServer; problems: string[] }>({
+  server: [async ({ context }, provide) => provide(await fakeServer(context)), { auto: true }],
+  problems: [
+    async ({ page }, provide) => {
+      const problems: string[] = [];
+      page.on('pageerror', (error) => problems.push(error.message));
+      await provide(problems);
+      expect(problems).toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+
+const headword = (page: Page) => page.locator('#root .headword button');
+const sheet = (page: Page, name: string) => page.locator(`#root .p-${name}`);
+const settle = (page: Page) => page.waitForTimeout(720);
+
+async function open(page: Page, hash = '') {
+  await signedIn(page);
+  await page.goto('/' + hash);
+  await expect(page.locator('#root .top nav')).toBeVisible();
+}
+
+async function drag(page: Page, dx: number, dy = 0) {
+  const box = await page.locator('#root .picture').boundingBox();
+  if (!box) throw Error('No picture');
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + dx, y + dy, { steps: 6 });
+  await page.mouse.up();
+}
+
+/** The word behind a picture. The fixture names it in the description. */
+const named = (label: string | null) => label?.replace('A painted ', '') ?? '';
+
+/** Finish today's practice without a slip, unless one is asked for. */
+async function practiceAll(page: Page, slip = false) {
+  let slipped = !slip;
+  for (let step = 0; step < 60; step++) {
+    const page_ = (await page.locator('#root .sheet').getAttribute('class')) ?? '';
+    if (page_.includes('p-done')) return;
+    if (page_.includes('p-listen')) {
+      const rows = page.locator('#root .row');
+      const src = await playedWord(page);
+      const labels = await rows.evaluateAll((all) =>
+        all.map((row) => row.getAttribute('aria-label')),
+      );
+      const right = labels.findIndex((label) => named(label) === src);
+      if (!slipped) {
+        slipped = true;
+        const wrong = (right + 1) % 3;
+        await rows.nth(wrong).click();
+        await expect(page.locator('#root .say')).toContainText(
+          `That one is ${named(labels[wrong] ?? '')}`,
+        );
+        await expect(rows.nth(wrong)).toHaveAttribute('aria-disabled', 'true');
+      }
+      await rows.nth(right).click();
+      await page.getByRole('button', { name: 'Next' }).click();
+    } else if (page_.includes('p-match')) {
+      const pictures = page.locator('#root .of-picture');
+      for (let i = 0; i < (await pictures.count()); i++) {
+        const word = named(await pictures.nth(i).getAttribute('aria-label'));
+        await pictures.nth(i).click();
+        await page.locator('#root .of-name', { hasText: word }).click();
+      }
+      await page.getByRole('button', { name: 'Next' }).click();
+    } else if (page_.includes('p-spell')) {
+      const word = named(await page.locator('#root .painting img').getAttribute('alt'));
+      await page.keyboard.type(word);
+      await page.getByRole('button', { name: 'Next' }).click();
+    } else throw Error('Unexpected page ' + page_);
+    await settle(page);
+  }
+  throw Error('Practice never ended');
+}
+
+/** Which word the page last asked to hear, from the recording it requested. */
+async function playedWord(page: Page): Promise<string> {
+  await page.waitForFunction(() => (window as unknown as { heard: string[] }).heard.length > 0);
+  const src = await page.evaluate(
+    () => (window as unknown as { heard: string[] }).heard.at(-1) ?? '',
+  );
+  const n = parseInt(/([a-f0-9]{64})\.mp3/.exec(src)?.[1] ?? '', 16);
+  return WORDS[n] ?? '';
+}
+/** Record each clip as it starts, and fail if two ever play together. */
+async function listenIn(page: Page) {
+  await page.addInitScript(() => {
+    const heard: string[] = [];
+    const live = new Set<HTMLMediaElement>();
+    Object.assign(window, { heard, live });
+    const original = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+      heard.push(this.src);
+      live.add(this);
+      return original.call(this);
+    };
+  });
+}
+
+test('Google sign-in, first settings, and an empty practice page', async ({ page, server }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Continue with Google' }).click();
+  await expect(sheet(page, 'setup')).toBeVisible();
+  await expect(page).toHaveURL(/\/$|\/#?$/);
+  expect(server.asked).toContain('/auth/v1/authorize');
+  await page.getByRole('button', { name: '15' }).click();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(sheet(page, 'home')).toBeVisible();
+  await expect(page.locator('#root').getByText('Pick some cards to learn first')).toBeVisible();
+  await expect.poll(() => server.account.fields.practice?.value).toBe(15);
+  expect(server.account.fields.grade?.value).toBe('K');
+  await page.reload();
+  await expect(sheet(page, 'home')).toBeVisible();
+});
+
+test('a cancelled sign-in explains itself', async ({ page }) => {
+  await page.goto('/?error=access_denied');
+  await expect(page.getByRole('alert')).toContainText('Sign-in didn’t finish');
+});
+
+test('swipe left feeds Rex, swipe right plants the word, and the page turns by itself', async ({
+  page,
+  server,
+}) => {
+  server.sort({});
+  await open(page, '#sort');
+  await expect(headword(page)).toHaveAccessibleName('sunflower');
+  await expect(headword(page)).toHaveText('sunflower');
+  await expect(page.locator('#root .dot')).toHaveCount(2);
+  await settle(page);
+
+  await drag(page, -60);
+  await drag(page, 40, 200);
+  await settle(page);
+  await expect(headword(page)).toHaveAccessibleName('sunflower');
+  expect(server.known('sunflower')).toBeUndefined();
+
+  await drag(page, -220);
+  await expect(page.locator('.flip')).toHaveCount(1);
+  await expect(headword(page)).toHaveAccessibleName('cat');
+  await expect(page.locator('.flip')).toHaveCount(0);
+  await drag(page, 220);
+  await expect(headword(page)).toHaveAccessibleName('moon');
+  await expect.poll(() => [server.known('sunflower'), server.known('cat')]).toEqual([true, false]);
+});
+
+for (const [side, dx] of [
+  ['Rex', -200],
+  ['the seedling', 200],
+] as const)
+  test(`a released card flies from the hand straight to ${side}`, async ({ page, server }) => {
+    server.sort({});
+    await open(page, '#sort');
+    await settle(page);
+    await page.evaluate(() => {
+      const card = document.querySelector('#root .picture');
+      const path: number[] = [];
+      Object.assign(window, { path });
+      const look = () => {
+        if (!card?.isConnected) return;
+        const { left, width } = card.getBoundingClientRect();
+        path.push(left + width / 2);
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    const box = await page.locator('#root .picture').boundingBox();
+    const goal = await page
+      .locator(dx < 0 ? '#root .corner.rex' : '#root .corner.seed')
+      .boundingBox();
+    if (!box || !goal) throw Error('Nothing to measure');
+    await drag(page, dx);
+    await expect(headword(page)).toHaveAccessibleName('cat');
+    const path = await page.evaluate(() => (window as unknown as { path: number[] }).path);
+    const start = box.x + box.width / 2;
+    // The drag may pass Rex before the release, but the card never leaves the span of the gesture.
+    const reach = [start, start + dx, goal.x, goal.x + goal.width];
+    expect(Math.min(...path)).toBeGreaterThan(Math.min(...reach) - 20);
+    expect(Math.max(...path)).toBeLessThan(Math.max(...reach) + 20);
+    // It ends in the mouth or on the leaves, wherever the drag stopped.
+    const end = path.at(-1) ?? 0;
+    expect(end).toBeGreaterThan(goal.x - 90);
+    expect(end).toBeLessThan(goal.x + goal.width + 90);
+  });
+
+test('going back shows the last card again and a new answer replaces the old one', async ({
+  page,
+  server,
+}) => {
+  server.sort({});
+  await open(page, '#sort');
+  await settle(page);
+  await page.keyboard.press('ArrowLeft');
+  await expect(headword(page)).toHaveAccessibleName('cat');
+  await settle(page);
+  await page.getByRole('button', { name: 'Go back one word' }).click();
+  await expect(headword(page)).toHaveAccessibleName('sunflower');
+  expect(server.known('sunflower')).toBe(true);
+  await settle(page);
+  await page.getByRole('button', { name: 'Learn it' }).click();
+  await expect(headword(page)).toHaveAccessibleName('cat');
+  await expect.poll(() => server.known('sunflower')).toBe(false);
+});
+
+test('fast keys sort one card for each page', async ({ page, server }) => {
+  server.sort({});
+  await open(page, '#sort');
+  await settle(page);
+  for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowRight');
+  await expect(headword(page)).toHaveAccessibleName('cat');
+  await settle(page);
+  expect(server.known('cat')).toBeUndefined();
+});
+
+test('the last card leads to the two piles, then to practice', async ({ page, server }) => {
+  server.sort(Object.fromEntries(WORDS.slice(0, -2).map((word) => [word, true])));
+  await open(page, '#sort');
+  await settle(page);
+  await page.keyboard.press('ArrowLeft');
+  await expect(headword(page)).toHaveAccessibleName('leaf');
+  await settle(page);
+  await page.keyboard.press('ArrowRight');
+  await expect(sheet(page, 'sorted')).toBeVisible();
+  await expect(page.locator('#root .page.left .chip')).toHaveText(['kite']);
+  await expect(page.locator('#root .page.right .chip')).toHaveText(['leaf']);
+  await page.getByRole('button', { name: 'Practice' }).click();
+  await expect(sheet(page, 'listen')).toBeVisible();
+});
+
+test('a day of practice gives leaves only for words without a slip', async ({ page, server }) => {
+  server.sort({ cat: false, moon: false, apple: false, boat: false, fish: true });
+  await listenIn(page);
+  await open(page, '#home');
+  await expect(page.locator('#root').getByText('Four words today')).toBeVisible();
+  await page.getByRole('button', { name: /^Practice/ }).click();
+  await expect(sheet(page, 'listen')).toBeVisible();
+  await settle(page);
+  await practiceAll(page, true);
+  await expect(sheet(page, 'done')).toBeVisible();
+  await expect(page.locator('#root .mini')).toHaveCount(4);
+  await expect(page.locator('#root .mini .leaves .full')).toHaveCount(3);
+  await expect.poll(() => server.results('spell').length).toBe(4);
+  expect(server.results('listen').filter((r) => r.endsWith('no'))).toHaveLength(1);
+  // One player means one voice.
+  expect(await page.evaluate(() => (window as unknown as { live: Set<unknown> }).live.size)).toBe(
+    1,
+  );
+  await page.getByRole('button', { name: 'Home', exact: true }).click();
+  await expect(page.locator('#root').getByText('Done for today')).toBeVisible();
+});
+
+test('the third good day finishes a word', async ({ page, server }) => {
+  server.sort({ cat: false, moon: false });
+  server.practiced('cat', ['2027-01-01', '2027-01-02']);
+  await page.clock.setSystemTime(new Date('2027-01-05T18:30:00'));
+  await listenIn(page);
+  await open(page, '#practice');
+  await practiceAll(page);
+  await expect(page.getByRole('heading', { name: 'Good night' })).toBeVisible();
+  await expect(page.locator('#root').getByText('You learned a word.')).toBeVisible();
+  await page.goto('/#shelf/learned');
+  await expect(page.locator('#root .mini')).toHaveText(['cat']);
+});
+
+test('matching says no gently, and a cord can be dragged', async ({ page, server }) => {
+  server.sort({ cat: false, moon: false, apple: false });
+  await listenIn(page);
+  await open(page, '#practice');
+  for (let i = 0; i < 3; i++) {
+    await settle(page);
+    const word = await playedWord(page);
+    await page.getByRole('button', { name: 'A painted ' + word }).click();
+    await page.evaluate(() => ((window as unknown as { heard: string[] }).heard.length = 0));
+    await page.getByRole('button', { name: 'Next' }).click();
+  }
+  await expect(sheet(page, 'match')).toBeVisible();
+  await settle(page);
+  const picture = (word: string) => page.getByRole('button', { name: 'A painted ' + word });
+  const name = (word: string) => page.getByRole('button', { name: word, exact: true });
+  await picture('cat').click();
+  await name('moon').click();
+  await expect(picture('cat')).toHaveClass(/wrong/);
+  await expect(page.locator('#root [role=status]').first()).toHaveText('Not a pair. Try again.');
+  await picture('cat').dragTo(name('cat'));
+  await expect(name('cat')).toHaveClass(/right/);
+  await name('moon').click();
+  await picture('moon').click();
+  await picture('apple').click();
+  await name('apple').click();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect
+    .poll(() => server.results('match'))
+    .toEqual(['cat no', 'cat yes', 'moon yes', 'apple yes']);
+});
+
+test('spelling takes taps, drops and typed letters, repeated letters included', async ({
+  page,
+  server,
+}) => {
+  server.sort({ apple: false });
+  await listenIn(page);
+  await open(page, '#practice');
+  await settle(page);
+  await page.getByRole('button', { name: 'A painted apple' }).click();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await settle(page);
+  for (const word of await page.locator('#root .of-name').allTextContents()) {
+    await page.getByRole('button', { name: 'A painted ' + word }).click();
+    await page.getByRole('button', { name: word, exact: true }).click();
+  }
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(sheet(page, 'spell')).toBeVisible();
+  await settle(page);
+  const letter = (ch: string) => page.locator('#root .letter:not(.used)', { hasText: ch }).first();
+  const filled = page.locator('#root .slots .full');
+  await letter('e').click();
+  await expect(letter('e')).toHaveClass(/wrong/);
+  await expect(filled).toHaveCount(0);
+  await letter('a').dragTo(page.locator('#root .slots'));
+  await expect(filled).toHaveText(['a']);
+  await letter('p').click();
+  await page.keyboard.press('p');
+  await expect(filled).toHaveText(['a', 'p', 'p']);
+  await page.keyboard.type('le');
+  await expect(page.locator('#root [role=status]').first()).toHaveText('apple is spelled.');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect.poll(() => server.results('spell')).toEqual(['apple no', 'apple yes']);
+});
+
+test('the back button turns the page back, and looking at a word changes nothing', async ({
+  page,
+  server,
+}) => {
+  server.sort({ cat: true, moon: false });
+  await open(page, '#words');
+  await page.locator('#root .mini', { hasText: 'cat' }).click();
+  await expect(headword(page)).toHaveAccessibleName('cat');
+  await page.goBack();
+  await expect(sheet(page, 'words')).toBeVisible();
+  expect(server.known('cat')).toBe(true);
+  await page.goto('/#word/not-a-word');
+  await expect(sheet(page, 'home')).toBeVisible();
+});
+
+test('a grown-up changes the pace and moves a known word back', async ({ page, server }) => {
+  server.sort({ cat: true, moon: true });
+  await open(page, '#grown-ups');
+  await expect(page.getByRole('heading', { name: '2 of 10 words finished' })).toBeVisible();
+  await page.getByRole('button', { name: '5', exact: true }).click();
+  await page.getByRole('button', { name: 'Move a known word back' }).click();
+  await page.getByRole('button', { name: 'Move cat to To learn' }).click();
+  await expect(page.locator('#root .mini')).toHaveText(['moon']);
+  await expect
+    .poll(() => [server.known('cat'), server.account.fields.practice?.value])
+    .toEqual([false, 5]);
+});
+
+test('two devices that disagree ask a grown-up', async ({ page, server }) => {
+  server.sort({ cat: true });
+  await open(page, '#home');
+  await expect(sheet(page, 'home')).toBeVisible();
+  server.down = true;
+  await page.goto('/#sort');
+  await settle(page);
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#root').getByText('Saved on this device only for now.')).toBeVisible();
+  server.account.fields['known:sunflower.n.01'] = { value: true, id: 'other' };
+  server.down = false;
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await page.getByRole('button', { name: 'Grown-ups' }).click();
+  await expect(
+    page.locator('#root').getByText('Two devices disagree about this word.'),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Learn it' }).click();
+  await expect.poll(() => server.known('sunflower')).toBe(false);
+});
+
+test('signing out warns about unsent answers and clears the book', async ({ page, server }) => {
+  server.sort({});
+  await open(page, '#sort');
+  await settle(page);
+  server.down = true;
+  await page.keyboard.press('ArrowLeft');
+  await expect(headword(page)).toHaveAccessibleName('cat');
+  await settle(page);
+  await page.getByRole('button', { name: 'Grown-ups' }).click();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(
+    page.locator('#root').getByText('saved on this device only. They send'),
+  ).toBeVisible();
+  server.down = false;
+  await page.getByRole('button', { name: 'Send now' }).click();
+  await expect.poll(() => server.known('sunflower')).toBe(true);
+  await page.getByRole('button', { name: /^Sign out/ }).click();
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
+  await expect(page.locator('#root .picture')).toHaveCount(0);
+});
+
+test('a failed start offers another try', async ({ page, server }) => {
+  server.sort({});
+  server.down = true;
+  await signedIn(page);
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Couldn’t open your words' })).toBeVisible();
+  server.down = false;
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(sheet(page, 'home')).toBeVisible();
+});
+
+test('an account without a deck sees no error', async ({ page, context }) => {
+  const server = await fakeServer(context, []);
+  server.sort({});
+  await signedIn(page);
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Words are on their way' })).toBeVisible();
+});
+
+test.describe('reduced motion', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
+  test('swipes still sort, without a flying card or a turning page', async ({ page, server }) => {
+    server.sort({});
+    await open(page, '#sort');
+    await page.waitForTimeout(300);
+    await drag(page, -220);
+    await expect(headword(page)).toHaveAccessibleName('cat');
+    expect(await page.locator('.flip').count()).toBe(0);
+    await expect.poll(() => server.known('sunflower')).toBe(true);
+  });
+});
+
+for (const [name, viewport] of [
+  ['phone', { width: 390, height: 844 }],
+  ['small phone', { width: 320, height: 640 }],
+  ['tablet', { width: 768, height: 1024 }],
+  ['small laptop', { width: 1180, height: 700 }],
+] as const)
+  test.describe(name, () => {
+    test.use({ viewport });
+    test('every page fits and every control is large enough', async ({ page, server }) => {
+      server.sort({ cat: true, moon: false, apple: false, boat: false, fish: true });
+      server.practiced('moon', ['2026-01-01']);
+      await signedIn(page);
+      for (const hash of [
+        'home',
+        'sort',
+        'practice',
+        'words',
+        'shelf/know',
+        'word/cat.n.01',
+        'grown-ups',
+        'fix',
+      ]) {
+        await page.goto('/#' + hash);
+        await expect(page.locator('#root .top nav')).toBeVisible();
+        await page.waitForTimeout(350);
+        const faults = await page.evaluate(() => {
+          const out: string[] = [];
+          if (document.documentElement.scrollWidth > innerWidth + 1) out.push('scrolls sideways');
+          const box = document.querySelector('#root .sheet')?.getBoundingClientRect();
+          for (const node of document.querySelectorAll<HTMLElement>('#root button')) {
+            const r = node.getBoundingClientRect();
+            const label = node.ariaLabel ?? node.textContent ?? '';
+            if (Math.min(r.width, r.height) < 40) out.push(`${label} is ${r.width}x${r.height}`);
+            if (
+              box &&
+              node.closest('.sheet') &&
+              (r.left < box.left - 2 || r.right > box.right + 2 || r.bottom > box.bottom + 2)
+            )
+              out.push(label + ' leaves the page');
+          }
+          return out;
+        });
+        expect(faults, hash).toEqual([]);
+      }
+    });
+  });
+
+test('a phone swipe sorts a card', async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const server = await fakeServer(context);
+  server.sort({});
+  const page = await context.newPage();
+  await open(page, '#sort');
+  await settle(page);
+  const touch = await context.newCDPSession(page);
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0) =>
+    touch.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: type === 'touchEnd' ? [] : [{ x, y: 220 }],
+    });
+  await send('touchStart', 200);
+  for (const x of [180, 140, 100, 60]) await send('touchMove', x);
+  await send('touchEnd');
+  await expect(headword(page)).toHaveAccessibleName('cat');
+  await expect.poll(() => server.known('sunflower')).toBe(true);
+  await context.close();
+});
+
+test('the published site plays the painted animation through the media Worker', async ({
+  page,
+  server,
+}) => {
+  server.sort({});
+  const site = 'https://vocab.pollos.us/';
+  await page.route(site + '**', async (route) => {
+    const path = new URL(route.request().url()).pathname.slice(1) || 'index.html';
+    const type = path.endsWith('.js')
+      ? 'text/javascript'
+      : path.endsWith('.css')
+        ? 'text/css'
+        : undefined;
+    await route.fulfill({
+      body: await readFile('e2e/.dist/' + path),
+      contentType: type ?? (path.endsWith('.html') ? 'text/html' : 'application/octet-stream'),
+    });
+  });
+  await signedIn(page);
+  await page.goto(site + '#sort');
+  await expect(headword(page)).toHaveAccessibleName('sunflower');
+  await expect(page.locator('#root .painting canvas')).toBeVisible();
+  expect(server.asked).toContain('/session');
+  expect(server.asked.some((path) => path.startsWith('/storage/v1/object/sign'))).toBe(false);
+});

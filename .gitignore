@@ -16,3 +16,9 @@ __pycache__/
 # Generated app and dependencies
 node_modules/
 dist/
+
+# Browser test output
+e2e/.dist/
+playwright-report/
+test-results/
+coverage/

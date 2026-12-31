@@ -10,13 +10,35 @@ The public app shell targets `https://vocab.pollos.us/` on GitHub Pages. Cloudfl
 
 ## Stack
 
-The v0 web app uses JavaScript modules, an offline SQLite editorial library and Supabase for Google sign-in, the relational library, private media and progress. The local preview uses the original sync API in embedded Postgres with two test accounts.
+The web app uses React 19, strict TypeScript and Vite, with Supabase for Google sign-in, the relational library and progress. Private art, audio and animation sheets come from [the media Worker](media/README.md). An offline SQLite library stays the editorial source. The local preview answers for Supabase itself, with two test accounts. See [the app guide](web/README.md).
 
 ## Kindergarten v0
 
-One Google account represents one learner. Any Google account may sign in. The learner chooses a level once. Kindergarten is the only level in v0. Open the first card immediately and include every available word for that level. Returning learners can continue or practice from My words. Sync the level, remembered words and the current card between devices. Ignore any earlier manual selections. Discard unfinished exercises on leaving. On the hosted private deck, save only completed rounds and correct/incorrect outcomes. Do not store guesses or keystrokes.
+One Google account represents one learner. Any Google account may sign in. On the first visit a grown-up confirms the level and the daily practice size. Kindergarten is the only level in v0 and includes every available word. Sync the level, the practice size and each sorted word between devices. Ignore any earlier manual selections. Save only completed rounds with their day and correct/incorrect outcomes. Discard unfinished rounds on leaving. Do not store guesses or keystrokes.
 
-Use spoken US definitions until both a checked sentence and its audio are available to that account. Never expose family excerpts to general accounts. The 100-word draft deck is available locally and to the designated Google account through private Supabase Storage. Its cloud copy uses definitions and contains no book excerpts. A general release requires separate content review.
+Use spoken US definitions until both a checked sentence and its audio are available to that account. Never expose family excerpts to general accounts. A general release requires separate content review.
+
+### The flow
+
+1. **Sign in** with Google, then **set up the book** once.
+2. **Home** offers two separate activities, Sort cards and Practice.
+3. **Sort cards** has no limit. He sorts as many or as few as he likes. Swipe the picture left to feed Rex a word he knows, or right to plant a word to learn. The page then turns to the next word by itself. There are no answer buttons. Tapping Rex or the seedling and the left and right arrow keys do the same. One control turns back to the last card.
+4. **Practice** takes 10 words a day from the words to learn, or 5 or 15 when a grown-up changes it. Words in progress come first and the longest wait leads. Groups of two or three words go through Listen, Match and Spell.
+5. **Good night** shows the leaves earned that day. Practice then rests until tomorrow. Sorting stays open.
+6. **My words** shows each group of words. Looking at a word never changes it.
+7. **Grown-ups** shows progress, the words that need help, the daily size, a way to move a known word back, and the account.
+
+### Word states
+
+| State | Meaning | Next |
+| --- | --- | --- |
+| New | Not sorted yet | Know or To learn, by a swipe |
+| To learn | Waiting for a turn | Learning, on its first day of practice |
+| Learning | In daily practice, with zero to two leaves | Learned, with the third leaf |
+| Learned | Three leaves. Final | |
+| Know | He already knew it. Final | To learn, only when a grown-up moves it |
+
+A word earns one leaf on a day when every answer in Listen and Match was right the first time. The three days need not be consecutive. A slip means no leaf that day and never removes one. Spelling is practice and does not affect leaves. The state always follows from saved answers in [words.ts](src/words.ts) and is never stored by itself. No streaks, penalties or timers.
 
 ## Users
 
@@ -38,13 +60,7 @@ Keep dictionary word breaks visible on the headword at all times, for example *s
 
 When the standalone word suggests a different meaning, show a short phrase in the heading. In “a beat·en path”, the larger target plays its own pronunciation. The surrounding words are reading support. Practice still uses “beaten”.
 
-Show one large word card at a time with previous and next controls. A card combines a word, sound button, IPA pronunciation, relevant picture and exact book sentence with the word highlighted. Cite the book and chapter or location. The picture illustrates the meaning and is distinct from the source passage. Avoid fabricated quotations. Keep private reading material and learner records out of public assets. Favor large readable text, large targets and reduced motion.
-
-## Known words
-
-Every available word in the chosen level starts in Learn and Practice. Swipe left, tap the left arrow or press the left arrow key to feed Rex a familiar word. Mark that sense as known, advance, and remove it from regular learning and practice. Swipe right, tap the right arrow or press the right arrow key to keep a word in practice and advance. In voluntary Review, both arrows browse without changing progress. Show the remaining practice count on the card screen. Known is a learner choice and carries no score.
-
-Offer Undo immediately or Restore later under My words → Known words. The choice follows the signed-in account. The older standalone cards still use browser-only memory. The two extra games use their own examples and skip rounds that include a known word, including as a wrong answer. With only one active word, offer spelling and replay. With all words known, allow voluntary review without resetting progress.
+Show one word on each spread of the open book, with the picture on the left page and the word, sound button, IPA pronunciation and meaning on the right. Use the exact book sentence with the word highlighted when it is available. Cite the book and chapter or location. The picture illustrates the meaning and is distinct from the source passage. Avoid fabricated quotations. Keep private reading material and learner records out of public assets. Favor large readable text, large targets and reduced motion.
 
 ## Brand Commitments
 
@@ -56,7 +72,7 @@ The web pilot scope is in SCOPE.md. The research inventory and editorial method 
 
 ## Practice
 
-Six activities reuse a shared vocabulary library. These are the approved activity types. Review their individual designs one by one.
+The app uses Listen & Find, Match the Pairs and Spell the Word in its daily practice. In the app, Listen & Find shows pictures alone and names each one after it is tapped, so reading cannot give the answer away. The other three activities stay in the offline review build. All six reuse a shared vocabulary library.
 
 1. **Listen & Find.** Hear the word and select a card showing its illustration and spelling together. Replay freely. This combines the picture, word and listening variants.
 2. **Match the Pairs.** Match pictures to written words, starting with three pairs. Tap or drag in either direction. Move the whole card at its original size during a drag. A loose thread follows the pointer. Leave a colored cord between the two matched cards after a correct tap or drop.

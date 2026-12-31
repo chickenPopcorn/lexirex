@@ -1,12 +1,11 @@
-"""Public build and private catalog boundaries, using synthetic content only."""
+"""Private catalog boundaries, using synthetic content only."""
 
 import json
 import sqlite3
 import unittest
-from unittest.mock import patch
 
 from assets.store import HERE
-from web.build import settings, words
+from web.build import words
 
 
 class ExportTests(unittest.TestCase):
@@ -62,15 +61,3 @@ class ExportTests(unittest.TestCase):
         for preview in (True, False):
             with self.assertRaisesRegex(ValueError, "Invalid sense ID"):
                 words(self.db, preview)
-
-    def test_secret_keys_are_refused(self):
-        with patch.dict(
-            "os.environ",
-            {
-                "TALESAURUS_SUPABASE_URL": "https://example.com",
-                "TALESAURUS_SUPABASE_PUBLISHABLE_KEY": "sb_secret_TEST",
-            },
-        ):
-            with self.assertRaises(ValueError):
-                settings(False)
-            self.assertEqual(settings(True), {"preview": True})

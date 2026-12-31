@@ -1,52 +1,56 @@
-# Talesaurus v0
+# Talesaurus app
 
-## Production media
+The app lives in [src](../src). This folder keeps the private deck export and its tests. [PRODUCT.md](../PRODUCT.md#the-flow) describes the flow and the word states. [DESIGN.md](../DESIGN.md#the-open-book) describes the book.
 
-The live reader uses [private R2 media](../media/README.md) and Supabase for sign-in, catalog access, progress and practice results. Learn and Review use the shared watercolor painters. Each animation rests for three seconds between silent loops. Escape stops the animation and reduced motion keeps the still. In Learn, the left gesture feeds Rex and the right gesture keeps practicing. Review only browses.
+## Code
 
-## Local prototype
+| Part | Files |
+| --- | --- |
+| Word states, today's words, rounds | `src/words.ts` |
+| Saved choices, finished rounds | `src/progress.ts`, `src/practice.ts` |
+| Sign-in, private media | `src/session.ts`, `src/library.ts` |
+| One learner's data for the pages | `src/learner.ts` |
+| Pages | `src/Sort.tsx`, `src/Games.tsx`, `src/pages.tsx` |
+| Page turn, addresses, sound, animated paintings | `src/turn.ts`, `src/route.ts`, `src/sound.ts`, `src/Painting.tsx` |
+| Build steps and the preview's stand-in for Supabase | `build/` |
 
-Use Node 22 or later, Python 3.11 or later, and `npm ci`. Run `npm start` from the repository root, then open [the local preview](http://127.0.0.1:52508/). Set `TALESAURUS_PORT` if that port is busy. The command requires the [private K library](../assets/README.md) and the local practice sheets and audio described in [AGENTS.md](../AGENTS.md). The preview intentionally stays on loopback.
+`build/painters.ts` joins the reviewed drawing code in [learn/k100](../learn/k100/README.md) and its motion plan into one module, so the app and the review deck always play the same animation. Any problem with an animation leaves the still painting.
 
-Choose **Open local preview**. Pick Kindergarten to open the first word immediately. The grade determines the whole deck. The second preview account starts independently. A second browser using the same test account can check sync. These test identities provide no access control. The preview database lives in ignored `.private/v0-progress/`. Never deploy the preview server or any of its generated files.
+## Local preview
 
-Use **My words** to continue, practice or restore words under **Known words**. In Learn, the arrows on the card and keyboard match the swipes. Left or K feeds Rex and marks the word known. Right or P keeps it in practice and advances. Undo returns a known word to practice. In Review the arrows only browse. Tap the word or speaker to hear the word alone and the definition to hear it again. The four level activities use all words that have not been marked known. The two extra games skip any round containing a known word. A short spelling or listening round has up to five targets.
+Use Node 22 or later, Python 3.11 or later, and `npm ci`. Run `npm start` from the repository root, then open [the preview](http://127.0.0.1:52508/). Set `TALESAURUS_PORT` if that port is busy. The command first exports the [private K library](../assets/README.md) to ignored `.private/v0-catalog.json`. Its saved progress lives in ignored `.private/preview/`. The preview has two test identities and no access control, so it answers on loopback only. Never deploy it.
 
-## Web shell and live setup
+For Google sign-in and cloud progress with the private library on this computer, run `npm run start:google` and open [the signed-in app](http://127.0.0.1:52510/). The local server checks the signed-in user with the configured Supabase project. Only the verified user whose UUID matches `TALESAURUS_LOCAL_REVIEWER_ID` in the ignored `.env.local` receives the draft library. Other accounts follow the normal cloud lookup.
 
-The public shell has no vocabulary data, mock accounts or private database access enabled. The local server and its Postgres emulator are separate from the deployed code. With no project configuration the Google button is disabled and the app shows a setup message.
+## Live setup
 
-1. Use a dedicated Supabase project. The client needs [every migration through 008](../supabase/MIGRATION.md), in order. After authorization, start with [progress](../supabase/migrations/001_progress.sql) then [storage](../supabase/migrations/002_content.sql) and [private decks](../supabase/migrations/003_private_decks.sql). Keep the private bucket inaccessible to anonymous visitors and disable any broader read policies. The progress table has no direct browser grants. The RPC verifies the current account before reading or writing.
-2. Enable [Google sign-in](https://supabase.com/docs/guides/auth/social-login/auth-google) in Supabase. Set the Google application's allowed callback to the one provided by that project. Allow the exact Talesaurus site and local callback paths in Supabase. Register the client secret only with the provider service. Never borrow another app's credentials.
-3. Configure the two public variables in [the example](../.env.example) through the environment or a local ignored `.env.local` file. Run `npm run build` for the standalone shell in `dist/`. Serve that folder only, on HTTPS or loopback. Verify sign-in and session restoration with separate real accounts before releasing.
-4. After editorial and distribution clearance, `python3 -m web.build --release-catalog` exports only approved K senses with approved images and US audio to `.private/release/catalog.json`. An empty release or missing required media fails the export. Upload only the reviewed release pack as `catalog.json` inside the private `talesaurus` storage bucket. If no pack is ready, the account sees the empty library state. The release exporter omits the extra games by default. They require independently cleared artwork and audio, matching the `sounds`, `illustrations` and `relationArt` fields in the preview catalog.
-5. Private passages never enter the general pack. A trusted administrator may grant a permitted account a separate `examples/<account UUID>.json` pack keyed by sense ID. Each entry requires `text`, `title`, `location`, zero-based `start` and exclusive `end` for the exact word, and a `voice` MP3 data URI. Omit unavailable examples. Revoke access by removing that account's pack. No excerpt or audio appears when a pack is missing or denied.
+1. Use a dedicated Supabase project with [every migration the client needs](../supabase/MIGRATION.md), through 010. Apply a migration before deploying a client that needs it. Keep the private bucket closed to anonymous visitors.
+2. Enable [Google sign-in](https://supabase.com/docs/guides/auth/social-login/auth-google) in Supabase. Allow the exact site and local callback paths. Register the client secret only with the provider service.
+3. Set the two public variables from [the example](../.env.example) in the environment or an ignored `.env.local`. Run `npm run build` for the standalone shell in `dist/`. A secret key stops the build.
+4. After editorial and distribution clearance, `python3 -m web.build --release-catalog` exports only approved senses with approved images and US audio to `.private/release/catalog.json`. An empty release or missing media fails the export.
+5. Private passages never enter the general pack. A trusted administrator may grant an account its own `examples/<account UUID>.json` in the private bucket, keyed by sense ID. Each entry requires `text`, `title`, `location`, zero-based `start` and exclusive `end` for the exact word, and a `voice` MP3 data URI. Without it each card reads its definition.
 
-## Private v0 deck
+Media links last one hour and renew while the app is open. The browser downloads pictures and sound on use.
 
-The hosted app uses the [relational library and migration procedure](../supabase/MIGRATION.md). Apply 004 and 005 after the original three migrations as documented there. The assigned account loads text and media locations through the catalog function. Private URLs last one hour and renew while the app is active. The browser downloads pictures and sound on use. The original private pack remains available to assigned accounts for rollback. Never put a private pack into the shared catalog.
+## Saving
 
-Only a hosted learner with an assigned deck saves completed practice. Selecting Finish queues the activity and ordered binary results for that account. Leaving before Finish sends nothing. No guesses, typed text or raw answers are stored. The loopback prototype is independent and uses the original sync contract with embedded Postgres.
+Each choice and each finished round waits in that account's browser storage until the server has it. Choices carry the ID of the value they replace. The server keeps the last 256 operation IDs, so a repeated delivery changes nothing. When two devices disagree about a word, the confirmed value stays visible until a grown-up picks one under Grown-ups.
 
-## Sync behavior
+A finished round carries the learner's own calendar day. A round finished offline can arrive later and still counts for its own day. The same grouping rules run in the database, the preview and the browser, and one test compares all three. A round the server can never accept is dated by the server or dropped, so it cannot hold back later ones.
 
-Each device sends changes to the grade, remembered status and reading position. Older saved word selections and their pending edits no longer affect the deck. Database writes run under an account row lock. Per-field edit IDs detect stale changes, and the last 256 operation IDs deduplicate repeat deliveries. Stale cursor edits are dropped. Conflicting choices about a single word keep the last confirmed value visible until a parent resolves them under Account. Each pending decision has a separate storage key per account and sense. Tabs share those decisions. Older conflict maps migrate on load. Changes pending upload stay in that account's browser queue. The client refreshes on sign-in, focus, return to the page and reconnection. Sign-out warns about unsent changes, clears the visible deck, and signs out this browser only. A fresh load still requires connecting to the account service.
-
-Sense IDs must match `^[a-z0-9._-]{1,96}$` for both cursor and known-word edits. The importer preserves existing compatible IDs and generates a deterministic ID for other spellings. The exporter and app reject incompatible catalogs. On replay, unsupported fields are dropped individually so valid edits in the same operation retain their original IDs and order.
+Sense IDs must match `^[a-z0-9._-]{1,96}$`. The exporter and the app reject other catalogs.
 
 ## Checks
 
-- `npm test` exercises the real progress and migration SQL in an isolated PGlite instance, with simulated authenticated and anonymous roles.
-- `python3 -m unittest discover -s web/tests -v` tests release filtering on synthetic content. No private snapshots required.
-- `npm run build` then `uv run --no-project --with playwright python web/check_auth.py` tests the actual Supabase browser client with an intercepted test provider. This does not verify live credentials or provider settings.
-- `python3 -m web.build --preview` then `uv run --no-project --with playwright python web/check.py` runs a disposable local server and two browser contexts. This uses the private demo assets without touching the regular preview accounts. Set `CHROMIUM_PATH` to a local Chromium if necessary.
+- `npm test` runs the word states, saving and media access, and the real SQL in embedded Postgres.
+- `npm run test:e2e` builds the app and drives it in Chromium with an invented deck and a pretend Supabase. It covers sign-in, swipes, undo, every game, offline use, conflicts, sign-out, reduced motion and five window sizes. Set `CHROMIUM_PATH` to use an installed Chrome.
+- `npm run lint` and `npm run format:check`.
+- `python3 -m unittest discover -s web/tests -v` checks release filtering on synthetic content.
 
-### Google sign-in with the private library on this Mac
-
-Use `npm run start:google` for the [signed-in local app](http://127.0.0.1:52510/). It uses the dedicated Talesaurus Google sign-in and cloud progress. The app itself binds only to loopback. The local server looks up the signed-in user through the configured Supabase project. Only the verified user whose UUID matches `TALESAURUS_LOCAL_REVIEWER_ID` in the ignored `.env.local` receives the draft library. Other accounts follow the normal cloud lookup. A static deployment never receives this local option, reviewer ID, or draft content. The earlier `npm start` test-account demo is independent.
+These do not verify live credentials or provider settings. After a release, sign in on the site and check cards, sound, animation and saved progress.
 
 ## GitHub Pages
 
-[The Pages workflow](../.github/workflows/pages.yml) tests updates to `main` and publishes only the static `dist/` from a clean checkout. Select **GitHub Actions** as the Pages source. Set `TALESAURUS_SUPABASE_URL` and `TALESAURUS_SUPABASE_PUBLISHABLE_KEY` as public repository variables. Keep the reviewer ID, secret keys, preview build and vocabulary files out of Pages.
+[The workflow](../.github/workflows/pages.yml) checks every pull request and publishes only the static `dist/` from a clean checkout of `main`. Select **GitHub Actions** as the Pages source. Set `TALESAURUS_SUPABASE_URL` and `TALESAURUS_SUPABASE_PUBLISHABLE_KEY` as public repository variables. Keep the reviewer ID, secret keys and vocabulary files out of Pages.
 
-The canonical site and Supabase sign-in return URL are `https://vocab.pollos.us/`. Keep the local return URLs for development. Enforce HTTPS in Pages once the certificate is ready. To redeploy after changing repository variables, run **Deploy Talesaurus to GitHub Pages** on `main` in Actions.
+The canonical site and Supabase sign-in return URL are `https://vocab.pollos.us/`. To redeploy after changing repository variables, run **Deploy Talesaurus to GitHub Pages** on `main` in Actions.
