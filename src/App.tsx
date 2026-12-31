@@ -1,6 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Learner, useView } from './learner';
-import { Cover, FixShelf, GrownUps, Home, Setup, WordPage, WordShelf, Words } from './pages';
+import {
+  Cover,
+  FixShelf,
+  GrownUps,
+  Home,
+  Setup,
+  WordList,
+  WordPage,
+  WordShelf,
+  Words,
+} from './pages';
 import { Done, Practice } from './Games';
 import { go, useRoute } from './route';
 import { configured, signIn, signOut, watchUser, type User } from './session';
@@ -160,6 +170,8 @@ function Book({ learner, onSignOut }: { learner: Learner; onSignOut: () => void 
         return <WordShelf view={view} shelf={route.shelf} />;
       case 'fix':
         return <FixShelf learner={learner} view={view} />;
+      case 'list':
+        return <WordList view={view} list={route.list} at={route.at} />;
       case 'grown-ups':
         return <GrownUps learner={learner} view={view} onSignOut={onSignOut} />;
       case 'done':
