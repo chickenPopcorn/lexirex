@@ -1,11 +1,11 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { openPreview, previewIds } from '../local-db.js';
+import { openPreview, previewIds } from './database';
 
 test('private deck requires its account, grants no writes and leaves released data shared', async (t) => {
   const db = await openPreview();
-  t.after(() => db.close());
+  t.onTestFinished(() => db.close());
   const [owner, other] = previewIds;
   const deck = 'decks/' + owner + '.json';
   await db.exec(`
@@ -20,7 +20,9 @@ test('private deck requires its account, grants no writes and leaves released da
       ('other','${deck}'), ('lexirex','decks/${owner}.json.bak');
   `);
   for (const file of ['002_content.sql', '003_private_decks.sql']) {
-    await db.exec(await readFile(new URL('../../supabase/migrations/' + file, import.meta.url), 'utf8'));
+    await db.exec(
+      await readFile(new URL('../../supabase/migrations/' + file, import.meta.url), 'utf8'),
+    );
   }
   const access = (id, query = 'select name from storage.objects order by name') =>
     db.transaction(async (tx) => {
@@ -31,5 +33,8 @@ test('private deck requires its account, grants no writes and leaves released da
   assert.deepEqual(await access(owner), ['catalog.json', deck]);
   assert.deepEqual(await access(other), ['catalog.json']);
   assert.deepEqual(await access(null), []);
-  await assert.rejects(access(owner, `insert into storage.objects values ('lexirex','${deck}')`), /row-level security/);
+  await assert.rejects(
+    access(owner, `insert into storage.objects values ('lexirex','${deck}')`),
+    /row-level security/,
+  );
 });
