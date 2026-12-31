@@ -19,6 +19,21 @@ async function signingKey(env) {
     { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
 }
 
+// An assigned account gets {"deck": [{...}], ...} and any other account gets null.
+// The start of the answer is enough. The whole word list is never parsed here.
+async function assigned(response) {
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let start = '';
+  while (start.length < 32) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    start += decoder.decode(value, { stream: true });
+  }
+  await reader.cancel();
+  return /^\s*\{\s*"deck"\s*:\s*\[\s*\{/.test(start);
+}
+
 async function session(request, env) {
   const auth = request.headers.get('Authorization');
   if (!auth?.startsWith('Bearer ')) return empty(401);
@@ -30,14 +45,19 @@ async function session(request, env) {
     body: '{}',
   });
   if (!response.ok) return empty(response.status >= 500 ? 503 : 403);
-  const manifest = await response.json();
-  if (!manifest?.deck?.length) return empty(403);
-  const index = await env.MEDIA.get('motion/K/v1.json');
+  if (!await assigned(response)) return empty(403);
+  const [index, plan] = await Promise.all([
+    env.MEDIA.get('motion/K/v1.json'), env.MEDIA.get('motion/K/plan-v1.json'),
+  ]);
   if (!index) return empty(503);
   const exp = Math.floor(Date.now()/1000) + 3600;
   const mac = await crypto.subtle.sign('HMAC', await signingKey(env), grant(exp));
   const sig = btoa(String.fromCharCode(...new Uint8Array(mac)));
-  return Response.json({ exp, sig, sheets: await index.json() }, { headers: cors });
+  // Both files are JSON that the publisher checked, so they pass through as text.
+  const sheets = await index.text();
+  const motion = plan ? await plan.text() : '{}';
+  return new Response(`{"exp":${exp},"sig":${JSON.stringify(sig)},"sheets":${sheets},"plan":${motion}}`,
+    { headers: { ...cors, 'Content-Type': 'application/json' } });
 }
 
 async function read(request, url, env) {

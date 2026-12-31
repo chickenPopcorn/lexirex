@@ -1,17 +1,15 @@
 /** Provided by build/painters.ts from the reviewed drawing code in learn/k100. */
 declare module 'virtual:painters' {
+  import type { Motion } from './words';
   type Story = (time: number) => void;
   interface Painters {
     images: Record<string, HTMLImageElement>;
-    /** By sense: the story name, its length in milliseconds and a spoken description. */
-    plan: Record<
-      string,
-      [story: string, duration: number, label: string, ...unknown[]] | undefined
-    >;
+    plan: Record<string, Motion | undefined>;
     sheetOf: Record<string, string | undefined>;
     stories: Record<string, Story | undefined>;
     paintScene: (story: Story, time: number, mode: 'story') => void;
     pen: CanvasRenderingContext2D | null;
   }
-  export function painters(canvas: HTMLCanvasElement): Painters;
+  /** Plans that arrive with the private deck join the ones built into the app. */
+  export function painters(canvas: HTMLCanvasElement, added?: Record<string, Motion>): Painters;
 }

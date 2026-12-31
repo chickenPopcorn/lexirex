@@ -1,6 +1,6 @@
 /** Only card text and expiring links are held in memory. The browser asks for media when it is used. */
 import { MEDIA } from './config';
-import type { Card } from './words';
+import type { Card, Motion } from './words';
 
 export interface Manifest {
   deck: Card[];
@@ -10,6 +10,8 @@ export interface Ticket {
   sig: string;
   exp: number;
   sheets: Record<string, string>;
+  /** Animations by sense, for the words that are not built into the app. */
+  plan?: Record<string, Motion>;
 }
 export interface Catalog {
   deck: Card[];
@@ -57,6 +59,10 @@ export async function loadMedia(
       const motion = Object.entries(ticket.sheets).map(([name, path]) => [name, link(path)]);
       refs.forEach(({ card, field }, i) => (card[field] = links[i] ?? ''));
       Object.assign(sheets, Object.fromEntries(motion));
+      for (const card of deck) {
+        const plan = ticket.plan?.[card.id];
+        if (plan) card.motion = plan;
+      }
       expires = Date.now() + 45 * 60 * 1000;
       return;
     }

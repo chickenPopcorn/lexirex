@@ -9,6 +9,9 @@ export interface Example {
   voice: string;
 }
 
+/** A story name, its length in milliseconds, a description, then the sheet, action and pose rectangles. */
+export type Motion = [story: string, duration: number, label: string, ...unknown[]];
+
 export interface Card {
   id: string;
   word: string;
@@ -21,6 +24,8 @@ export interface Card {
   wordBreaks?: string;
   contextPhrase?: string;
   example?: Example;
+  /** Arrives with the private deck. The first 200 words have theirs built into the app. */
+  motion?: Motion;
 }
 
 /** What one word did on one local calendar day. */
@@ -119,9 +124,12 @@ export function shuffled<T>(items: readonly T[], seed: string): T[] {
   return out;
 }
 
+/** Words that sound the same or share a meaning would make a second answer right too. */
+const alike = (a: Card, b: Card) => a.word === b.word || a.ipa === b.ipa || a.meaning === b.meaning;
+
 /** The right picture and two others, in a mixed order. */
 export function choices(target: Card, deck: readonly Card[], seed: string): Card[] {
-  const others = deck.filter((card) => card.word !== target.word);
+  const others = deck.filter((card) => !alike(card, target));
   return shuffled([target, ...shuffled(others, seed).slice(0, 2)], seed + target.id);
 }
 
@@ -131,10 +139,9 @@ export function pairs(
   states: ReadonlyMap<string, WordState>,
   deck: readonly Card[],
 ) {
-  const words = new Set(round.map((card) => card.word));
   const rank: Record<Status, number> = { know: 0, learned: 1, learning: 2, todo: 3, new: 4 };
   const spare = deck
-    .filter((card) => !words.has(card.word))
+    .filter((card) => !round.some((other) => alike(card, other)))
     .sort(
       (a, b) => rank[states.get(a.id)?.status ?? 'new'] - rank[states.get(b.id)?.status ?? 'new'],
     );

@@ -141,6 +141,21 @@ describe('rounds', () => {
     }
   });
 
+  test('words that sound alike or share a meaning are never offered together', () => {
+    const [ant, ...rest] = deck;
+    if (!ant) throw Error('Missing card');
+    const aunt = card('aunt', { ipa: ant.ipa });
+    const emmet = card('emmet', { meaning: ant.meaning });
+    for (let n = 0; n < 20; n++) {
+      const options = choices(ant, [ant, aunt, emmet, ...rest], 'seed' + n).map((c) => c.word);
+      expect(options).toHaveLength(3);
+      expect(options).not.toContain('aunt');
+      expect(options).not.toContain('emmet');
+    }
+    const words = pairs([ant], new Map(), [ant, aunt, emmet, ...rest]).map((c) => c.word);
+    expect(words).toEqual(['ant', ...rest.slice(0, 2).map((c) => c.word)]);
+  });
+
   test('a short matching round is filled with words he knows', () => {
     const states = new Map(deck.map((c) => [c.id, wordState(c.word === 'hen' ? true : undefined)]));
     const cards = pairs(deck.slice(0, 2), states, deck);

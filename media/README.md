@@ -26,8 +26,20 @@ The [rename cutover](../supabase/MIGRATION.md#rename-cutover) lists the steps th
 
 Run `npm test` for grants, paths, ranges, client renewal and access controls. Run the [app checks](../web/README.md#checks) for touch, keyboard, playback, swipe, Rex, Undo and practice. Check the deployed reader with an assigned account, verify media loads from the Worker and confirm a failed sheet leaves the original still visible. Do not change learner progress to test the live deployment.
 
-## Adding the second batch
+## Adding more words
 
-Build the signed-in shell with [the complete motion plan](../learn/k100/plan.json) and optional definition playback before adding records. Keep the 100-card extension and its metadata in a separate private folder. Copy the existing remote motion index into that folder as `previous-index.json`. Run `python3 -m media.publish "$BATCH" --append --upload` to verify the original sheet references, upload the new media and publish the combined index last. For the second release this adds 100 stills, 25 sheets, 100 pronunciations and 80 definition clips. Do not publish a track for an unavailable definition.
+The second batch used `media.publish --append`, which only fits those 100 words. Later words use [the general publisher](extend.py). It takes any number of final cards with media paths relative to one private folder. Do this in order, so a reader never gets a word before its files.
 
-Compare the current database with the first catalog. In one transaction load [the temporary append function](../supabase/append_k.sql) and call `pg_temp.append_k(pack,100,80)` with the reviewed metadata as a JSONB parameter. It expects ordinals 1–100 within the extension and assigns them to 101–200. Keep the original grants and learner tables untouched. Check membership, order, counts, hashes and the signed-in view before marking the batch complete. R2 contains the additional media. The original Supabase Storage snapshot covers the first batch only.
+```sh
+python3 -m media.extend prepare "$CARDS" "$RELEASE" --root "$MEDIA_ROOT" --previous "$INDEX" --hold "$HOLD"
+python3 -m media.extend upload "$RELEASE"
+python3 -m media.extend verify "$RELEASE" --secrets-file "$PRIVATE_CONFIG"
+python3 -m media.extend motion "$RELEASE"
+```
+
+1. **Prepare** checks IDs, word divisions, text, file types and animation rectangles, and writes `pack.json`. Download the installed `motion/K/v1.json` first and pass it as `--previous`. `--hold` leaves words out, with a reason for each.
+2. **Upload** sends each file under its content address. **Verify** reads every file back through the live Worker and compares its hash with its name.
+3. **Motion** publishes the plans at `motion/K/plan-v1.json` and then the sheet index. The Worker sends both with the media grant. The first 200 animations stay in [the bundled plan](../learn/k100/plan.json). New plans stay private and out of the public build.
+4. Back up the learner tables. In one transaction load [the append function](../supabase/append_k.sql), call `pg_temp.append_k(pack,prior_count,voice_count)` and `talesaurus.apply_word_breaks(cards)`. Check that learner rows, grants and the earlier words are unchanged before committing.
+
+The Worker reads only the start of the catalog answer to confirm access, so the length of the word list does not affect it. The original Supabase Storage snapshot covers the first batch only.

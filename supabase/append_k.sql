@@ -1,4 +1,4 @@
--- Run inside a transaction after checking R2 readback. This function is private
+-- Append one or more words. Run inside a transaction after checking R2 readback. This function is private
 -- to the import connection and never grants a new account access to the deck.
 create or replace function pg_temp.append_k(pack jsonb, prior_count integer, voice_count integer)
 returns integer language plpgsql set search_path='' as $$
@@ -6,7 +6,7 @@ declare
   added integer := jsonb_array_length(pack->'cards');
 begin
   lock table talesaurus.grade_words in share row exclusive mode;
-  if added is distinct from 100 or
+  if coalesce(added,0) < 1 or
      (select count(*) from talesaurus.grade_words where grade='K') <> prior_count or
      (select coalesce(max(ordinal),0) from talesaurus.grade_words where grade='K') <> prior_count
   then raise exception 'Unexpected deck size'; end if;

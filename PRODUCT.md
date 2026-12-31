@@ -72,7 +72,7 @@ The web pilot scope is in SCOPE.md. The research inventory and editorial method 
 
 ## Practice
 
-The app uses Listen & Find, Match the Pairs and Spell the Word in its daily practice. In the app, Listen & Find shows pictures alone and names each one after it is tapped, so reading cannot give the answer away. The other three activities stay in the offline review build. All six reuse a shared vocabulary library.
+The app uses Listen & Find, Match the Pairs and Spell the Word in its daily practice. In the app, Listen & Find shows pictures alone and names each one after it is tapped, so reading cannot give the answer away. Words that sound the same or share a definition are never offered together. The other three activities stay in the offline review build. All six reuse a shared vocabulary library.
 
 1. **Listen & Find.** Hear the word and select a card showing its illustration and spelling together. Replay freely. This combines the picture, word and listening variants.
 2. **Match the Pairs.** Match pictures to written words, starting with three pairs. Tap or drag in either direction. Move the whole card at its original size during a drag. A loose thread follows the pointer. Leave a colored cord between the two matched cards after a correct tap or drop.

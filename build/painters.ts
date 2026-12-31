@@ -21,8 +21,9 @@ export function painters(): Plugin {
       if (id !== '\0' + name) return;
       for (const file of [PLAN, ...FILES]) this.addWatchFile(resolve(file));
       const code = FILES.map((file) => readFileSync(file, 'utf8')).join('\n');
-      return `const plan = ${readFileSync(PLAN, 'utf8')};
-export function painters(canvas) {
+      return `const bundled = ${readFileSync(PLAN, 'utf8')};
+export function painters(canvas, added = {}) {
+const plan = { ...bundled, ...added };
 ${code}
 return { images, plan, sheetOf, stories, paintScene, pen };
 }`;
