@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -16,11 +17,15 @@ import { Icon, Mini, Sign, Spread } from './parts';
 import type { Game, Result } from './practice';
 import { Rope, RopeColors, type Point } from './Rope';
 import { go } from './route';
-import { play, stop } from './sound';
+import { play, stop, useSound } from './sound';
 import { settled, turnPage, usingKeyboard } from './turn';
 import { canSpell, choices, groups, letters, localDay, pairs, shuffled, type Card } from './words';
 
 const MISS = 1000;
+/** Time to look at the answer after its word has been heard. */
+const LOOK = 900;
+/** A clip that never ends must not hold the page. */
+const STUCK = 6000;
 
 interface StepProps {
   deck: readonly Card[];
@@ -107,6 +112,25 @@ function useSay(card: Card | undefined) {
   }, [card]);
 }
 
+/** Once the answer is right and its word has been heard, the page turns by itself. */
+function useTurn(done: boolean, next: () => void) {
+  const { playing } = useSound();
+  const turn = useEffectEvent(next);
+  useEffect(() => {
+    if (!done) return;
+    // Hearing the word again starts the wait again. A hidden page waits until he is back.
+    const go = () => {
+      if (!document.hidden) return turn();
+      document.addEventListener('visibilitychange', go, { once: true });
+    };
+    const timer = setTimeout(go, playing ? STUCK : LOOK);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', go);
+    };
+  }, [done, playing]);
+}
+
 function Listen({
   card,
   deck,
@@ -119,6 +143,7 @@ function Listen({
   const [wrong, setWrong] = useState<Card[]>([]);
   const [found, setFound] = useState(false);
   useSay(card);
+  useTurn(found, next);
   const last = wrong.at(-1);
   function choose(option: Card) {
     if (!settled() || found || wrong.includes(option)) return;
@@ -144,7 +169,6 @@ function Listen({
           <p className="say" role="status">
             {found ? `Yes, ${card.word}.` : last ? `That one is ${last.word}. Listen again.` : ''}
           </p>
-          <div className="after">{found && <Sign icon="next" label="Next" onClick={next} />}</div>
         </div>
       }
       right={options.map((option) => {
@@ -338,7 +362,7 @@ function Match(props: StepProps & { round: Card[]; cards: Card[]; seed: string }
   };
   // A wider board gets a thicker cord.
   const weight = Math.max(1, Math.min(1.6, size.width / 660));
-  const complete = joined.length === cards.length;
+  useTurn(joined.length === cards.length, next);
   return (
     <Spread
       page="match"
@@ -386,7 +410,6 @@ function Match(props: StepProps & { round: Card[]; cards: Card[]; seed: string }
                 ? `${joined.at(-1)?.card.word} matched.`
                 : ''}
           </p>
-          {complete && <Sign icon="next" label="Next" className="float" onClick={next} />}
         </div>
       }
     />
@@ -406,6 +429,7 @@ function Spell(props: StepProps & { card: Card; seed: string; sheets: Record<str
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const done = used.length === word.length;
   useSay(card);
+  useTurn(done, next);
   useEffect(() => () => clearTimeout(timer.current), []);
 
   function place(index: number) {
@@ -471,55 +495,51 @@ function Spell(props: StepProps & { card: Card; seed: string; sheets: Record<str
               </span>
             ))}
           </div>
-          {done ? (
-            <Sign icon="next" label="Next" onClick={next} />
-          ) : (
-            <div className="letters" ref={shelf}>
-              {tiles.map((ch, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  className={`paper letter ${used.includes(i) ? 'used' : ''} ${bad === i ? 'wrong' : ''}`}
-                  onPointerDown={(e) => {
-                    swallow.current = false;
-                    if (e.button !== 0 || !e.isPrimary) return;
-                    drag.current = { x: e.clientX, y: e.clientY, moved: false };
-                    e.currentTarget.setPointerCapture(e.pointerId);
-                  }}
-                  onPointerMove={(e) => {
-                    const start = drag.current;
-                    if (!start) return;
-                    const [dx, dy] = [e.clientX - start.x, e.clientY - start.y];
-                    if (!start.moved && Math.hypot(dx, dy) < 9) return;
-                    start.moved = true;
-                    e.currentTarget.style.transform = `translate(${dx}px, ${dy}px) rotate(3deg)`;
-                    e.currentTarget.classList.add('held');
-                  }}
-                  onPointerUp={(e) => {
-                    const start = drag.current;
-                    drag.current = null;
-                    e.currentTarget.style.transform = '';
-                    e.currentTarget.classList.remove('held');
-                    if (!start?.moved) return;
-                    swallow.current = true;
-                    const box = slots.current?.getBoundingClientRect();
-                    if (box && e.clientY < box.bottom + 24 && e.clientY > box.top - 60) place(i);
-                  }}
-                  onPointerCancel={(e) => {
-                    drag.current = null;
-                    e.currentTarget.style.transform = '';
-                    e.currentTarget.classList.remove('held');
-                  }}
-                  onClick={() => {
-                    if (swallow.current) swallow.current = false;
-                    else place(i);
-                  }}
-                >
-                  {ch}
-                </button>
-              ))}
-            </div>
-          )}
+          <div className="letters" ref={shelf}>
+            {tiles.map((ch, i) => (
+              <button
+                key={i}
+                type="button"
+                className={`paper letter ${used.includes(i) ? 'used' : ''} ${bad === i ? 'wrong' : ''}`}
+                onPointerDown={(e) => {
+                  swallow.current = false;
+                  if (e.button !== 0 || !e.isPrimary) return;
+                  drag.current = { x: e.clientX, y: e.clientY, moved: false };
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                }}
+                onPointerMove={(e) => {
+                  const start = drag.current;
+                  if (!start) return;
+                  const [dx, dy] = [e.clientX - start.x, e.clientY - start.y];
+                  if (!start.moved && Math.hypot(dx, dy) < 9) return;
+                  start.moved = true;
+                  e.currentTarget.style.transform = `translate(${dx}px, ${dy}px) rotate(3deg)`;
+                  e.currentTarget.classList.add('held');
+                }}
+                onPointerUp={(e) => {
+                  const start = drag.current;
+                  drag.current = null;
+                  e.currentTarget.style.transform = '';
+                  e.currentTarget.classList.remove('held');
+                  if (!start?.moved) return;
+                  swallow.current = true;
+                  const box = slots.current?.getBoundingClientRect();
+                  if (box && e.clientY < box.bottom + 24 && e.clientY > box.top - 60) place(i);
+                }}
+                onPointerCancel={(e) => {
+                  drag.current = null;
+                  e.currentTarget.style.transform = '';
+                  e.currentTarget.classList.remove('held');
+                }}
+                onClick={() => {
+                  if (swallow.current) swallow.current = false;
+                  else place(i);
+                }}
+              >
+                {ch}
+              </button>
+            ))}
+          </div>
           <p className="unseen" role="status">
             {done ? word + ' is spelled.' : bad !== null ? 'Try another letter.' : ''}
           </p>
