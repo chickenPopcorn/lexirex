@@ -11,6 +11,7 @@ The app lives in [src](../src). This folder keeps the private deck export and it
 | Sign-in, private media | `src/session.ts`, `src/library.ts` |
 | One learner's data for the pages | `src/learner.ts` |
 | Pages | `src/Sort.tsx`, `src/Games.tsx`, `src/pages.tsx` |
+| Rex eating a card, match cords | `src/bite.ts`, `src/Rope.tsx` |
 | Page turn, addresses, sound, animated paintings | `src/turn.ts`, `src/route.ts`, `src/sound.ts`, `src/Painting.tsx` |
 | Build steps and the preview's stand-in for Supabase | `build/` |
 
@@ -43,7 +44,7 @@ Sense IDs must match `^[a-z0-9._-]{1,96}$`. The exporter and the app reject othe
 ## Checks
 
 - `npm test` runs the word states, saving and media access, and the real SQL in embedded Postgres.
-- `npm run test:e2e` builds the app and drives it in Chromium with an invented deck and a pretend Supabase. It covers sign-in, swipes, undo, every game, offline use, conflicts, sign-out, reduced motion and five window sizes. Set `CHROMIUM_PATH` to use an installed Chrome.
+- `npm run test:e2e` builds the app and drives it in Chromium with an invented deck and a pretend Supabase. It covers sign-in, swipes, the Rex bite, the match cords, every game, offline use, conflicts, sign-out, reduced motion and six window sizes. Set `CHROMIUM_PATH` to use an installed Chrome.
 - `npm run lint` and `npm run format:check`.
 - `python3 -m unittest discover -s web/tests -v` checks release filtering on synthetic content.
 

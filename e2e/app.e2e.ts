@@ -151,62 +151,90 @@ test('swipe left feeds Rex, swipe right plants the word, and the page turns by i
   await expect.poll(() => [server.known('sunflower'), server.known('cat')]).toEqual([true, false]);
 });
 
-for (const [side, dx] of [
-  ['Rex', -200],
-  ['the seedling', 200],
-] as const)
-  test(`a released card flies from the hand straight to ${side}`, async ({ page, server }) => {
-    server.sort({});
-    await open(page, '#sort');
-    await settle(page);
-    await page.evaluate(() => {
-      const card = document.querySelector('#root .picture');
-      const path: number[] = [];
-      Object.assign(window, { path });
-      const look = () => {
-        if (!card?.isConnected) return;
-        const { left, width } = card.getBoundingClientRect();
-        path.push(left + width / 2);
-        requestAnimationFrame(look);
-      };
-      look();
-    });
-    const box = await page.locator('#root .picture').boundingBox();
-    const goal = await page
-      .locator(dx < 0 ? '#root .corner.rex' : '#root .corner.seed')
-      .boundingBox();
-    if (!box || !goal) throw Error('Nothing to measure');
-    await drag(page, dx);
-    await expect(headword(page)).toHaveAccessibleName('cat');
-    const path = await page.evaluate(() => (window as unknown as { path: number[] }).path);
-    const start = box.x + box.width / 2;
-    // The drag may pass Rex before the release, but the card never leaves the span of the gesture.
-    const reach = [start, start + dx, goal.x, goal.x + goal.width];
-    expect(Math.min(...path)).toBeGreaterThan(Math.min(...reach) - 20);
-    expect(Math.max(...path)).toBeLessThan(Math.max(...reach) + 20);
-    // It ends in the mouth or on the leaves, wherever the drag stopped.
-    const end = path.at(-1) ?? 0;
-    expect(end).toBeGreaterThan(goal.x - 90);
-    expect(end).toBeLessThan(goal.x + goal.width + 90);
-  });
-
-test('going back shows the last card again and a new answer replaces the old one', async ({
+test('Rex comes for the card, bites it, and finishes before the next word', async ({
   page,
   server,
 }) => {
   server.sort({});
   await open(page, '#sort');
   await settle(page);
+  const box = await page.locator('#root .picture').boundingBox();
+  if (!box) throw Error('No picture');
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  const peek = page.locator('.rex-peek');
+  const jaw = () =>
+    page.locator('.rex-peek .jaw').evaluate((node) => getComputedStyle(node).transform);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 40, y, { steps: 4 });
+  await expect(peek).toHaveCount(1);
+  const ajar = await jaw();
+  await page.mouse.move(x - 110, y, { steps: 4 });
+  expect(await jaw()).not.toBe(ajar);
+  // Turning back sends him away, and a short drag saves nothing.
+  await page.mouse.move(x + 20, y, { steps: 4 });
+  await expect(peek).toHaveCount(0);
+  await page.mouse.move(x - 40, y, { steps: 4 });
+  await page.mouse.up();
+  await expect(peek).toHaveCount(0);
+  expect(server.known('sunflower')).toBeUndefined();
+
+  await drag(page, -200);
+  const bite = page.locator('.bite.from-drag');
+  await expect(bite.locator('.chomp')).toHaveText('Chomp!');
+  await expect(bite.locator('.outgoing .fibers path')).toHaveCount(1);
+  await expect(bite.locator(':scope > .paper-bit')).toHaveCount(11);
+  await expect
+    .poll(() => bite.locator('.outgoing').evaluate((node) => getComputedStyle(node).clipPath))
+    .toContain('path(');
+  await expect(page.locator('#root .picture')).toHaveCSS('visibility', 'hidden');
+  await expect(headword(page)).toHaveAccessibleName('cat');
+  await expect(page.locator('.bite, .rex-peek')).toHaveCount(0);
+  await expect.poll(() => server.known('sunflower')).toBe(true);
+
+  // Leaving in the middle of a bite keeps the answer and the new page.
+  await settle(page);
   await page.keyboard.press('ArrowLeft');
-  await expect(headword(page)).toHaveAccessibleName('cat');
+  await expect(page.locator('.bite')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Home', exact: true }).click();
+  await expect(sheet(page, 'home')).toBeVisible();
+  await expect(page.locator('.bite')).toHaveCount(0);
+  await expect.poll(() => server.known('cat')).toBe(true);
+  await expect(sheet(page, 'home')).toBeVisible();
+});
+
+test('a released card flies from the hand straight to the seedling', async ({ page, server }) => {
+  const dx = 200;
+  server.sort({});
+  await open(page, '#sort');
   await settle(page);
-  await page.getByRole('button', { name: 'Go back one word' }).click();
-  await expect(headword(page)).toHaveAccessibleName('sunflower');
-  expect(server.known('sunflower')).toBe(true);
-  await settle(page);
-  await page.getByRole('button', { name: 'Learn it' }).click();
+  await page.evaluate(() => {
+    const card = document.querySelector('#root .picture');
+    const path: number[] = [];
+    Object.assign(window, { path });
+    const look = () => {
+      if (!card?.isConnected) return;
+      const { left, width } = card.getBoundingClientRect();
+      path.push(left + width / 2);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  const box = await page.locator('#root .picture').boundingBox();
+  const goal = await page.locator('#root .corner.seed').boundingBox();
+  if (!box || !goal) throw Error('Nothing to measure');
+  await drag(page, dx);
   await expect(headword(page)).toHaveAccessibleName('cat');
-  await expect.poll(() => server.known('sunflower')).toBe(false);
+  const path = await page.evaluate(() => (window as unknown as { path: number[] }).path);
+  const start = box.x + box.width / 2;
+  // The card never leaves the span of the gesture.
+  const reach = [start, start + dx, goal.x, goal.x + goal.width];
+  expect(Math.min(...path)).toBeGreaterThan(Math.min(...reach) - 20);
+  expect(Math.max(...path)).toBeLessThan(Math.max(...reach) + 20);
+  // It ends on the leaves, wherever the drag stopped.
+  const end = path.at(-1) ?? 0;
+  expect(end).toBeGreaterThan(goal.x - 90);
+  expect(end).toBeLessThan(goal.x + goal.width + 90);
 });
 
 test('fast keys sort one card for each page', async ({ page, server }) => {
@@ -284,16 +312,38 @@ test('matching says no gently, and a cord can be dragged', async ({ page, server
   await settle(page);
   const picture = (word: string) => page.getByRole('button', { name: 'A painted ' + word });
   const name = (word: string) => page.getByRole('button', { name: word, exact: true });
+  // Measured at rest. A miss rocks both cards, and the drag below may start while they still move.
+  const [from, to] = [await picture('cat').boundingBox(), await name('cat').boundingBox()];
+  if (!from || !to) throw Error('Nothing to drag');
   await picture('cat').click();
   await name('moon').click();
   await expect(picture('cat')).toHaveClass(/wrong/);
   await expect(page.locator('#root [role=status]').first()).toHaveText('Not a pair. Try again.');
-  await picture('cat').dragTo(name('cat'));
+  const start = [from.x + from.width / 2, from.y + from.height / 2] as const;
+  await page.mouse.move(...start);
+  await page.mouse.down();
+  await page.mouse.move(start[0] + 150, start[1] + 40, { steps: 5 });
+  // The whole card follows the hand above the others, on a loose cord.
+  await expect(page.locator('#root .rope.loose')).toHaveCount(1);
+  await expect(picture('cat')).toHaveCSS('z-index', '4');
+  const held = await picture('cat').boundingBox();
+  expect(Math.round((held?.x ?? 0) - from.x)).toBe(150);
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 5 });
+  await page.mouse.up();
   await expect(name('cat')).toHaveClass(/right/);
+  await expect(page.locator('#root .rope.loose')).toHaveCount(0);
+  await expect(page.locator('#root .rope.tied')).toHaveCount(1);
+  // The card glides back to its own place.
+  await expect.poll(async () => (await picture('cat').boundingBox())?.x).toBeCloseTo(from.x, 0);
+  // The cord reaches from one card to the other.
+  const cord = await page.locator('#root .rope.tied').boundingBox();
+  expect(cord?.x).toBeLessThan(from.x + from.width);
+  expect((cord?.x ?? 0) + (cord?.width ?? 0)).toBeGreaterThan(to.x);
   await name('moon').click();
   await picture('moon').click();
   await picture('apple').click();
   await name('apple').click();
+  await expect(page.locator('#root .rope.tied')).toHaveCount(3);
   await page.getByRole('button', { name: 'Next' }).click();
   await expect
     .poll(() => server.results('match'))
@@ -440,6 +490,7 @@ for (const [name, viewport] of [
   ['small phone', { width: 320, height: 640 }],
   ['tablet', { width: 768, height: 1024 }],
   ['small laptop', { width: 1180, height: 700 }],
+  ['narrow window', { width: 1003, height: 822 }],
 ] as const)
   test.describe(name, () => {
     test.use({ viewport });

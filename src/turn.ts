@@ -24,7 +24,8 @@ function copy(sheet: HTMLElement, side: Side): HTMLElement {
     const from = painted[i];
     if (from && !from.hidden) canvas.getContext('2d')?.drawImage(from, 0, 0);
   });
-  out.querySelectorAll('[id]').forEach((node) => node.removeAttribute('id'));
+  // The cords still need their yarn colors.
+  out.querySelectorAll('[id]:not(defs *)').forEach((node) => node.removeAttribute('id'));
   Object.assign(out.style, {
     position: 'absolute',
     margin: '0',
