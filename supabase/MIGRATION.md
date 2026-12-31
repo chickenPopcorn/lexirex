@@ -1,9 +1,10 @@
 # Database migrations
 
-Migrations 001 to 007 and `rollback.sql` keep the names they were applied with. [008](migrations/008_talesaurus.sql) renames the schema, saved-progress table, API and Storage bucket from `lexirex` to `talesaurus`. A fresh project applies 001 to 008 in order. The current client needs 008.
+Migrations 001 to 007 and `rollback.sql` keep the names they were applied with. [008](migrations/008_talesaurus.sql) renames the schema, saved-progress table, API and Storage bucket from `lexirex` to `talesaurus`. A fresh project applies 001 to 008 in order, then 010. The current client needs 010.
 
 - [Relational v0 migration](#relational-v0-migration), already applied to the live project
 - [Rename cutover](#rename-cutover)
+- [Daily practice](#daily-practice)
 
 ## Relational v0 migration
 
@@ -140,3 +141,39 @@ The old buckets, Worker, GitHub variables, redirect URL and DNS record remain. R
 - **After step 11:** run the database rollback, then restore the old client as above. The old functions and policies return with it.
 
 **Database rollback.** The new client and Worker stop working once this commits. In one transaction run [rollback_008.sql](rollback_008.sql), repeat the step 1 queries, then COMMIT. It renames the same tables back, so edits made after 008 are kept, and it aborts on any difference. It leaves the `talesaurus` bucket and its objects in place with no client access. 008 can then be applied again.
+
+## Daily practice
+
+[010](migrations/010_daily_practice.sql) lets a word become Learned after three good days, and lets the daily practice size follow the learner. It needs 008. 007 and 009 can be applied or not. It changes:
+
+- `practice_sessions.day`, the learner's own calendar day for a finished round. Older rounds get the UTC date of their upload.
+- `talesaurus_finish` takes an optional `day`. Without one it uses the current UTC date. A day more than 60 days back or more than one day ahead fails with code `22008`. Retrying cannot fix that, so the client must not leave such a round blocking its queue.
+- `talesaurus_practice` returns `[day, right, finished]` for each word and day, from Listen and Match only.
+- `learners.practice` and its version hold a size of 5, 10 or 15. It syncs as the field `practice`, with the same conflict rules as `grade`.
+
+Apply it before the new client ships. Old clients keep working, because their four-argument calls and the `lexirex_*` wrappers reach the new function and the sync reply gains a field only once a size is chosen. The new client needs 010.
+
+**Apply.** Save a backup first. Run the file once with ROLLBACK, then again with COMMIT, using a privileged connection.
+
+```sh
+psql -v ON_ERROR_STOP=1 -c 'begin' -f supabase/migrations/010_daily_practice.sql -c 'rollback'
+psql -v ON_ERROR_STOP=1 -c 'begin' -f supabase/migrations/010_daily_practice.sql -c 'commit'
+```
+
+If a lock is not free within five seconds it aborts with nothing changed. A round caught behind the locks may fail once, and the client sends it again.
+
+**Verify.** The first two columns must be true and the third false. The counts must match the same counts taken before.
+
+```sql
+select to_regprocedure('public.talesaurus_finish(uuid,uuid,text,jsonb)') is null as one_finish,
+       has_function_privilege('authenticated','public.talesaurus_finish(uuid,uuid,text,jsonb,date)','execute')
+         and has_function_privilege('authenticated','public.talesaurus_practice(uuid)','execute') as signed_in,
+       has_function_privilege('anon','public.talesaurus_finish(uuid,uuid,text,jsonb,date)','execute')
+         or has_function_privilege('anon','public.talesaurus_practice(uuid)','execute') as anon,
+       (select count(*) from talesaurus.learners) as learners,
+       (select count(*) from talesaurus.learner_word_progress) as words,
+       (select count(*) from talesaurus.practice_sessions) as rounds,
+       (select count(*) from talesaurus.practice_attempts) as attempts;
+```
+
+**Roll back.** Redeploy the old client, then run [rollback_010.sql](rollback_010.sql) the same way, once with ROLLBACK and once with COMMIT. It restores the functions and columns 008 left and keeps every round, attempt and known word. It drops the day of each round and the practice size, so save those columns first if they matter. Applying 010 again fills each day from the upload time. It stops if a later migration added a column to the learner or practice tables. Run it before `rollback_008.sql`, which refuses to run while 010 is in place.

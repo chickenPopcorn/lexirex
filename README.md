@@ -10,7 +10,9 @@ Talesaurus is a vocabulary web app prototype for early readers. The goal is to h
 
 [Setup, sync and verification](web/README.md) · [Local asset library](assets/README.md)
 
-Use Node 22+, Python 3.11+ and `npm ci`. Run `npm start` for the local 100-word preview with the private assets installed. `npm run build` produces the separate web shell without the private library. Choose the level once to start its full deck with US English audio.
+An open picture book in the browser. Swipe a card left to feed Rex a word you know, or right to plant one to learn. A few of those words come back each day to hear, match and spell. Three good days make a word yours.
+
+Use Node 22+, Python 3.11+ and `npm ci`. Run `npm start` for the local preview with the private assets installed. `npm run build` produces the web shell without the private library.
 
 ## Original example activity
 

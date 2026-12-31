@@ -100,7 +100,7 @@ components:
 
 ## Overview
 
-One word, one watercolor and a spoken meaning or a verified book sentence. The parent approved the quiet, naturalistic card with leaf-tipped arrows outside the paper. Its reference is the breathing room, botanical watercolor and typography in the [publisher’s preview of Our Little Adventures](https://bluestarpress.com/products/our-little-adventures). Draw original scenes. The humor comes from a small discovery such as rabbit ears peeking over a balloon basket. Keep the dinosaur identity peripheral.
+The signed-in app is [one open picture book](#the-open-book). The word paintings are the heroes and very little else is on the page. One word, one watercolor and a spoken meaning or a verified book sentence. The parent approved the quiet, naturalistic card with leaf-tipped arrows outside the paper. Its reference is the breathing room, botanical watercolor and typography in the [publisher’s preview of Our Little Adventures](https://bluestarpress.com/products/our-little-adventures). Draw original scenes. The humor comes from a small discovery such as rabbit ears peeking over a balloon basket. Keep the dinosaur identity peripheral.
 
 The approved references are the Learn page and the individual **Listen & Find** cards. Use the YAML above for their type, color, geometry and spacing. The [shared paper styles](design/paper-card.css) define the exact shadows and motion. Other activities are being reviewed individually.
 
@@ -132,6 +132,8 @@ Use the named faces in the frontmatter. The prototype aliases them as Book, Phon
 
 ## Layout
 
+The card rules in this list describe the offline review decks. The app follows [the open book](#the-open-book).
+
 - Center a single card. At normal heights its width is the smaller of available space and `clamp(490px, 68svh, 655px)`. Leave room on both sides for navigation.
 - Show dictionary divisions permanently on the Learn and Review headword using [the shared renderer](design/word-breaks.js) and [moss middle dots](design/word-breaks.css). Set the dots in the same book face, with no extra spaces. Use the undivided spelling for accessible names, audio, example text and practice. The heading stays still during speech.
 - For a sense that needs context, place the short phrase on the same baseline as the target. Use secondary ink at about two thirds of the target size for the surrounding words. Let the phrase wrap between words while keeping the target intact. Only the target plays its pronunciation.
@@ -139,6 +141,20 @@ Use the named faces in the frontmatter. The prototype aliases them as Book, Phon
 - Fit the entire illustration inside a `clamp(173px, 32svh, 324px)` area and use multiply over the paper. Preserve the edges of wings, ears and small objects. In short landscape layouts the picture sits left and the text sits right.
 - At widths up to 525px use 12px page gutters, 22px horizontal card padding, a 49–70px word, 20–25px sentence and 17px source. Let the illustration use the smaller of 30svh and 54vw.
 - Center each navigation arrow just outside its side edge when there is room. Keep the card count below. On narrow screens place arrows and count together underneath. Allow 80 × 64px side targets, 80 × 56px below. Check 375 × 667, 390 × 844, 768 × 1024, 844 × 390 and desktop.
+
+### The open book
+
+The app is designed for a web browser first. Every page is a spread of the same painted book on linen, in [style.css](src/style.css).
+
+- **Book.** [One painting](design/ui/book.webp) carries the green cloth cover, the thick stack of page edges and the curved pages. The sheet lies on its page area, inset 4.42% top, 5.30% right, 12.08% bottom and 5.15% left. The spread is at most 1210px wide and 760px high.
+- **Header.** The painted wordmark, one leaf for each of today's words during practice, and Home, My words and Grown-ups.
+- **Pages.** One idea on each side. The painting usually sits left and the words right. Keep empty space empty.
+- **Page turn.** Every change of page turns a real leaf about the spine in 640ms. Its front is the page being left and its back is the page arriving. The cover stays still. Going back turns the other way.
+- **Sorting.** The picture is a loose card on the left page. Rex stands in the lower left corner and a seedling grows in the lower right. The one it approaches grows with the distance. On release the card flies into his mouth or onto the leaves, Rex sits down full, and the page turns. The first two cards name the two directions in words. After that the pictures are enough.
+- **Icons.** One painted set in dark eucalyptus green: bird to listen, twig to go on or back, book, key, burrow, sprout, leaf and moon. Do not mix in line icons.
+- **Depth.** Anything he can tap is a raised piece of paper with a visible edge. Plain text is never raised. The chosen number tile is pressed in. Progress in Grown-ups is five stacks of cards with one stripe for each card.
+- **Smaller windows.** Below 800px of height everything tightens. Below 900px of width the book becomes one sheet of the same paper and pages change without a turn. Check 1440 × 900, 1180 × 700, 768 × 1024, 390 × 844 and 320 × 640.
+- **Reduced motion.** Cards, pages and paintings change without movement.
 
 ## Elevation & Depth
 
