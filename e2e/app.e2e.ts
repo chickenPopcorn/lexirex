@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test as base, type Page } from '@playwright/test';
+import { expect, test as base, type Locator, type Page } from '@playwright/test';
 import { WORDS, fakeServer, signedIn, type FakeServer } from './fake-supabase';
 
 const test = base.extend<{ server: FakeServer; problems: string[] }>({
@@ -38,6 +38,13 @@ async function drag(page: Page, dx: number, dy = 0) {
 /** The word behind a picture. The fixture names it in the description. */
 const named = (label: string | null) => label?.replace('A painted ', '') ?? '';
 
+/** Finish a game's page, then wait for the page to turn by itself. */
+async function turns(page: Page, answer: () => Promise<void>) {
+  await page.locator('#root .sheet').evaluate((node) => (node.dataset.old = ''));
+  await answer();
+  await expect(page.locator('#root .sheet[data-old]')).toHaveCount(0);
+}
+
 /** Finish today's practice without a slip, unless one is asked for. */
 async function practiceAll(page: Page, slip = false) {
   let slipped = !slip;
@@ -60,20 +67,19 @@ async function practiceAll(page: Page, slip = false) {
         );
         await expect(rows.nth(wrong)).toHaveAttribute('aria-disabled', 'true');
       }
-      await rows.nth(right).click();
-      await page.getByRole('button', { name: 'Next' }).click();
+      await turns(page, () => rows.nth(right).click());
     } else if (page_.includes('p-match')) {
       const pictures = page.locator('#root .of-picture');
-      for (let i = 0; i < (await pictures.count()); i++) {
-        const word = named(await pictures.nth(i).getAttribute('aria-label'));
-        await pictures.nth(i).click();
-        await page.locator('#root .of-name', { hasText: word }).click();
-      }
-      await page.getByRole('button', { name: 'Next' }).click();
+      await turns(page, async () => {
+        for (let i = 0, n = await pictures.count(); i < n; i++) {
+          const word = named(await pictures.nth(i).getAttribute('aria-label'));
+          await pictures.nth(i).click();
+          await page.locator('#root .of-name', { hasText: word }).click();
+        }
+      });
     } else if (page_.includes('p-spell')) {
       const word = named(await page.locator('#root .painting img').getAttribute('alt'));
-      await page.keyboard.type(word);
-      await page.getByRole('button', { name: 'Next' }).click();
+      await turns(page, () => page.keyboard.type(word));
     } else throw Error('Unexpected page ' + page_);
     await settle(page);
   }
@@ -262,7 +268,86 @@ test('the last card leads to the two piles, then to practice', async ({ page, se
   await expect(sheet(page, 'listen')).toBeVisible();
 });
 
+test('a right answer turns the page by itself once the word is heard', async ({ page, server }) => {
+  server.sort({ cat: false, moon: false });
+  await listenIn(page);
+  await open(page, '#practice');
+  await settle(page);
+  const word = await playedWord(page);
+  const rows = page.locator('#root .row');
+  const right = page.getByRole('button', { name: 'A painted ' + word });
+  await page.locator('#root .sheet').evaluate((node) => (node.dataset.old = ''));
+  const first = page.locator('#root .sheet[data-old]');
+  // A wrong answer stays on the page.
+  await rows
+    .and(page.locator(`:not([aria-label="A painted ${word}"])`))
+    .first()
+    .click();
+  await page.waitForTimeout(1600);
+  await expect(first).toHaveCount(1);
+  await right.click();
+  await expect(right).toHaveClass(/right/);
+  await expect(page.getByRole('button', { name: 'Next' })).toHaveCount(0);
+  // Hearing the word again starts the wait again.
+  await page.waitForTimeout(700);
+  await page.getByRole('button', { name: 'Hear the word again' }).click();
+  await page.waitForTimeout(700);
+  await expect(first).toHaveCount(1);
+  await expect(first).toHaveCount(0);
+  await expect(sheet(page, 'listen')).toBeVisible();
+  // Leaving during the wait stays left.
+  await settle(page);
+  await page.getByRole('button', { name: 'A painted ' + (await playedWord(page)) }).click();
+  await page.getByRole('button', { name: 'Home', exact: true }).click();
+  await page.waitForTimeout(1800);
+  await expect(sheet(page, 'home')).toBeVisible();
+});
+
+test('a picture keeps the paper of its card after an answer', async ({ page, server }) => {
+  server.sort({ cat: false });
+  await listenIn(page);
+  await open(page, '#practice');
+  await settle(page);
+  const word = await playedWord(page);
+  /** How far the corner of the picture is from the bare card beside it, from 0 to 255. */
+  const seam = async (row: Locator) => {
+    const [card, art] = [
+      await row.boundingBox(),
+      await row.locator('.art img:last-child').boundingBox(),
+    ];
+    if (!card || !art) throw Error('No picture');
+    const at = (x: number) =>
+      page.screenshot({ clip: { x, y: art.y + 3, width: 8, height: 8 }, animations: 'disabled' });
+    const shots = [await at(art.x + 2), await at(art.x - 14)].map((png) => png.toString('base64'));
+    return page.evaluate(async (images) => {
+      const tones = await Promise.all(
+        images.map(async (image) => {
+          const bytes = Uint8Array.from(atob(image), (ch) => ch.charCodeAt(0));
+          const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+          const pen = new OffscreenCanvas(8, 8).getContext('2d');
+          pen?.drawImage(bitmap, 0, 0, 8, 8);
+          const data = pen?.getImageData(0, 0, 8, 8).data ?? [];
+          // White paper differs from the card most in blue.
+          return [...data].filter((_, i) => i % 4 === 2).reduce((a, b) => a + b, 0) / 64;
+        }),
+      );
+      return Math.abs((tones[0] ?? 0) - (tones[1] ?? 255));
+    }, shots);
+  };
+  const right = page.locator(`#root .row[aria-label="A painted ${word}"]`);
+  const other = page.locator(`#root .row:not([aria-label="A painted ${word}"])`).first();
+  expect(await seam(other)).toBeLessThan(5);
+  await other.click();
+  await page.waitForTimeout(350);
+  expect(await seam(other)).toBeLessThan(5);
+  await right.click();
+  await page.waitForTimeout(350);
+  expect(await seam(right)).toBeLessThan(5);
+});
+
 test('a day of practice gives leaves only for words without a slip', async ({ page, server }) => {
+  // Every page waits for its word before it turns.
+  test.slow();
   server.sort({ cat: false, moon: false, apple: false, boat: false, fish: true });
   await listenIn(page);
   await open(page, '#home');
@@ -285,6 +370,8 @@ test('a day of practice gives leaves only for words without a slip', async ({ pa
 });
 
 test('the third good day finishes a word', async ({ page, server }) => {
+  // Every page waits for its word before it turns.
+  test.slow();
   server.sort({ cat: false, moon: false });
   server.practiced('cat', ['2027-01-01', '2027-01-02']);
   await page.clock.setSystemTime(new Date('2027-01-05T18:30:00'));
@@ -304,9 +391,10 @@ test('matching says no gently, and a cord can be dragged', async ({ page, server
   for (let i = 0; i < 3; i++) {
     await settle(page);
     const word = await playedWord(page);
-    await page.getByRole('button', { name: 'A painted ' + word }).click();
-    await page.evaluate(() => ((window as unknown as { heard: string[] }).heard.length = 0));
-    await page.getByRole('button', { name: 'Next' }).click();
+    await turns(page, async () => {
+      await page.getByRole('button', { name: 'A painted ' + word }).click();
+      await page.evaluate(() => ((window as unknown as { heard: string[] }).heard.length = 0));
+    });
   }
   await expect(sheet(page, 'match')).toBeVisible();
   await settle(page);
@@ -344,7 +432,7 @@ test('matching says no gently, and a cord can be dragged', async ({ page, server
   await picture('apple').click();
   await name('apple').click();
   await expect(page.locator('#root .rope.tied')).toHaveCount(3);
-  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(sheet(page, 'spell')).toBeVisible();
   await expect
     .poll(() => server.results('match'))
     .toEqual(['cat no', 'cat yes', 'moon yes', 'apple yes']);
@@ -358,14 +446,12 @@ test('spelling takes taps, drops and typed letters, repeated letters included', 
   await listenIn(page);
   await open(page, '#practice');
   await settle(page);
-  await page.getByRole('button', { name: 'A painted apple' }).click();
-  await page.getByRole('button', { name: 'Next' }).click();
+  await turns(page, () => page.getByRole('button', { name: 'A painted apple' }).click());
   await settle(page);
   for (const word of await page.locator('#root .of-name').allTextContents()) {
     await page.getByRole('button', { name: 'A painted ' + word }).click();
     await page.getByRole('button', { name: word, exact: true }).click();
   }
-  await page.getByRole('button', { name: 'Next' }).click();
   await expect(sheet(page, 'spell')).toBeVisible();
   await settle(page);
   const letter = (ch: string) => page.locator('#root .letter:not(.used)', { hasText: ch }).first();
@@ -380,7 +466,7 @@ test('spelling takes taps, drops and typed letters, repeated letters included', 
   await expect(filled).toHaveText(['a', 'p', 'p']);
   await page.keyboard.type('le');
   await expect(page.locator('#root [role=status]').first()).toHaveText('apple is spelled.');
-  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(sheet(page, 'done')).toBeVisible();
   await expect.poll(() => server.results('spell')).toEqual(['apple no', 'apple yes']);
 });
 

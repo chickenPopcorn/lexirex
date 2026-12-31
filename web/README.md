@@ -44,7 +44,7 @@ Sense IDs must match `^[a-z0-9._-]{1,96}$`. The exporter and the app reject othe
 ## Checks
 
 - `npm test` runs the word states, saving and media access, and the real SQL in embedded Postgres.
-- `npm run test:e2e` builds the app and drives it in Chromium with an invented deck and a pretend Supabase. It covers sign-in, swipes, the Rex bite, the match cords, every game, the full word list, offline use, conflicts, sign-out, reduced motion and six window sizes. Set `CHROMIUM_PATH` to use an installed Chrome.
+- `npm run test:e2e` builds the app and drives it in Chromium with an invented deck and a pretend Supabase. It covers sign-in, swipes, the Rex bite, the match cords, every game and its automatic page turn, the full word list, offline use, conflicts, sign-out, reduced motion and six window sizes. Set `CHROMIUM_PATH` to use an installed Chrome.
 - `npm run lint` and `npm run format:check`.
 - `python3 -m unittest discover -s web/tests -v` checks release filtering on synthetic content.
 

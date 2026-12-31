@@ -704,9 +704,6 @@ cite {
   color: var(--action) !important;
   font-size: 29px;
 }
-.after {
-  height: 116px;
-}
 .p-listen .right {
   gap: 20px;
 }
@@ -720,6 +717,8 @@ cite {
   inset: 12px;
   display: grid;
   place-items: center;
+  /* Moving or fading this box cuts the picture off from the card, so the box itself blends. */
+  mix-blend-mode: multiply;
   transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 .art img {
@@ -891,12 +890,6 @@ cite {
 }
 .tile:not(.right) {
   cursor: grab;
-}
-.float {
-  position: absolute !important;
-  z-index: 4;
-  left: calc(50% - 68px);
-  bottom: 0;
 }
 
 /* Spell */
@@ -1445,9 +1438,6 @@ cite {
     width: 134px;
     height: 118px;
   }
-  .after {
-    height: 92px;
-  }
   .ask {
     gap: 20px;
   }
@@ -1901,9 +1891,6 @@ cite {
     min-height: 34px;
     font-size: 24px;
   }
-  .after {
-    height: 82px;
-  }
   .p-listen .right {
     gap: 14px;
   }
@@ -1925,11 +1912,7 @@ cite {
     inset: auto;
     grid-template-columns: 38% 1fr 42%;
     height: 440px;
-    margin: 20px 14px 110px;
-  }
-  .float {
-    left: calc(50% - 50px);
-    bottom: -100px;
+    margin: 20px 14px;
   }
   .work {
     gap: 30px;
