@@ -26,7 +26,7 @@ Use spoken US definitions until both a checked sentence and its audio are availa
 4. **Practice** takes 10 words a day from the words to learn, or 5 or 15 when a grown-up changes it. Words in progress come first and the longest wait leads. Groups of two or three words go through Listen, Match and Spell.
 5. **Good night** shows the leaves earned that day. Practice then rests until tomorrow. Sorting stays open.
 6. **My words** shows each group of words. Looking at a word never changes it.
-7. **Grown-ups** shows progress, the words that need help, the daily size, a way to move a known word back, and the account.
+7. **Grown-ups** shows progress, the words that need help, the daily size, a way to move a known word back, and the account. A tap on a stack lists the words in it. Another button lists every word from A to Z with its state. Looking at these lists never changes a word.
 
 ### Word states
 
