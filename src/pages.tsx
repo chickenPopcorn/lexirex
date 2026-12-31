@@ -1,12 +1,12 @@
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import rexOpen from '../design/ui/rex-open.webp';
 import rexRead from '../design/ui/rex-read.webp';
 import rexSleep from '../design/ui/rex-sleep.webp';
 import wash from '../design/ui/wash-sage.webp';
 import { SIZES, type Learner, type View } from './learner';
 import { Painting } from './Painting';
-import { Icon, Mini, Sign, Spread } from './parts';
-import { go, type Shelf as ShelfName } from './route';
+import { Icon, Leaves, Mini, Sign, Spread } from './parts';
+import { go, type Listed, type Shelf as ShelfName } from './route';
 import { WordText, count, useNarration } from './Sort';
 import { turnPage } from './turn';
 import type { Card, Status } from './words';
@@ -86,6 +86,20 @@ const NAMES: Record<Status, string> = {
   learning: 'Learning',
   learned: 'Learned',
   know: 'I know',
+};
+/** The picture that stands for each state, on the stacks and in the full list. */
+const FACE: Record<Status, ReactNode> = {
+  new: null,
+  todo: <Icon name="sprout" />,
+  learning: <Icon name="leaf" />,
+  learned: (
+    <span className="three">
+      <Icon name="leaf" />
+      <Icon name="leaf" />
+      <Icon name="leaf" />
+    </span>
+  ),
+  know: <img src={rexOpen} alt="" draggable={false} />,
 };
 const EMPTY: Record<ShelfName, string> = {
   know: 'Swipe a card to Rex',
@@ -235,6 +249,96 @@ export const FixShelf = ({ learner, view }: { learner: Learner; view: View }) =>
   />
 );
 
+const ROWS = 9;
+
+/** For a parent: every word from A to Z, or every word in one state. Looking never changes a word. */
+export function WordList({ view, list, at }: { view: View; list: Listed; at: number }) {
+  const all = list === 'all';
+  const from = all ? view.deck : view.by[list];
+  const cards = useMemo(() => [...from].sort((a, b) => a.word.localeCompare(b.word)), [from]);
+  const openings = Math.max(1, Math.ceil(cards.length / (ROWS * 4)));
+  const now = Math.min(at, openings - 1);
+  const first = now * ROWS * 4;
+  const column = (start: number) => (
+    <ul>
+      {cards.slice(start, start + ROWS).map((card) => {
+        const state = view.states.get(card.id);
+        const status = state?.status ?? 'new';
+        return (
+          <li key={card.id}>
+            <button type="button" className="entry" onClick={() => open(card)}>
+              <span className="paper">
+                <img src={card.src} alt="" draggable={false} loading="lazy" />
+              </span>
+              <b>{card.word}</b>
+              {all && <span className={'state ' + status}>{NAMES[status]}</span>}
+              {status === 'learning' ? (
+                <Leaves count={state?.leaves ?? 0} />
+              ) : (
+                all && <span className="mark">{FACE[status]}</span>
+              )}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+  return (
+    <Spread
+      page="list"
+      left={
+        <>
+          <h1>
+            {all ? 'All words' : NAMES[list]} <em>{cards.length}</em>
+          </h1>
+          {cards.length ? (
+            <div className="entries">
+              {column(first)}
+              {column(first + ROWS)}
+            </div>
+          ) : (
+            <p>No words here right now.</p>
+          )}
+          <Sign
+            icon="back"
+            label={now ? 'Earlier words' : 'Back'}
+            size="small"
+            className="back-one"
+            onClick={() => go(now ? { page: 'list', list, at: now - 1 } : { page: 'grown-ups' })}
+          />
+        </>
+      }
+      right={
+        <>
+          {all && (
+            <ul className="legend" aria-hidden="true">
+              {(['todo', 'learning', 'learned', 'know'] as const).map((status) => (
+                <li key={status}>
+                  <span className="mark">{FACE[status]}</span>
+                  {NAMES[status]}
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="entries">
+            {column(first + ROWS * 2)}
+            {column(first + ROWS * 3)}
+          </div>
+          {now < openings - 1 && (
+            <Sign
+              icon="next"
+              label="More words"
+              size="small"
+              className="more"
+              onClick={() => go({ page: 'list', list, at: now + 1 })}
+            />
+          )}
+        </>
+      }
+    />
+  );
+}
+
 /** Looking at a word never changes it. */
 export function WordPage({ learner, card }: { learner: Learner; card: Card }) {
   useNarration(card);
@@ -261,42 +365,36 @@ export function WordPage({ learner, card }: { learner: Learner; card: Card }) {
   );
 }
 
-/** One stack of cards for each state. Each stripe is one card until the tallest stack gets too high. */
+/** One stack of cards for each state. Each stripe is one card until the tallest stack gets too high.
+    A tap lists the words in the stack. */
 function Stacks({ view }: { view: View }) {
   const order: Status[] = ['new', 'todo', 'learning', 'learned', 'know'];
   const most = Math.max(1, ...order.map((status) => view.by[status].length));
   const thick = Math.min(14, 128 / most);
-  const face: Record<Status, ReactNode> = {
-    new: null,
-    todo: <Icon name="sprout" />,
-    learning: <Icon name="leaf" />,
-    learned: (
-      <span className="three">
-        <Icon name="leaf" />
-        <Icon name="leaf" />
-        <Icon name="leaf" />
-      </span>
-    ),
-    know: <img src={rexOpen} alt="" draggable={false} />,
-  };
   return (
     <ul className="stacks">
       {order.map((status) => {
         const n = view.by[status].length;
         return (
           <li key={status} className={n ? '' : 'none'}>
-            <strong>{n}</strong>
-            <span className="stack" aria-hidden="true">
-              <i className="paper">{face[status]}</i>
-              <i
-                className="side"
-                style={{
-                  height: n && Math.max(6, Math.round(n * thick)),
-                  '--card': Math.max(4, thick) + 'px',
-                }}
-              />
-            </span>
-            <b>{NAMES[status]}</b>
+            <button
+              type="button"
+              disabled={!n}
+              onClick={() => go({ page: 'list', list: status, at: 0 })}
+            >
+              <strong>{n}</strong>
+              <span className="stack" aria-hidden="true">
+                <i className="paper">{FACE[status]}</i>
+                <i
+                  className="side"
+                  style={{
+                    height: n && Math.max(6, Math.round(n * thick)),
+                    '--card': Math.max(4, thick) + 'px',
+                  }}
+                />
+              </span>
+              <b>{NAMES[status]}</b>
+            </button>
           </li>
         );
       })}
@@ -370,6 +468,13 @@ export function GrownUps(props: { learner: Learner; view: View; onSignOut: () =>
             {by.know.length + by.learned.length} of {deck.length} words finished
           </h1>
           <Stacks view={view} />
+          <button
+            type="button"
+            className="paper line"
+            onClick={() => go({ page: 'list', list: 'all', at: 0 })}
+          >
+            See all {deck.length} words
+          </button>
           <h2>In practice</h2>
           {by.learning.length ? (
             <div className="grid five">

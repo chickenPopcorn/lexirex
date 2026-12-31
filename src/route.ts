@@ -2,12 +2,16 @@
 import { useEffect, useState } from 'react';
 import { stop } from './sound';
 import { turnPage } from './turn';
-import type { Status } from './words';
+import { STATUSES, type Status } from './words';
 
 export type Shelf = Exclude<Status, 'new'>;
+/** The words a grown-up can list. */
+export type Listed = Status | 'all';
 export type Route =
   | { page: 'home' | 'sort' | 'sorted' | 'practice' | 'done' | 'words' | 'grown-ups' | 'fix' }
   | { page: 'shelf'; shelf: Shelf }
+  /** One opening of a long list. The first is 0. */
+  | { page: 'list'; list: Listed; at: number }
   | { page: 'word'; id: string };
 
 const PLAIN = ['home', 'sort', 'sorted', 'practice', 'done', 'words', 'grown-ups', 'fix'] as const;
@@ -21,23 +25,30 @@ const ORDER = [
   'done',
   'words',
   'shelf',
-  'word',
   'grown-ups',
   'fix',
+  'list',
+  'word',
 ];
+const place = (route: Route) =>
+  ORDER.indexOf(route.page) + (route.page === 'list' ? 1 - 1 / (route.at + 1) : 0);
 
 export function parse(hash: string): Route {
-  const [page = '', rest = ''] = hash.replace(/^#/, '').split('/');
+  const [page = '', rest = '', opening = ''] = hash.replace(/^#/, '').split('/');
   const plain = PLAIN.find((name) => name === page);
   if (plain) return { page: plain };
   const shelf = SHELVES.find((name) => name === rest);
   if (page === 'shelf' && shelf) return { page: 'shelf', shelf };
+  const list = (['all', ...STATUSES] as const).find((name) => name === rest);
+  if (page === 'list' && list)
+    return { page: 'list', list, at: /^[1-9]\d{0,3}$/.test(opening) ? Number(opening) - 1 : 0 };
   if (page === 'word' && rest) return { page: 'word', id: decodeURIComponent(rest) };
   return { page: 'home' };
 }
 
 export const href = (route: Route): string => {
   if (route.page === 'shelf') return '#shelf/' + route.shelf;
+  if (route.page === 'list') return '#list/' + route.list + (route.at ? '/' + (route.at + 1) : '');
   if (route.page === 'word') return '#word/' + encodeURIComponent(route.id);
   return '#' + route.page;
 };
@@ -56,7 +67,7 @@ export function useRoute(): Route {
     const change = () => {
       const next = parse(location.hash);
       if (href(next) === href(current)) return;
-      const back = ORDER.indexOf(next.page) < ORDER.indexOf(current.page);
+      const back = place(next) < place(current);
       current = next;
       stop();
       turnPage(() => setRoute(next), back);

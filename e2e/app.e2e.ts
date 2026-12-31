@@ -498,6 +498,65 @@ test('a grown-up changes the pace and moves a known word back', async ({ page, s
     .toEqual([false, 5]);
 });
 
+test('a grown-up sees every word from A to Z, and the words in one stack', async ({
+  page,
+  server,
+}) => {
+  server.sort({ cat: true, moon: false, apple: false });
+  server.practiced('moon', ['2026-01-01']);
+  await open(page, '#grown-ups');
+  await page.getByRole('button', { name: 'See all 10 words' }).click();
+  await expect(page.getByRole('heading', { name: 'All words 10' })).toBeVisible();
+  const entries = page.locator('#root .entry');
+  await expect(entries.locator('b')).toHaveText([...WORDS].sort());
+  // Each word says its state.
+  for (const name of ['cat I know', 'moon Learning 1 leaf', 'apple To learn', 'boat New'])
+    await expect(page.locator('#root').getByRole('button', { name, exact: true })).toBeVisible();
+
+  // Looking at a word changes nothing, and the way back leads to the same list.
+  await settle(page);
+  await entries.filter({ hasText: 'cat' }).click();
+  await expect(headword(page)).toHaveAccessibleName('cat');
+  await page.locator('#root').getByRole('button', { name: 'Back' }).click();
+  await expect(sheet(page, 'list')).toBeVisible();
+  await page.locator('#root').getByRole('button', { name: 'Back' }).click();
+  await expect(sheet(page, 'grown-ups')).toBeVisible();
+  expect(server.known('cat')).toBe(true);
+
+  await page.locator('#root').getByRole('button', { name: '1 I know' }).click();
+  await expect(page.getByRole('heading', { name: 'I know 1' })).toBeVisible();
+  await expect(entries).toHaveText(['cat']);
+  await page.goto('/#grown-ups');
+  await expect(page.locator('#root').getByRole('button', { name: '0 Learned' })).toBeDisabled();
+});
+
+test('a long list turns like a book and keeps its place', async ({ page, context, server }) => {
+  const [card] = server.deck;
+  if (!card) throw Error('No card');
+  const word = (n: number) => 'word' + String.fromCharCode(97 + Math.floor(n / 26), 97 + (n % 26));
+  const many = Array.from({ length: 80 }, (_, n) => ({ ...card, id: `w${n}.n.01`, word: word(n) }));
+  (await fakeServer(context, many)).sort({});
+  await open(page, '#list/all');
+  const entries = page.locator('#root .entry b');
+  await expect(entries).toHaveCount(36);
+  await page.getByRole('button', { name: 'More words' }).click();
+  await expect(entries.first()).toHaveText(word(36));
+  await settle(page);
+  await page.getByRole('button', { name: 'More words' }).click();
+  await expect(entries).toHaveText(many.slice(72).map((each) => each.word));
+  await expect(page.getByRole('button', { name: 'More words' })).toHaveCount(0);
+  await settle(page);
+  await entries.first().click();
+  await expect(headword(page)).toHaveAccessibleName(word(72));
+  await page.goBack();
+  await expect(entries.first()).toHaveText(word(72));
+  await page.getByRole('button', { name: 'Earlier words' }).click();
+  await expect(entries.first()).toHaveText(word(36));
+  // An address past the end shows the last page.
+  await page.goto('/#list/all/99');
+  await expect(entries.first()).toHaveText(word(72));
+});
+
 test('two devices that disagree ask a grown-up', async ({ page, server }) => {
   server.sort({ cat: true });
   await open(page, '#home');
@@ -593,6 +652,8 @@ for (const [name, viewport] of [
         'word/cat.n.01',
         'grown-ups',
         'fix',
+        'list/all',
+        'list/learning',
       ]) {
         await page.goto('/#' + hash);
         await expect(page.locator('#root .top nav')).toBeVisible();
@@ -611,6 +672,9 @@ for (const [name, viewport] of [
               (r.left < box.left - 2 || r.right > box.right + 2 || r.bottom > box.bottom + 2)
             )
               out.push(label + ' leaves the page');
+            const side = node.closest('.page')?.getBoundingClientRect();
+            if (side && (r.left < side.left - 2 || r.right > side.right + 2))
+              out.push(label + ' crosses to the other page');
           }
           return out;
         });
