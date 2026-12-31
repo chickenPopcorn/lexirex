@@ -312,12 +312,13 @@ test('matching says no gently, and a cord can be dragged', async ({ page, server
   await settle(page);
   const picture = (word: string) => page.getByRole('button', { name: 'A painted ' + word });
   const name = (word: string) => page.getByRole('button', { name: word, exact: true });
+  // Measured at rest. A miss rocks both cards, and the drag below may start while they still move.
+  const [from, to] = [await picture('cat').boundingBox(), await name('cat').boundingBox()];
+  if (!from || !to) throw Error('Nothing to drag');
   await picture('cat').click();
   await name('moon').click();
   await expect(picture('cat')).toHaveClass(/wrong/);
   await expect(page.locator('#root [role=status]').first()).toHaveText('Not a pair. Try again.');
-  const [from, to] = [await picture('cat').boundingBox(), await name('cat').boundingBox()];
-  if (!from || !to) throw Error('Nothing to drag');
   const start = [from.x + from.width / 2, from.y + from.height / 2] as const;
   await page.mouse.move(...start);
   await page.mouse.down();
