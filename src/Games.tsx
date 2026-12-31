@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+  type ReactNode,
+} from 'react';
 import rexSleep from '../design/ui/rex-sleep.webp';
 import ochre from '../design/ui/stroke-ochre.webp';
 import sage from '../design/ui/stroke-sage.webp';
@@ -7,6 +14,7 @@ import type { Learner, View } from './learner';
 import { Painting } from './Painting';
 import { Icon, Mini, Sign, Spread } from './parts';
 import type { Game, Result } from './practice';
+import { Rope, RopeColors, type Point } from './Rope';
 import { go } from './route';
 import { play, stop } from './sound';
 import { settled, turnPage, usingKeyboard } from './turn';
@@ -181,21 +189,50 @@ function Match(props: StepProps & { round: Card[]; cards: Card[]; seed: string }
     return { pictures, names };
   });
   const [picked, setPicked] = useState<Pick | null>(null);
-  const [joined, setJoined] = useState<Card[]>([]);
+  const [joined, setJoined] = useState<{ card: Card; back: boolean }[]>([]);
   const [wrong, setWrong] = useState<Pick[]>([]);
-  const cord = useRef<SVGPathElement>(null);
-  const gap = useRef<SVGSVGElement>(null);
+  const board = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const [ends, setEnds] = useState<[Point, Point][]>([]);
+  const [hand, setHand] = useState<{ pick: Pick; from: Point; to: Point } | null>(null);
   const from = useRef<{ pick: Pick; x: number; y: number; moved: boolean } | null>(null);
   const swallow = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   const same = (a: Pick, b: Pick) => a.side === b.side && a.card === b.card;
+  const isJoined = (card: Card) => joined.some((pair) => pair.card === card);
+
+  /** The eyelet of a card at rest: just inside the edge that faces the other column. */
+  const eyelet = ({ side, card }: Pick): Point => {
+    const node = board.current?.querySelector<HTMLElement>(
+      `[data-side="${side}"][data-card="${card.id}"]`,
+    );
+    if (!node) return { x: 0, y: 0 };
+    const inset = Math.min(10, node.offsetWidth * 0.045);
+    return {
+      x: node.offsetLeft + (side === 'picture' ? node.offsetWidth - inset : inset),
+      y: node.offsetTop + node.offsetHeight / 2,
+    };
+  };
+  useEffect(() => {
+    if (!board.current) return;
+    const watch = new ResizeObserver(([entry]) => {
+      if (entry) setSize({ width: entry.contentRect.width, height: entry.contentRect.height });
+    });
+    watch.observe(board.current);
+    return () => watch.disconnect();
+  }, []);
+  useLayoutEffect(() => {
+    setEnds(
+      joined.map(({ card }) => [eyelet({ side: 'picture', card }), eyelet({ side: 'name', card })]),
+    );
+  }, [joined, size]);
 
   function join(a: Pick, b: Pick) {
     setPicked(null);
     clearTimeout(timer.current);
     if (a.card === b.card) {
-      setJoined([...joined, a.card]);
+      setJoined([...joined, { card: a.card, back: a.side === 'name' }]);
       setWrong([]);
       if (round.includes(a.card)) record({ sense: a.card.id, correct: true });
       play(a.card.voice);
@@ -209,58 +246,69 @@ function Match(props: StepProps & { round: Card[]; cards: Card[]; seed: string }
     timer.current = setTimeout(() => setWrong([]), MISS);
   }
   function tap(pick: Pick) {
-    if (!settled() || joined.includes(pick.card)) return;
+    if (!settled() || isJoined(pick.card)) return;
     if (picked && picked.side !== pick.side) return join(picked, pick);
     setPicked(pick);
     if (pick.side === 'picture') play(pick.card.voice);
   }
 
-  const release = () => {
+  const release = (node: HTMLElement) => {
     from.current = null;
-    cord.current?.setAttribute('d', '');
+    node.style.transform = '';
+    setHand(null);
   };
+  /** The free card in the other column under the pointer. */
+  const under = (e: PointerEvent, side: Side) => {
+    const node = document
+      .elementsFromPoint(e.clientX, e.clientY)
+      .map((hit) => hit.closest<HTMLElement>('#root [data-card]'))
+      .find((hit) => hit && hit.dataset.side !== side);
+    const card = cards.find((other) => other.id === node?.dataset.card);
+    return card && !isJoined(card) ? card : undefined;
+  };
+  const other = (side: Side): Side => (side === 'picture' ? 'name' : 'picture');
   const drag = (pick: Pick) => ({
     onPointerDown: (e: PointerEvent<HTMLButtonElement>) => {
       swallow.current = false;
-      if (e.button !== 0 || !e.isPrimary || joined.includes(pick.card) || !settled()) return;
+      if (e.button !== 0 || !e.isPrimary || isJoined(pick.card) || !settled()) return;
       from.current = { pick, x: e.clientX, y: e.clientY, moved: false };
       e.currentTarget.setPointerCapture(e.pointerId);
     },
     onPointerMove: (e: PointerEvent<HTMLButtonElement>) => {
       const start = from.current;
-      if (!start) return;
-      if (!start.moved && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 12) return;
+      const box = board.current?.getBoundingClientRect();
+      if (!start || !box) return;
+      const [dx, dy] = [e.clientX - start.x, e.clientY - start.y];
+      if (!start.moved && Math.hypot(dx, dy) < 12) return;
       if (!start.moved) {
         start.moved = true;
         setPicked(pick);
       }
-      // The cords live between the two columns, measured from 0 to 100 each way.
-      const box = gap.current?.getBoundingClientRect();
-      const tile = e.currentTarget.getBoundingClientRect();
-      if (!box) return;
-      const middle = tile.top + tile.height / 2;
-      const x = ((e.clientX - box.left) / box.width) * 100;
-      const y = ((e.clientY - box.top) / box.height) * 100;
-      cord.current?.setAttribute(
-        'd',
-        `M${pick.side === 'picture' ? 0 : 100} ${((middle - box.top) / box.height) * 100} L${x} ${y}`,
-      );
+      // The whole card follows the hand and the cord runs from its empty place.
+      e.currentTarget.style.transform = `translate(${dx}px, ${dy}px)`;
+      const over = under(e, pick.side);
+      const clamp = (value: number, most: number) => Math.max(0, Math.min(most, value));
+      setHand({
+        pick,
+        from: eyelet(pick),
+        to: over
+          ? eyelet({ side: other(pick.side), card: over })
+          : {
+              x: clamp(e.clientX - box.left, box.width),
+              y: clamp(e.clientY - box.top, box.height),
+            },
+      });
     },
     onPointerUp: (e: PointerEvent<HTMLButtonElement>) => {
       const start = from.current;
-      release();
+      const card = start?.moved ? under(e, pick.side) : undefined;
+      release(e.currentTarget);
       if (!start?.moved) return;
       swallow.current = true;
-      const under = document
-        .elementsFromPoint(e.clientX, e.clientY)
-        .map((node) => node.closest<HTMLElement>('[data-card]'))
-        .find((node) => node && node.dataset.side !== pick.side);
-      const other = cards.find((card) => card.id === under?.dataset.card);
-      if (other && !joined.includes(other))
-        join(pick, { side: pick.side === 'picture' ? 'name' : 'picture', card: other });
+      if (card) join(pick, { side: other(pick.side), card });
       else setPicked(null);
     },
-    onPointerCancel: release,
+    onPointerCancel: (e: PointerEvent<HTMLButtonElement>) => release(e.currentTarget),
     onClick: () => {
       if (swallow.current) swallow.current = false;
       else tap(pick);
@@ -269,7 +317,7 @@ function Match(props: StepProps & { round: Card[]; cards: Card[]; seed: string }
 
   const tile = (side: Side, card: Card, body: ReactNode) => {
     const pick = { side, card };
-    const done = joined.includes(card);
+    const done = isJoined(card);
     const on = picked !== null && same(picked, pick);
     const miss = wrong.some((w) => same(w, pick));
     return (
@@ -278,7 +326,7 @@ function Match(props: StepProps & { round: Card[]; cards: Card[]; seed: string }
         type="button"
         data-card={card.id}
         data-side={side}
-        className={`paper tile of-${side} ${done ? 'right' : ''} ${on ? 'picked' : ''} ${miss ? 'wrong' : ''}`}
+        className={`paper tile of-${side} ${done ? 'right' : ''} ${on ? 'picked' : ''} ${hand && same(hand.pick, pick) ? 'held' : ''} ${miss ? 'wrong' : ''}`}
         aria-label={side === 'picture' ? card.alt : card.word}
         aria-pressed={on || done}
         {...drag(pick)}
@@ -288,7 +336,8 @@ function Match(props: StepProps & { round: Card[]; cards: Card[]; seed: string }
       </button>
     );
   };
-  const height = 100 / cards.length;
+  // A wider board gets a thicker cord.
+  const weight = Math.max(1, Math.min(1.6, size.width / 660));
   const complete = joined.length === cards.length;
   return (
     <Spread
@@ -297,35 +346,44 @@ function Match(props: StepProps & { round: Card[]; cards: Card[]; seed: string }
       left={null}
       right={null}
       over={
-        <div className="board">
+        <div ref={board} className="board">
           <h1 className="unseen">Match each picture to its word</h1>
           <div className="column">
             {columns.pictures.map((card) =>
               tile('picture', card, <img src={card.src} alt="" draggable={false} />),
             )}
           </div>
-          <svg ref={gap} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            {joined.map((card, i) => {
-              const a = height * (columns.pictures.indexOf(card) + 0.5);
-              const b = height * (columns.names.indexOf(card) + 0.5);
+          <svg aria-hidden="true">
+            <RopeColors />
+            {joined.map(({ card, back }, i) => {
+              const pair = ends[i];
               return (
-                <path
-                  key={card.id}
-                  className={'cord c' + (i % 3)}
-                  d={`M0 ${a} C32 ${a + 10} 68 ${b + 10} 100 ${b}`}
-                />
+                pair && (
+                  <Rope
+                    key={card.id}
+                    from={pair[0]}
+                    to={pair[1]}
+                    color={i}
+                    weight={weight}
+                    back={back}
+                  />
+                )
               );
             })}
-            <path ref={cord} className="cord loose" />
+            {hand && (
+              <Rope from={hand.from} to={hand.to} color={joined.length} weight={weight} loose />
+            )}
           </svg>
           <div className="column">
-            {columns.names.map((card) => tile('name', card, <b>{card.word}</b>))}
+            {columns.names.map((card) =>
+              tile('name', card, <b style={{ '--letters': card.word.length }}>{card.word}</b>),
+            )}
           </div>
           <p className="unseen" role="status">
             {wrong.length
               ? 'Not a pair. Try again.'
               : joined.length
-                ? `${joined.at(-1)?.word} matched.`
+                ? `${joined.at(-1)?.card.word} matched.`
                 : ''}
           </p>
           {complete && <Sign icon="next" label="Next" className="float" onClick={next} />}

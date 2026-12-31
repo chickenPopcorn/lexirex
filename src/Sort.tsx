@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import rexFull from '../design/ui/rex-full.webp';
 import rexOpen from '../design/ui/rex-open.webp';
+import { Rex } from './bite';
 import type { Learner, View } from './learner';
 import { Painting } from './Painting';
 import { Headword, Icon, Sign, Spread } from './parts';
@@ -70,17 +70,16 @@ export function useNarration(card: Card | undefined) {
 
 /** One spread for each word. Swipe the picture left to Rex or right to the seedling. */
 export function Sort({ learner, view }: { learner: Learner; view: View }) {
-  // Turning back shows a sorted card again. Its saved answer stays until he gives a new one.
-  const [again, setAgain] = useState<Card | null>(null);
-  const card = again ?? view.by.new[0];
+  const card = view.by.new[0];
   const picture = useRef<HTMLDivElement>(null);
-  const rex = useRef<HTMLButtonElement>(null);
+  const [rex] = useState(() => new Rex());
   const seed = useRef<HTMLButtonElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
   const flying = useRef(false);
   const { trail } = learner;
   useNarration(card);
+  useEffect(() => () => rex.close(), [rex]);
 
   useEffect(() => {
     if (!card) go({ page: trail.length ? 'sorted' : 'home' }, true);
@@ -94,39 +93,42 @@ export function Sort({ learner, view }: { learner: Learner; view: View }) {
     if (!node) return;
     const width = node.offsetWidth;
     lean(Math.max(-1, Math.min(1, dx / near(width))));
-    if (!calm())
-      node.style.transform = dx ? `translateX(${dx}px) rotate(${(dx / width) * 11}deg)` : '';
+    if (calm()) return;
+    rex.pull(node, -dx / near(width));
+    node.style.transform = dx ? `translateX(${dx}px) rotate(${(dx / width) * 11}deg)` : '';
   };
 
   function decide(known: boolean) {
     const node = picture.current;
-    const goal = (known ? rex : seed).current;
+    const goal = seed.current;
     if (!card || !node || !goal || flying.current || !settled()) return;
     flying.current = true;
     stop();
     const land = () => {
       flying.current = false;
       node.style.visibility = 'hidden';
-      const last = view.by.new.length - (again ? 0 : 1) <= 0;
+      const last = view.by.new.length <= 1;
       const save = () => {
-        learner.trail = [...trail.filter((id) => id !== card.id), card.id];
-        setAgain(null);
+        learner.trail = [...trail, card.id];
         learner.sort(card, known);
       };
+      // He may have left for another page during the bite. The answer still counts.
+      if (!node.isConnected) return save();
       if (last) {
         save();
         go({ page: 'sorted' }, true);
       } else turnPage(save);
     };
     if (calm()) return land();
+    lean(known ? -1 : 1);
+    if (known) return void rex.eat(node).then(land);
     // The flight starts where the hand let go, but it is measured from the card's resting place.
     const start = getComputedStyle(node).transform;
     node.style.transform = '';
     const from = node.getBoundingClientRect();
     const to = goal.getBoundingClientRect();
-    const x = to.left + to.width * (known ? 0.72 : 0.5) - (from.left + from.width / 2);
-    const y = to.top + to.height * (known ? 0.42 : 0.35) - (from.top + from.height / 2);
-    lean(known ? -1 : 1);
+    const x = to.left + to.width * 0.5 - (from.left + from.width / 2);
+    const y = to.top + to.height * 0.35 - (from.top + from.height / 2);
     goal.classList.add('taking');
     node
       .animate(
@@ -134,24 +136,14 @@ export function Sort({ learner, view }: { learner: Learner; view: View }) {
           { transform: start === 'none' ? 'translate(0,0)' : start, opacity: 1 },
           { opacity: 1, offset: 0.85 },
           {
-            transform: `translate(${x}px, ${y}px) rotate(${known ? -14 : 14}deg) scale(.08)`,
+            transform: `translate(${x}px, ${y}px) rotate(14deg) scale(.08)`,
             opacity: 0,
           },
         ],
-        { duration: known ? 420 : 380, easing: 'cubic-bezier(.45,.05,.75,.6)', fill: 'forwards' },
+        { duration: 380, easing: 'cubic-bezier(.45,.05,.75,.6)', fill: 'forwards' },
       )
-      .finished.then(() => setTimeout(land, known ? 190 : 90))
+      .finished.then(() => setTimeout(land, 90))
       .catch(land);
-  }
-
-  function undo() {
-    const id = trail.at(-1);
-    const previous = view.deck.find((c) => c.id === id);
-    if (!previous || flying.current || !settled()) return;
-    turnPage(() => {
-      learner.trail = trail.slice(0, -1);
-      setAgain(previous);
-    }, true);
   }
 
   useEffect(() => {
@@ -170,6 +162,7 @@ export function Sort({ learner, view }: { learner: Learner; view: View }) {
     if (!drag.current || !node) return;
     drag.current = null;
     const pose = node.style.transform;
+    rex.leave();
     pull(0);
     if (pose && !calm())
       node.animate([{ transform: pose }, { transform: 'none' }], {
@@ -179,7 +172,7 @@ export function Sort({ learner, view }: { learner: Learner; view: View }) {
   }
 
   if (!card) return null;
-  const first = trail.length < 2 && view.deck.length - view.by.new.length < 2;
+  const first = view.deck.length - view.by.new.length < 2;
   return (
     <div
       ref={stage}
@@ -187,7 +180,7 @@ export function Sort({ learner, view }: { learner: Learner; view: View }) {
       onPointerDown={(e) => {
         const target = e.target as HTMLElement;
         if (!e.isPrimary || e.button !== 0 || flying.current || !target.closest('.sheet')) return;
-        if (target.closest('.corner, .back-one')) return;
+        if (target.closest('.corner')) return;
         drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
       }}
       onPointerMove={(e) => {
@@ -228,29 +221,18 @@ export function Sort({ learner, view }: { learner: Learner; view: View }) {
             <div ref={picture} className="paper picture">
               <Painting card={card} sheets={learner.catalog.sheets} />
             </div>
-            {trail.length > 0 && (
-              <Sign
-                icon="back"
-                label="Go back one word"
-                size="small"
-                className="back-one"
-                onClick={undo}
-              />
-            )}
           </>
         }
         right={<WordText card={card} />}
         over={
           <>
             <button
-              ref={rex}
               type="button"
               className="corner rex"
               aria-label="I know it"
               onClick={() => decide(true)}
             >
-              <img className="open" src={rexOpen} alt="" draggable={false} />
-              <img className="full" src={rexFull} alt="" draggable={false} />
+              <img src={rexOpen} alt="" draggable={false} />
               <span aria-hidden="true">I know it</span>
             </button>
             <button

@@ -387,6 +387,8 @@ button.paper:disabled {
   translate: -50% 0;
 }
 .word {
+  /* The headword is sized from the width of its own page. */
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -394,7 +396,7 @@ button.paper:disabled {
 }
 .headword {
   max-width: 100%;
-  font-size: min(112px, calc(980px / var(--letters)));
+  font-size: min(112px, calc(202cqw / var(--letters)));
   line-height: 1.02;
   font-variant-ligatures: none;
 }
@@ -481,12 +483,16 @@ cite {
   display: grid;
   justify-items: center;
   width: 118px;
-  transition: transform 0.18s ease-out;
+  transition:
+    transform 0.18s ease-out,
+    opacity 0.12s;
 }
 .corner.rex {
   left: 22px;
   transform-origin: 0 100%;
-  transform: scale(calc(0.78 + 0.9 * var(--know))) rotate(calc(6deg * var(--know)));
+  transform: scale(0.78);
+  /* He leaves his corner to come and eat, so there is never a second Rex. */
+  opacity: calc(1 - 4 * var(--know));
 }
 .corner.seed {
   right: 26px;
@@ -497,42 +503,23 @@ cite {
   grid-area: 1 / 1;
   width: 100%;
 }
-.corner .full {
-  visibility: hidden;
-}
 .corner span {
   position: absolute;
-  bottom: 100%;
+  bottom: 22%;
   white-space: nowrap;
   color: var(--action);
   font-size: 26px;
   opacity: 0;
 }
 .corner.rex span {
-  left: 0;
+  left: calc(100% + 10px);
 }
 .corner.seed span {
-  right: 0;
+  right: calc(100% + 10px);
 }
 /* The first two cards name the two directions. The pictures say it after that. */
 .first .corner span {
   opacity: calc(1 - 2 * var(--know) - 2 * var(--learn));
-}
-.p-sort .back-one {
-  left: 50%;
-  bottom: 12px;
-  transform: translateX(-50%);
-}
-.p-sort .back-one:hover {
-  transform: translateX(calc(-50% - 4px)) !important;
-}
-.rex.taking .full {
-  visibility: visible;
-  transition: visibility 0s 0.36s;
-}
-.rex.taking .open {
-  visibility: hidden;
-  transition: visibility 0s 0.36s;
 }
 .taking img {
   animation: gulp 0.24s 0.36s ease-out;
@@ -809,6 +796,7 @@ cite {
   place-items: center;
   min-height: 0;
   touch-action: none;
+  container-type: inline-size;
 }
 .tile > * {
   grid-area: 1 / 1;
@@ -821,7 +809,8 @@ cite {
 }
 .tile b {
   font-weight: 400;
-  font-size: 54px;
+  /* A long word leaves room for the eyelet at its edge. */
+  font-size: min(54px, calc((100cqw - 40px) * 2.15 / var(--letters)));
 }
 .tile .brush {
   align-self: end;
@@ -857,29 +846,50 @@ cite {
   }
 }
 .board svg {
+  position: absolute;
   z-index: 3;
-  grid-area: 1 / 2;
+  inset: 0;
   width: 100%;
   height: 100%;
   overflow: visible;
   pointer-events: none;
-  filter: drop-shadow(0 3px 2px #59472447);
 }
-.cord {
+.rope {
   fill: none;
-  stroke: #7b9169;
-  stroke-width: 6;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 1px 0.6px #402a1952) drop-shadow(0.5px 2.5px 1.8px #3d2a172b);
 }
-.cord.c1 {
-  stroke: #c4954c;
+.rope.tied {
+  animation: tie 0.3s ease-out;
 }
-.cord.c2 {
-  stroke: #7690a5;
+.rope.tied.back {
+  animation-name: tie-back;
 }
-.cord.loose {
-  stroke: #9a8f78;
+@keyframes tie {
+  from {
+    clip-path: inset(-20px 100% -40px -10px);
+  }
+  to {
+    clip-path: inset(-20px -10px -40px -10px);
+  }
+}
+@keyframes tie-back {
+  from {
+    clip-path: inset(-20px -10px -40px 100%);
+  }
+  to {
+    clip-path: inset(-20px -10px -40px -10px);
+  }
+}
+/* The card in his hand keeps its size and rides above the cords. */
+.tile.held {
+  z-index: 4;
+  opacity: 0.86;
+  cursor: grabbing;
+  transition: none;
+  animation: none;
+}
+.tile:not(.right) {
+  cursor: grab;
 }
 .float {
   position: absolute !important;
@@ -1303,7 +1313,7 @@ cite {
     --high: 330px;
   }
   .headword {
-    font-size: min(92px, calc(760px / var(--letters)));
+    font-size: min(92px, calc(202cqw / var(--letters)));
   }
   .ipa {
     margin: 8px 0 16px;
@@ -1457,6 +1467,24 @@ cite {
 }
 
 /* Tablets held upright and phones: one sheet of paper instead of an open book */
+/* A narrow window still shows the whole book, so give the words more of each page. */
+@media (min-width: 901px) and (max-width: 1240px) {
+  .page {
+    padding-inline: 36px;
+  }
+  .deck,
+  .fan,
+  .grid {
+    zoom: 0.8;
+  }
+  .letters {
+    flex-wrap: wrap;
+  }
+  .letter,
+  .long .letter {
+    width: max(50px, var(--slot));
+  }
+}
 @media (max-width: 900px) {
   #root {
     grid-template-rows: auto auto;
@@ -1530,7 +1558,7 @@ cite {
     --high: 240px;
   }
   .headword {
-    font-size: min(76px, calc(620px / var(--letters)));
+    font-size: min(76px, calc(195cqw / var(--letters)));
   }
   .ipa {
     margin: 4px 0 8px;
@@ -1666,9 +1694,6 @@ cite {
     grid-template-columns: 38% 1fr 42%;
     height: 440px;
     margin: 20px 14px 110px;
-  }
-  .tile b {
-    font-size: min(34px, 7.4vw);
   }
   .float {
     left: calc(50% - 50px);

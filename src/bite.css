@@ -1,0 +1,321 @@
+/* Rex eats a card. Sizes are shares of the card's short side, so he fits every screen. */
+.rex-peek,
+.bite {
+  position: fixed;
+  z-index: 24;
+  container-type: size;
+  pointer-events: none;
+}
+.bitten,
+.bite .outgoing {
+  position: absolute;
+  inset: 0;
+}
+.bitten {
+  filter: drop-shadow(0 9px 12px #44382524);
+}
+.bite .outgoing {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  box-shadow: none;
+}
+.rex-head {
+  position: absolute;
+  left: -31cqmin;
+  top: 50%;
+  width: 66cqmin;
+  aspect-ratio: 1;
+  margin-top: -35cqmin;
+  transform-origin: 65% 54%;
+}
+.rex-head > div {
+  position: absolute;
+  inset: 0;
+  background: url('../design/ui/rex-head.webp') center / contain no-repeat;
+}
+.snout {
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 56%,
+    80% 56%,
+    52% 43%,
+    43% 68%,
+    46% 69%,
+    47% 74%,
+    61% 100%,
+    0 100%
+  );
+}
+.jaw {
+  clip-path: polygon(46% 41%, 78% 56%, 100% 56%, 100% 82%, 61% 76%, 47% 68%, 38% 60%);
+  transform-origin: 49% 43%;
+}
+.fibers {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.paper-bit {
+  position: absolute;
+  display: block;
+}
+.paper-bit svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 1px 1px #58390f40);
+}
+.mouthful {
+  position: absolute;
+  left: 71%;
+  top: 49%;
+  width: 25%;
+  height: 17%;
+}
+.mouthful .paper-bit {
+  width: 100%;
+  transform-origin: 10% 50%;
+  animation: catch-paper 1.21s both;
+}
+.mouthful .paper-bit:first-child {
+  width: 115%;
+}
+.mouthful .paper-bit:last-child {
+  width: 88%;
+}
+.bite > .paper-bit {
+  left: calc(24cqmin - var(--size) / 2);
+  top: calc(50% - var(--size) / 3);
+  width: var(--size);
+  animation: scatter 0.59s cubic-bezier(0.16, 0.64, 0.46, 1) both;
+}
+.chomp {
+  position: absolute;
+  left: max(-14cqmin, calc(50% - 47vw));
+  top: 50%;
+  margin-top: -52cqmin;
+  color: var(--action);
+  font:
+    italic 13cqmin/1 Book,
+    Georgia,
+    serif;
+  text-shadow: 0 1px 3px var(--paper);
+  animation: lettering 0.54s 0.3s both;
+}
+
+/* The pose under the hand is the first frame of the bite. */
+.rex-peek,
+.bite.from-drag {
+  --arrival: translate(calc(-83% + 61% * var(--pull)), calc(21% - 19% * var(--pull)))
+    rotate(calc(-22deg + 10deg * var(--pull)));
+  --visibility: min(1, calc(3.2 * var(--pull)));
+  --opening: rotate(calc(3deg + 14deg * var(--pull)));
+}
+.rex-peek .rex-head {
+  transform: var(--arrival);
+  opacity: var(--visibility);
+}
+.rex-peek .jaw {
+  transform: var(--opening);
+}
+.bitten {
+  animation: snatch 1.12s both;
+}
+.bite .outgoing {
+  animation: notch 1ms 0.305s step-start forwards;
+}
+.bite .fibers {
+  animation: expose 1ms 0.305s step-start forwards;
+}
+.bite .rex-head {
+  animation: appear 1.21s both;
+}
+.bite .jaw {
+  animation: chew 1.21s both;
+}
+/* A quick happy squint at contact, made from the wash beside the painted eye. */
+.bite .snout::before,
+.bite .snout::after {
+  content: '';
+  position: absolute;
+  animation: squint 1.21s both;
+}
+.bite .snout::before {
+  left: 43.6%;
+  top: 21.3%;
+  width: 14%;
+  height: 14%;
+  background: url('../design/ui/rex-head.webp') 34% 25% / 714.3% auto no-repeat;
+  mask-image: radial-gradient(closest-side, #000 63%, transparent 100%);
+}
+.bite .snout::after {
+  left: 46%;
+  top: 26.6%;
+  width: 9%;
+  height: 6%;
+  border-top: 1.5cqmin solid #392719;
+  border-radius: 50%;
+  transform: rotate(8deg);
+}
+@keyframes notch {
+  to {
+    clip-path: var(--edge);
+  }
+}
+@keyframes expose {
+  to {
+    opacity: 0.78;
+  }
+}
+@keyframes squint {
+  0%,
+  21%,
+  44%,
+  76%,
+  91%,
+  100% {
+    opacity: 0;
+  }
+  25%,
+  40%,
+  80%,
+  88% {
+    opacity: 1;
+  }
+}
+@keyframes catch-paper {
+  0%,
+  25% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  26% {
+    opacity: 1;
+    transform: scale(0.6);
+  }
+  37% {
+    opacity: 1;
+    transform: rotate(var(--angle)) scale(1.06);
+  }
+  51% {
+    opacity: 1;
+    transform: rotate(calc(var(--angle) * 0.85 + 8deg));
+  }
+  59% {
+    opacity: 1;
+    transform: translateX(-16%) rotate(var(--angle));
+  }
+  69%,
+  100% {
+    opacity: 0;
+    transform: translateX(-78%) rotate(-18deg) scale(0.1);
+  }
+}
+@keyframes scatter {
+  0% {
+    transform: scale(0.15);
+    opacity: 0;
+    animation-timing-function: ease-out;
+  }
+  12% {
+    opacity: 1;
+  }
+  42% {
+    transform: translate(calc(var(--x) * 0.76), calc(var(--y) * 0.76 - 2cqmin))
+      rotate(calc(var(--spin) * 0.57));
+    opacity: 1;
+  }
+  75% {
+    opacity: 0.86;
+  }
+  100% {
+    transform: translate(var(--x), calc(var(--y) + 10cqmin)) rotate(var(--spin)) scale(0.38);
+    opacity: 0;
+  }
+}
+@keyframes snatch {
+  0% {
+    transform: var(--start);
+  }
+  27% {
+    transform: translateX(-7%) rotate(-6deg) scale(0.8);
+  }
+  42% {
+    transform: translateX(8%) rotate(5deg) scale(0.72);
+  }
+  64% {
+    transform: translateX(7%) rotate(2deg) scale(0.72);
+  }
+  83% {
+    transform: translateX(-13%) rotate(-9deg) scale(0.47);
+  }
+  100% {
+    transform: translateX(calc(13cqmin - 50%)) rotate(-19deg) scale(0);
+  }
+}
+@keyframes appear {
+  0% {
+    transform: var(--arrival, translate(-100%, 50%) rotate(-35deg));
+    opacity: var(--visibility, 0);
+  }
+  14%,
+  84% {
+    opacity: 1;
+  }
+  25% {
+    transform: translate(0, 0) rotate(-8deg);
+  }
+  31% {
+    transform: translate(1%, 1%) rotate(1deg);
+  }
+  43%,
+  57% {
+    transform: translate(-22%, 5%) rotate(-14deg);
+  }
+  74% {
+    transform: translate(3%, 0) rotate(-6deg);
+  }
+  85% {
+    transform: translate(0, 0) rotate(2deg);
+  }
+  100% {
+    transform: translate(-100%, 50%) rotate(-35deg);
+    opacity: 0;
+  }
+}
+@keyframes chew {
+  0% {
+    transform: var(--opening, rotate(13deg));
+  }
+  18%,
+  49%,
+  69%,
+  100% {
+    transform: rotate(13deg);
+  }
+  25%,
+  32%,
+  81%,
+  88% {
+    transform: rotate(-15deg);
+  }
+}
+@keyframes lettering {
+  0% {
+    transform: scale(0.3) rotate(-16deg);
+    opacity: 0;
+  }
+  26%,
+  62% {
+    transform: scale(1) rotate(-8deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-25%) scale(0.86) rotate(-4deg);
+    opacity: 0;
+  }
+}
