@@ -1,4 +1,5 @@
 import json
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -61,6 +62,25 @@ class ExtendTest(unittest.TestCase):
                 self.prepare(*cards)
         with self.assertRaisesRegex(ValueError, "Two different sheets"):
             self.prepare(card("ant"), index={"k9-sheet-001": "media/K/other.webp"})
+
+    def test_a_dropped_connection_is_retried_and_a_second_run_continues(self):
+        keys = [f"media/K/{n}.webp" for n in range(5)]
+        (self.root / "files.json").write_text(json.dumps({key: "x" for key in keys}))
+        parts, drops = [], [True, False, False, True, True, True, True]
+
+        def send(*args):
+            parts.append([row["key"] for row in json.loads(Path(args[4]).read_text())])
+            if drops and drops.pop(0):
+                raise subprocess.CalledProcessError(1, "wrangler")
+
+        with patch.object(extend, "wrangler", send), patch.object(extend.time, "sleep"), \
+                patch("builtins.print"):
+            with self.assertRaises(subprocess.CalledProcessError):
+                extend.upload(self.root, size=2)
+            self.assertEqual(parts[:3], [keys[:2], keys[:2], keys[2:4]])
+            parts.clear()
+            extend.upload(self.root, size=2)
+        self.assertEqual(parts, [keys[4:]])
 
     def test_plans_are_published_before_the_index(self):
         calls = []

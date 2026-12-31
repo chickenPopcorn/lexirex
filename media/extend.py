@@ -13,6 +13,7 @@ from pathlib import Path
 import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor
+from http.client import HTTPException
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
@@ -88,15 +89,29 @@ def wrangler(*args):
                    check=True, stdout=subprocess.DEVNULL)
 
 
-def upload(folder):
-    """Keys are content addresses, so a second run writes the same bytes again."""
+def upload(folder, size=150):
+    """Send small parts, because one dropped connection fails a whole part. A second run continues."""
     files = json.loads((folder / "files.json").read_text())
+    record = folder / "sent.txt"
+    sent = set(record.read_text().split()) if record.exists() else set()
     for kind in ("webp", "mp3"):
-        rows = [{"key": k, "file": f} for k, f in files.items() if k.endswith(kind)]
-        listing = folder / f"upload-{kind}.json"
-        listing.write_text(json.dumps(rows))
-        wrangler("bulk", "put", BUCKET, "--filename", str(listing), "--content-type", MIME[kind])
-        print(len(rows), kind, "sent", flush=True)
+        rows = [{"key": k, "file": f} for k, f in files.items() if k.endswith(kind) and k not in sent]
+        for start in range(0, len(rows), size):
+            part = rows[start:start + size]
+            listing = folder / "part.json"
+            listing.write_text(json.dumps(part))
+            for attempt in range(4):
+                try:
+                    wrangler("bulk", "put", BUCKET, "--filename", str(listing),
+                             "--content-type", MIME[kind], "--concurrency", "12")
+                    break
+                except subprocess.CalledProcessError:
+                    if attempt == 3:
+                        raise
+                    time.sleep(5 * (attempt + 1))
+            with record.open("a") as out:
+                out.writelines(row["key"] + "\n" for row in part)
+            print(start + len(part), "of", len(rows), kind, flush=True)
 
 
 def grant(secret, minutes=50):
@@ -115,7 +130,7 @@ def verify(keys, query):
                 with urlopen(request, timeout=30) as reply:
                     data, kind = reply.read(), reply.headers["Content-Type"]
                 break
-            except OSError as error:
+            except (OSError, HTTPException) as error:
                 if attempt == 2:
                     return f"{key}: {error}"
                 time.sleep(1 + attempt)
