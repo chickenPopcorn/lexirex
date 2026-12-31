@@ -36,6 +36,13 @@ const deck: Card[] = WORDS.map((word, i) => ({
   ...(word === 'sunflower' ? { wordBreaks: 'sun·flow·er' } : {}),
 }));
 
+/** One word whose animation arrives with the private deck, not with the app. */
+const SHEET = `media/K/${hash(200)}.webp`;
+const CELL = [0, 0, 105, 105];
+const PLAN = {
+  [id('cat')]: ['k9-cat', 900, 'A cat turns.', 'k9-sheet-001', 'turn', [CELL, CELL, CELL, CELL]],
+};
+
 const picture = (n: number) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="420"><rect width="420" height="420" fill="#fff"/><circle cx="210" cy="210" r="140" fill="${COLORS[WORDS[n] ?? ''] ?? '#999'}"/></svg>`;
 
@@ -142,7 +149,13 @@ export class FakeServer {
         })),
       );
     }
-    if (url.pathname === '/session') return json({ sig: 'sample', exp: 4102444800, sheets: {} });
+    if (url.pathname === '/session')
+      return json({
+        sig: 'sample',
+        exp: 4102444800,
+        sheets: { 'k9-sheet-001': SHEET },
+        plan: PLAN,
+      });
     const [, number, type] = /([a-f0-9]{64})\.(webp|mp3)$/.exec(url.pathname) ?? [];
     if (type === 'webp')
       return route.fulfill({

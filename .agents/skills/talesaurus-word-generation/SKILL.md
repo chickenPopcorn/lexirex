@@ -20,4 +20,4 @@ For a new level or changes to an existing word list, run the [whole-level select
 
 ## Release boundary
 
-The batch tool stages drafts. It never changes the active plan, editorial database, R2, learner progress or live catalog. A publishing request needs the reviewed assets, a matching motion plan and the target environment. Consult [media deployment](../../../media/README.md) and check the current release constraints before integration. The existing `--append` uploader and SQL helper target the second batch. Do not replay them for later batches.
+The batch tool stages drafts. It never changes the active plan, editorial database, R2, learner progress or live catalog. A publishing request needs the reviewed assets, a matching motion plan and the target environment. Consult [media deployment](../../../media/README.md) and check the current release constraints before integration. The `--append` uploader targets the second batch only. For later words follow [Adding more words](../../../media/README.md#adding-more-words).

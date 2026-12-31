@@ -580,6 +580,14 @@ test('the published site plays the painted animation through the media Worker', 
   await page.goto(site + '#sort');
   await expect(headword(page)).toHaveAccessibleName('sunflower');
   await expect(page.locator('#root .painting canvas')).toBeVisible();
+  // The next word's animation is not built into the app. It comes with the media grant.
+  await page.keyboard.press('ArrowRight');
+  await expect(headword(page)).toHaveAccessibleName('cat');
+  await expect(page.locator('#root .painting canvas')).toBeVisible();
+  await expect(page.locator('#root .painting canvas')).toHaveAttribute(
+    'aria-label',
+    'A cat turns.',
+  );
   expect(server.asked).toContain('/session');
   expect(server.asked.some((path) => path.startsWith('/storage/v1/object/sign'))).toBe(false);
 });

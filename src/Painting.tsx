@@ -7,12 +7,15 @@ const PAUSE = 3000;
 
 /** Play a card's reviewed animation over its still picture. Any problem leaves the still picture. */
 function animate(
-  id: string,
+  { id, motion }: Card,
   img: HTMLImageElement,
   canvas: HTMLCanvasElement,
   sheets: Record<string, string>,
 ): () => void {
-  const { images, plan, sheetOf, stories, paintScene, pen } = painters(canvas);
+  const { images, plan, sheetOf, stories, paintScene, pen } = painters(
+    canvas,
+    motion && { [id]: motion },
+  );
   let frame = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let run = 0;
@@ -95,8 +98,8 @@ export function Painting({ card, sheets }: { card: Card; sheets: Record<string, 
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (!img.current || !canvas.current) return;
-    return animate(card.id, img.current, canvas.current, sheets);
-  }, [card.id, sheets]);
+    return animate(card, img.current, canvas.current, sheets);
+  }, [card, sheets]);
   return (
     <span className="painting">
       <img ref={img} src={card.src} alt={card.alt} draggable={false} />

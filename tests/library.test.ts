@@ -49,7 +49,8 @@ describe('the media Worker', () => {
     MEDIA_SECRET: 'fixture',
     MEDIA: {
       async get(path: string, options?: { range?: unknown }) {
-        if (path === 'motion/K/v1.json') return { json: async () => ({ hands: sheet }) };
+        if (path === 'motion/K/v1.json') return new Response(JSON.stringify({ hands: sheet }));
+        if (path === 'motion/K/plan-v1.json') return new Response(JSON.stringify(plan));
         expect([art, clip, sheet]).toContain(path);
         return {
           body: 'ok',
@@ -60,6 +61,7 @@ describe('the media Worker', () => {
       },
     },
   };
+  const plan = { 'bat.n.01': ['k9-bat', 1200, 'A bat flies.', 'hands', 'turn', []] };
   const read = (url: string | URL, options: RequestInit = {}): Promise<Response> =>
     worker.fetch(new Request(new URL(url, MEDIA), options), env);
   const session = (headers: Record<string, string> = {}) =>
@@ -85,6 +87,8 @@ describe('the media Worker', () => {
     const { deck, sheets } = await loadMedia(manifest, never, async () => ticket);
     const [card] = deck;
     if (!card || !sheets.hands) throw Error('Missing media');
+    expect(card.motion).toEqual(plan['bat.n.01']);
+    expect(manifest.deck[0]?.motion).toBeUndefined();
     expect((await read(sheets.hands)).status).toBe(200);
     expect((await read(card.src)).headers.get('content-type')).toBe('image/webp');
     const partial = await read(card.voice, { headers: { range: 'bytes=0-1' } });
@@ -99,6 +103,26 @@ describe('the media Worker', () => {
       const changed = new URL(card.src);
       changed.searchParams.set('exp', exp);
       expect((await read(changed)).status).toBe(403);
+    }
+  });
+
+  test('reads only the start of a long word list', async () => {
+    let sent = 0;
+    const body = new ReadableStream<Uint8Array>(
+      {
+        pull(stream) {
+          sent++;
+          stream.enqueue(new TextEncoder().encode(sent === 1 ? '{"deck"' : ': [{"id": "bat"},'));
+        },
+      },
+      { highWaterMark: 0 },
+    );
+    vi.stubGlobal('fetch', async () => new Response(body));
+    expect((await session({ Authorization: 'Bearer owner' })).status).toBe(200);
+    expect(sent).toBeLessThan(5);
+    for (const none of ['null', '{"deck": null, "extras": {}}', '{"deck": []}']) {
+      vi.stubGlobal('fetch', async () => new Response(none));
+      expect((await session({ Authorization: 'Bearer other' })).status).toBe(403);
     }
   });
 

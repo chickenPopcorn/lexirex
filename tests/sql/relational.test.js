@@ -504,10 +504,10 @@ test('a fresh project reaches the new names before any import', async (t) => {
   assert.equal(await api(db, 'talesaurus').catalog(owner), null);
 });
 
-test('the batch import uses the renamed schema', async (t) => {
+test('new words join after the last one, in any number', async (t) => {
   const { db, pack } = await live(t, true);
   await run(db, 'migrations/008_talesaurus');
-  const cards = Array.from({ length: 100 }, (_, i) => ({
+  const cards = Array.from({ length: 37 }, (_, i) => ({
     id: 'new' + i + '.n.01',
     spelling: 'new' + i,
     ipa: 'test',
@@ -525,5 +525,25 @@ test('the batch import uses the renamed schema', async (t) => {
     size,
   ]);
   await db.exec('commit');
-  assert.equal((await api(db, 'talesaurus').catalog(owner)).deck.length, size + 100);
+  const { deck } = await api(db, 'talesaurus').catalog(owner);
+  assert.equal(deck.length, size + 37);
+  assert.deepEqual(
+    deck.slice(size).map((card) => card.word),
+    cards.map((card) => card.spelling),
+  );
+  // The media Worker reads only the start of this answer to see that the account has a deck.
+  const [{ start }] = await queryAs(
+    db,
+    owner,
+    'select left(public.talesaurus_catalog()::text, 32) as start',
+  );
+  assert.match(start, /^\{"deck": \[\{/);
+  await db.exec(await sql('append_k'));
+  await assert.rejects(
+    db.query('select pg_temp.append_k($1::jsonb,$2,0)', [
+      JSON.stringify({ cards: [], assets: [] }),
+      size + 37,
+    ]),
+    /Unexpected deck size/,
+  );
 });
