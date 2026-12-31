@@ -23,6 +23,7 @@ from media.publish import BUCKET, MOTION
 
 PLAN = "motion/K/plan-v1.json"
 WORKER = "https://talesaurus-media.rxie25.workers.dev/"
+PACE = 300 / 1100
 MIME = {"webp": "image/webp", "mp3": "audio/mpeg", "json": "application/json"}
 
 
@@ -90,7 +91,10 @@ def wrangler(*args):
 
 
 def upload(folder, size=150):
-    """Send small parts, because one dropped connection fails a whole part. A second run continues."""
+    """Send small parts, because one dropped connection fails a whole part. A second run continues.
+
+    Cloudflare accepts 1200 API requests in five minutes, so the parts keep a steady pace below that.
+    """
     files = json.loads((folder / "files.json").read_text())
     record = folder / "sent.txt"
     sent = set(record.read_text().split()) if record.exists() else set()
@@ -100,18 +104,20 @@ def upload(folder, size=150):
             part = rows[start:start + size]
             listing = folder / "part.json"
             listing.write_text(json.dumps(part))
-            for attempt in range(4):
+            began = time.monotonic()
+            for attempt in range(6):
                 try:
                     wrangler("bulk", "put", BUCKET, "--filename", str(listing),
                              "--content-type", MIME[kind], "--concurrency", "12")
                     break
                 except subprocess.CalledProcessError:
-                    if attempt == 3:
+                    if attempt == 5:
                         raise
-                    time.sleep(5 * (attempt + 1))
+                    time.sleep(60)
             with record.open("a") as out:
                 out.writelines(row["key"] + "\n" for row in part)
             print(start + len(part), "of", len(rows), kind, flush=True)
+            time.sleep(max(0, len(part) * PACE - (time.monotonic() - began)))
 
 
 def grant(secret, minutes=50):

@@ -66,7 +66,7 @@ class ExtendTest(unittest.TestCase):
     def test_a_dropped_connection_is_retried_and_a_second_run_continues(self):
         keys = [f"media/K/{n}.webp" for n in range(5)]
         (self.root / "files.json").write_text(json.dumps({key: "x" for key in keys}))
-        parts, drops = [], [True, False, False, True, True, True, True]
+        parts, drops = [], [True, False, False] + 6 * [True]
 
         def send(*args):
             parts.append([row["key"] for row in json.loads(Path(args[4]).read_text())])
