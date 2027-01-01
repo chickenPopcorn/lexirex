@@ -90,7 +90,7 @@ def wrangler(*args):
                    check=True, stdout=subprocess.DEVNULL)
 
 
-def upload(folder, size=150):
+def upload(folder, size=60):
     """Send small parts, because one dropped connection fails a whole part. A second run continues.
 
     Cloudflare accepts 1200 API requests in five minutes, so the parts keep a steady pace below that.
@@ -108,7 +108,7 @@ def upload(folder, size=150):
             for attempt in range(6):
                 try:
                     wrangler("bulk", "put", BUCKET, "--filename", str(listing),
-                             "--content-type", MIME[kind], "--concurrency", "12")
+                             "--content-type", MIME[kind], "--concurrency", "4")
                     break
                 except subprocess.CalledProcessError:
                     if attempt == 5:
