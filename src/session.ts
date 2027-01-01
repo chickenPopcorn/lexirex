@@ -151,6 +151,7 @@ const still = (deck: Card[], sheets: Record<string, string> = {}): Catalog => ({
   deck,
   sheets,
   renew: () => Promise.resolve(),
+  link: (old) => old,
 });
 
 export async function library(user: User): Promise<Catalog> {

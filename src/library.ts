@@ -19,6 +19,8 @@ export interface Catalog {
   sheets: Record<string, string>;
   /** Replace links that are about to expire. */
   renew: () => Promise<void>;
+  /** The current link for the file behind an older one. */
+  link: (old: string) => string;
 }
 interface Signed {
   path: string | null;
@@ -28,6 +30,8 @@ interface Signed {
 
 const ASSET = /^media\/K\/[a-f0-9]{64}\.(webp|mp3)$/;
 const MEDIA_KEYS = ['src', 'voice', 'meaningVoice'] as const;
+/** A new link changes only the part after the question mark. */
+const file = (link: string) => link.split('?')[0] ?? '';
 
 export async function loadMedia(
   manifest: Manifest,
@@ -44,6 +48,11 @@ export async function loadMedia(
   );
   let expires = 0;
   let pending: Promise<void> | null = null;
+  let links = new Map<string, string>();
+  const remember = () => {
+    const all = [...refs.map(({ card, field }) => card[field] ?? ''), ...Object.values(sheets)];
+    links = new Map(all.map((link) => [file(link), link]));
+  };
 
   async function sign() {
     const ticket = await authorize?.();
@@ -55,10 +64,11 @@ export async function loadMedia(
         if (!ASSET.test(path)) throw Error('Invalid asset key');
         return `${MEDIA}/${path}?${query}`;
       };
-      const links = refs.map(({ path }) => link(path));
+      const media = refs.map(({ path }) => link(path));
       const motion = Object.entries(ticket.sheets).map(([name, path]) => [name, link(path)]);
-      refs.forEach(({ card, field }, i) => (card[field] = links[i] ?? ''));
+      refs.forEach(({ card, field }, i) => (card[field] = media[i] ?? ''));
       Object.assign(sheets, Object.fromEntries(motion));
+      remember();
       for (const card of deck) {
         const plan = ticket.plan?.[card.id];
         if (plan) card.motion = plan;
@@ -70,13 +80,14 @@ export async function loadMedia(
     const paths = [...new Set(refs.map(({ path }) => path))];
     const batches: string[][] = [];
     for (let i = 0; i < paths.length; i += 100) batches.push(paths.slice(i, i + 100));
-    const links = new Map<string, string>();
+    const signed = new Map<string, string>();
     for (const entry of (await Promise.all(batches.map(signUrls))).flat()) {
       if (entry.error || !entry.signedUrl || !entry.path) throw Error('Private media unavailable');
-      links.set(entry.path, entry.signedUrl);
+      signed.set(entry.path, entry.signedUrl);
     }
-    if (paths.some((path) => !links.has(path))) throw Error('Missing private media');
-    for (const { card, field, path } of refs) card[field] = links.get(path) ?? '';
+    if (paths.some((path) => !signed.has(path))) throw Error('Missing private media');
+    for (const { card, field, path } of refs) card[field] = signed.get(path) ?? '';
+    remember();
     expires = Date.now() + (authorize ? 60 : 2700) * 1000;
   }
 
@@ -88,6 +99,7 @@ export async function loadMedia(
       pending ??= sign().finally(() => (pending = null));
       return pending;
     },
+    link: (old) => links.get(file(old)) ?? old,
   };
   await catalog.renew();
   return catalog;

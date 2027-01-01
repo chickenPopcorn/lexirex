@@ -31,7 +31,7 @@ For Google sign-in and cloud progress with the private library on this computer,
 4. After editorial and distribution clearance, `python3 -m web.build --release-catalog` exports only approved senses with approved images and US audio to `.private/release/catalog.json`. An empty release or missing media fails the export.
 5. Private passages never enter the general pack. A trusted administrator may grant an account its own `examples/<account UUID>.json` in the private bucket, keyed by sense ID. Each entry requires `text`, `title`, `location`, zero-based `start` and exclusive `end` for the exact word, and a `voice` MP3 data URI. Without it each card reads its definition.
 
-Media links last one hour and renew while the app is open. The browser downloads pictures and sound on use.
+Media links last one hour. They renew while the app is open and as soon as a sleeping tablet wakes. A picture or sound that was asked for with an old link tries again with the new one. The browser downloads pictures and sound on use.
 
 ## Saving
 
