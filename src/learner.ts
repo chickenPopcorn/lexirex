@@ -1,6 +1,7 @@
 /** One signed-in learner: the deck, the saved choices and the practice days, as one store for the pages. */
 import { useSyncExternalStore } from 'react';
 import type { Catalog } from './library';
+import { renewWith } from './links';
 import { Practice, type Game, type Result } from './practice';
 import { Progress, SIZES, validSenseId, type Size } from './progress';
 import { finish, library, practiced, sync, type User } from './session';
@@ -49,8 +50,10 @@ export class Learner {
     readonly practice: Practice,
   ) {
     progress.changed = practice.changed = () => this.publish();
+    const renew = this.keepLinks();
     const refresh = () => {
       if (document.hidden) return;
+      renew();
       void progress.refresh();
       void practice.refresh();
     };
@@ -64,10 +67,57 @@ export class Learner {
     listen(window, 'storage', (e) => {
       if ((e as StorageEvent).key?.startsWith(progress.prefix)) refresh();
     });
-    const renewal = setInterval(() => {
-      if (!document.hidden) void catalog.renew().catch(() => {});
+  }
+
+  /**
+   * Links last an hour, and a tablet can sleep longer. Returns a check to run when it wakes.
+   * A picture or sound that was asked for with an old link tries again with the new one.
+   */
+  private keepLinks(): () => void {
+    const { catalog } = this;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let wait = 0;
+    const mend = () => {
+      for (const img of document.images) {
+        const link = catalog.link(img.src);
+        if (img.complete && !img.naturalWidth && link !== img.src) img.src = link;
+      }
+    };
+    const check = () => {
+      clearTimeout(retry);
+      if (document.hidden) return;
+      catalog.renew().then(
+        () => {
+          wait = 0;
+          mend();
+        },
+        // The network is often a few seconds behind the screen.
+        () => {
+          wait = Math.min(60000, wait * 2 || 2000);
+          clearTimeout(retry);
+          retry = setTimeout(check, wait);
+        },
+      );
+    };
+    const failed = (e: Event) => {
+      if (e.target instanceof HTMLImageElement) check();
+    };
+    const minute = setInterval(() => {
+      if (!wait) check();
     }, 60000);
-    this.stop.push(() => clearInterval(renewal));
+    // A failed picture does not bubble, so listen on the way down.
+    document.addEventListener('error', failed, true);
+    const forget = renewWith(async (old) => {
+      await catalog.renew();
+      return catalog.link(old);
+    });
+    this.stop.push(() => {
+      forget();
+      clearTimeout(retry);
+      clearInterval(minute);
+      document.removeEventListener('error', failed, true);
+    });
+    return check;
   }
 
   static async open(user: User): Promise<Learner> {

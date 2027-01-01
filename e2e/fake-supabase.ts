@@ -87,6 +87,8 @@ const session = {
 export class FakeServer {
   account: Account = empty();
   down = false;
+  /** Media links made before the last change of this value are refused. */
+  grant = 'first';
   /** Every request path, for checking what was and was not asked. */
   asked: string[] = [];
   constructor(readonly deck: Card[]) {}
@@ -145,18 +147,20 @@ export class FakeServer {
         paths.map((path) => ({
           path,
           error: null,
-          signedURL: `/object/sign/talesaurus/${path}?token=x`,
+          signedURL: `/object/sign/talesaurus/${path}?token=${this.grant}`,
         })),
       );
     }
     if (url.pathname === '/session')
       return json({
-        sig: 'sample',
+        sig: this.grant,
         exp: 4102444800,
         sheets: { 'k9-sheet-001': SHEET },
         plan: PLAN,
       });
     const [, number, type] = /([a-f0-9]{64})\.(webp|mp3)$/.exec(url.pathname) ?? [];
+    const held = url.searchParams.get('sig') ?? url.searchParams.get('token');
+    if (type && held !== this.grant) return json({ message: 'Link expired' }, 403);
     if (type === 'webp')
       return route.fulfill({
         contentType: 'image/svg+xml',

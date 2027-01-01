@@ -1,5 +1,6 @@
 /** One player, so two sounds can never overlap. */
 import { useSyncExternalStore } from 'react';
+import { currentLink } from './links';
 
 interface State {
   /** The clip that is playing, for highlighting its button. */
@@ -41,9 +42,14 @@ export function play(...clips: (string | undefined)[]) {
     () => {
       if (mine === turn && !player.ended) set({ playing: src, problem: null });
     },
-    (error: unknown) => {
+    async (error: unknown) => {
       const name = error instanceof Error ? error.name : '';
       if (mine !== turn || name === 'AbortError') return;
+      if (name !== 'NotAllowedError') {
+        const link = await currentLink(src);
+        if (mine !== turn) return;
+        if (link !== src) return play(link, ...rest);
+      }
       const text = name === 'NotAllowedError' ? 'Tap to hear the sound.' : 'Sound unavailable.';
       set({ playing: '', problem: { text, retry: () => play(src, ...rest) } });
     },

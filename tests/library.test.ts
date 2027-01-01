@@ -37,6 +37,8 @@ describe('private Storage', () => {
     expect(catalog.deck[0]).toMatchObject({ src: 'signed/' + art, meaningVoice: 'signed/' + clip });
     await catalog.renew();
     expect(calls).toBe(1);
+    expect(catalog.link(`signed/${art}?token=old`)).toBe('signed/' + art);
+    expect(catalog.link('elsewhere')).toBe('elsewhere');
     expect(manifest.deck[0]?.src).toBe(art);
     await expect(loadMedia(manifest, async () => [], null)).rejects.toThrow(/Missing/);
   });

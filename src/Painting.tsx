@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { painters } from 'virtual:painters';
+import { currentLink } from './links';
 import { calm } from './turn';
 import type { Card } from './words';
 
@@ -40,10 +41,12 @@ function animate(
     const names = sheet === 'porch' ? [sheet, 'rocking'] : sheet ? [sheet] : [];
     if (!story || names.some((key) => !sheets[key])) return;
     try {
-      const layers = names.map((key) => {
+      const links = await Promise.all(names.map((key) => currentLink(sheets[key] ?? '')));
+      if (mine !== run) return;
+      const layers = links.map((link) => {
         const image = new Image();
         image.crossOrigin = 'anonymous';
-        image.src = sheets[key] ?? '';
+        image.src = link;
         return image;
       });
       await Promise.all([img, ...layers].map((image) => image.decode()));
@@ -78,7 +81,10 @@ function animate(
       };
       frame = requestAnimationFrame(tick);
     } catch {
-      if (mine === run) rest();
+      if (mine !== run) return;
+      rest();
+      // The still picture may have failed with an old link. It loads once it has the new one.
+      img.addEventListener('load', again, { once: true });
     }
   }
   const again = () => void start();
@@ -88,6 +94,7 @@ function animate(
   void start();
   return () => {
     rest();
+    img.removeEventListener('load', again);
     reduced.removeEventListener('change', again);
     document.removeEventListener('visibilitychange', again);
   };

@@ -708,11 +708,8 @@ test('a phone swipe sorts a card', async ({ browser }) => {
   await context.close();
 });
 
-test('the published site plays the painted animation through the media Worker', async ({
-  page,
-  server,
-}) => {
-  server.sort({});
+/** Serve the build at its public address, where media comes from the Worker. */
+async function publish(page: Page) {
   const site = 'https://vocab.pollos.us/';
   await page.route(site + '**', async (route) => {
     const path = new URL(route.request().url()).pathname.slice(1) || 'index.html';
@@ -726,6 +723,76 @@ test('the published site plays the painted animation through the media Worker', 
       contentType: type ?? (path.endsWith('.html') ? 'text/html' : 'application/octet-stream'),
     });
   });
+  return site;
+}
+
+/** The tablet goes dark for two hours, and every media link runs out. */
+async function sleep(page: Page, server: FakeServer) {
+  const show = (hidden: boolean) =>
+    page.evaluate((value) => {
+      Object.defineProperty(document, 'hidden', { value, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, hidden);
+  await show(true);
+  await page.clock.fastForward('02:00:00');
+  server.grant = 'second';
+  return () => show(false);
+}
+
+test('pictures, sounds and animations work right after a long sleep', async ({ page, server }) => {
+  server.sort({});
+  await listenIn(page);
+  await page.clock.install();
+  const site = await publish(page);
+  await signedIn(page);
+  await page.goto(site + '#sort');
+  const canvas = page.locator('#root .painting canvas');
+  await expect(canvas).toBeVisible();
+  const wake = await sleep(page, server);
+  await wake();
+  // The word that was open keeps moving, and the next one arrives whole.
+  await expect(canvas).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await expect(headword(page)).toHaveAccessibleName('cat');
+  await expect(canvas).toBeVisible();
+  await expect(canvas).toHaveAttribute('aria-label', 'A cat turns.');
+  await headword(page).click();
+  await expect(headword(page)).toHaveClass(/playing/);
+  await expect(page.getByText('Sound unavailable.')).toHaveCount(0);
+});
+
+test('a picture and a sound asked for with an old link try again with a new one', async ({
+  page,
+  server,
+}) => {
+  server.sort({});
+  await listenIn(page);
+  await page.clock.install();
+  await open(page, '#sort');
+  await expect(headword(page)).toHaveAccessibleName('sunflower');
+  const wake = await sleep(page, server);
+  // The screen is on before the network is.
+  server.down = true;
+  await wake();
+  await page.keyboard.press('ArrowRight');
+  await expect(headword(page)).toHaveAccessibleName('cat');
+  const loaded = () =>
+    page.locator('#root .picture img').evaluate((img: HTMLImageElement) => img.naturalWidth > 0);
+  expect(await loaded()).toBe(false);
+  server.down = false;
+  await expect.poll(loaded, { timeout: 15000 }).toBe(true);
+  await headword(page).click();
+  await expect(page.getByText('Sound unavailable.')).toHaveCount(0);
+  const last = () => page.evaluate(() => (window as unknown as { heard: string[] }).heard.at(-1));
+  await expect.poll(last).toContain('second');
+});
+
+test('the published site plays the painted animation through the media Worker', async ({
+  page,
+  server,
+}) => {
+  server.sort({});
+  const site = await publish(page);
   await signedIn(page);
   await page.goto(site + '#sort');
   await expect(headword(page)).toHaveAccessibleName('sunflower');
