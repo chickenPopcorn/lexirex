@@ -158,16 +158,14 @@ img {
 .trail i {
   flex: 0 1 26px;
 }
-.trail i,
-.leaves i {
+.trail i {
   opacity: 0.4;
   transition: opacity 0.4s;
 }
 .trail i.now {
   opacity: 0.75;
 }
-.trail i.full,
-.leaves i.full {
+.trail i.full {
   opacity: 1;
 }
 .icon {
@@ -277,7 +275,6 @@ h2 {
 button.paper {
   transition:
     transform 0.16s ease-out,
-    translate 0.16s ease-out,
     box-shadow 0.16s ease-out;
 }
 button.paper:not(:disabled, [aria-disabled='true']):hover {
@@ -374,32 +371,57 @@ button.paper:disabled {
 .line:disabled::before {
   opacity: 0.25;
 }
-/* A tilted card on a bent page keeps its tilt while it lifts. */
-@media (min-width: 901px) {
-  .bent button.paper {
-    transition-property: translate, box-shadow;
-  }
-  .bent button.paper:not(:disabled):hover {
-    translate: 0 -4px;
-  }
-  .bent button.paper:not(:disabled):active {
-    translate: 0 3px;
-  }
+/* A word's painting, cut out like a sticker. --pic is the size of the picture. The canvas around it also
+   holds the white rim and the shadow, in the sizes of Sticker.tsx, so its margin is negative. */
+.sticker {
+  flex: none;
+  width: calc(var(--pic) * 360 / 264);
+  height: calc(var(--pic) * 360 / 264);
+  margin: calc(var(--pic) * -48 / 264);
+  opacity: 0;
+  transition:
+    opacity 0.2s ease-out,
+    translate 0.16s ease-out,
+    scale 0.16s ease-out;
+  pointer-events: none;
+}
+.sticker[data-cut] {
+  opacity: 1;
+}
+/* An empty place is printed on the page. */
+.sticker.waiting {
+  mix-blend-mode: multiply;
+}
+img.sticker {
+  width: var(--pic);
+  height: var(--pic);
+  margin: 0;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  opacity: 1;
+}
+:is(.mini, .chip, .entry):hover .sticker {
+  translate: 0 -4px;
+}
+:is(.mini, .chip, .entry):active .sticker {
+  translate: 0 1px;
+  scale: 0.97;
 }
 .mini {
+  --pic: 128px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
   gap: 7px;
-  width: 136px;
-  height: 168px;
-  font-size: 24px;
+  width: 140px;
+  padding-top: 4px;
+  font-size: 25px;
 }
-.mini img:not(.icon) {
-  width: 112px;
-  height: 88px;
-  object-fit: contain;
+.mini > span:not(.leaves) {
+  max-width: 100%;
+}
+.mini .waiting + span {
+  color: var(--secondary);
 }
 .leaves {
   display: flex;
@@ -685,29 +707,12 @@ cite {
   margin: 40px 0 auto;
 }
 .chip {
+  --pic: 124px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 12px;
   font-size: 25px;
-}
-.chip .paper {
-  display: grid;
-  place-items: center;
-  width: 132px;
-  height: 132px;
-  padding: 14px;
-}
-.chip:nth-child(odd) .paper {
-  transform: rotate(-1.6deg);
-}
-.chip:nth-child(even) .paper {
-  transform: rotate(1.4deg);
-}
-.chip img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
 }
 .p-sorted .sign {
   margin: 16px 0 14px;
@@ -997,14 +1002,10 @@ cite {
   margin-top: 26px;
 }
 .today.many .mini {
+  --pic: 76px;
   width: 88px;
-  height: 118px;
   gap: 4px;
   font-size: 18px;
-}
-.today.many .mini > img {
-  width: 72px;
-  height: 56px;
 }
 .today.many .leaves {
   gap: 2px;
@@ -1044,9 +1045,9 @@ cite {
 }
 .grid {
   display: grid;
-  grid-template-columns: repeat(3, 136px);
+  grid-template-columns: repeat(3, 140px);
   justify-content: center;
-  gap: 18px;
+  gap: 10px 20px;
 }
 .p-shelf .page {
   justify-content: flex-start;
@@ -1064,8 +1065,11 @@ cite {
   top: 28px;
   bottom: auto;
 }
+.grid.nine {
+  row-gap: 16px;
+}
 .nine .mini {
-  height: 164px;
+  --pic: 102px;
 }
 
 /* Every word for a grown-up, set like the index of a book */
@@ -1113,6 +1117,7 @@ cite {
   min-width: 0;
 }
 .entry {
+  --pic: 54px;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -1120,23 +1125,6 @@ cite {
   height: 100%;
   font-size: 23px;
   text-align: left;
-}
-.entry .paper {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 60px;
-  height: 52px;
-  border-radius: 9px;
-  transition: transform 0.16s ease-out;
-}
-.entry .paper > img {
-  width: 50px;
-  height: 42px;
-  object-fit: contain;
-}
-.entry:hover .paper {
-  transform: translateY(-3px);
 }
 .entry b {
   flex: 1;
@@ -1188,7 +1176,8 @@ cite {
     serif;
   text-wrap: pretty;
 }
-.p-grown-ups .missed {
+.p-grown-ups .page .missed {
+  margin-top: 12px;
   color: var(--ink);
 }
 .p-grown-ups .line {
@@ -1296,21 +1285,20 @@ cite {
 }
 .five {
   grid-template-columns: repeat(5, 88px);
-  gap: 12px;
-  margin-top: 14px;
+  gap: 10px;
+  margin-top: 12px;
 }
 .five .mini {
+  --pic: 76px;
   width: 88px;
-  height: 112px;
   gap: 4px;
-  font-size: 18px;
+  font-size: 19px;
 }
-.five .mini > img {
-  width: 74px;
-  height: 52px;
+.five .leaves {
+  gap: 3px;
 }
 .five .leaves i {
-  width: 18px;
+  width: 16px;
 }
 .sizes {
   display: flex;
@@ -1552,9 +1540,8 @@ cite {
     gap: 14px 20px;
     margin-top: 22px;
   }
-  .chip .paper {
-    width: 104px;
-    height: 104px;
+  .chip {
+    --pic: 96px;
   }
   .work {
     gap: 44px;
@@ -1568,14 +1555,10 @@ cite {
   }
   .mini,
   .nine .mini {
+    --pic: 74px;
     width: 112px;
-    height: 126px;
     gap: 3px;
     font-size: 20px;
-  }
-  .mini img:not(.icon) {
-    width: 90px;
-    height: 58px;
   }
   .p-shelf .page {
     padding: 18px 40px 12px;
@@ -1602,19 +1585,17 @@ cite {
     height: 54px;
   }
   .legend {
-    top: 28px;
+    top: 30px;
+    gap: 12px;
+    font-size: 16px;
+  }
+  .p-shelf h1 {
+    padding-left: 40px;
+    font-size: 34px;
   }
   .entry {
+    --pic: 42px;
     font-size: 21px;
-  }
-  .entry .paper {
-    width: 46px;
-    height: 36px;
-    border-radius: 7px;
-  }
-  .entry .paper > img {
-    width: 38px;
-    height: 30px;
   }
   .p-grown-ups .page {
     padding: 22px 40px 14px 50px;
@@ -1644,13 +1625,10 @@ cite {
     margin-top: 8px;
   }
   .five .mini {
+    --pic: 54px;
     width: 74px;
-    height: 92px;
+    gap: 2px;
     font-size: 16px;
-  }
-  .five .mini > img {
-    width: 60px;
-    height: 40px;
   }
   .sizes {
     margin-top: 8px;
@@ -1682,16 +1660,9 @@ cite {
     column-gap: 20px;
   }
   .entry {
+    --pic: 42px;
     gap: 8px;
     font-size: 19px;
-  }
-  .entry .paper {
-    width: 46px;
-    height: 40px;
-  }
-  .entry .paper > img {
-    width: 38px;
-    height: 34px;
   }
   .entry .leaves i,
   .mark .three .icon {
@@ -1701,6 +1672,11 @@ cite {
     left: 24px;
     gap: 9px;
     font-size: 16px;
+  }
+  .p-shelf h1 {
+    padding-left: 48px;
+    font-size: 29px;
+    white-space: nowrap;
   }
   .legend li {
     gap: 4px;
@@ -1749,6 +1725,7 @@ cite {
     justify-content: start;
   }
   .five .mini {
+    --pic: min(64px, 6vw);
     width: 100%;
     font-size: 16px;
   }
@@ -1780,14 +1757,9 @@ cite {
     column-gap: 14px;
   }
   .entry {
+    --pic: 34px;
     gap: 6px;
     font-size: 18px;
-  }
-  .entry .paper {
-    width: 36px;
-  }
-  .entry .paper > img {
-    width: 30px;
   }
   .entry .leaves i,
   .mark .three .icon {
@@ -1977,11 +1949,8 @@ cite {
     margin-top: 20px;
   }
   .chip {
+    --pic: 90px;
     font-size: 21px;
-  }
-  .chip .paper {
-    width: 94px;
-    height: 94px;
   }
   .ask {
     gap: 12px;
@@ -2056,14 +2025,10 @@ cite {
   }
   .mini,
   .nine .mini {
+    --pic: 86px;
     width: 102px;
-    height: 134px;
     gap: 4px;
     font-size: 20px;
-  }
-  .mini img:not(.icon) {
-    width: 86px;
-    height: 66px;
   }
   .p-words .page {
     gap: 20px;
@@ -2146,6 +2111,7 @@ cite {
   .entries ul {
     grid-template-rows: none;
     grid-auto-rows: 62px;
+    padding-bottom: 8px;
   }
   .p-grown-ups .page {
     padding: 22px 20px;
@@ -2167,13 +2133,9 @@ cite {
     gap: 9px;
   }
   .five .mini {
+    --pic: 64px;
     width: 74px;
-    height: 104px;
     font-size: 16px;
-  }
-  .five .mini > img {
-    width: 60px;
-    height: 46px;
   }
   .account {
     margin-top: 26px;
@@ -2204,11 +2166,9 @@ cite {
   }
   .mini,
   .nine .mini {
+    --pic: 72px;
     width: 84px;
     font-size: 17px;
-  }
-  .mini img:not(.icon) {
-    width: 70px;
   }
   .five {
     grid-template-columns: repeat(3, 74px);

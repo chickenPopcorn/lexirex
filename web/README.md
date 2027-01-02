@@ -12,6 +12,7 @@ The app lives in [src](../src). This folder keeps the private deck export and it
 | One learner's data for the pages | `src/learner.ts` |
 | Pages | `src/Sort.tsx`, `src/Games.tsx`, `src/pages.tsx` |
 | Print and painted buttons that follow the curved page | `src/bend.ts` |
+| Stickers, and where to cut them out of a painting | `src/Sticker.tsx`, `src/cut.ts` |
 | Rex eating a card, the stack taking one | `src/bite.ts`, `src/pile.ts`, shared entrance in `src/visitor.ts` |
 | Match cords | `src/Rope.tsx` |
 | Page turn, addresses, sound, animated paintings | `src/turn.ts`, `src/route.ts`, `src/sound.ts`, `src/Painting.tsx` |

@@ -538,6 +538,52 @@ test('the back button turns the page back, and looking at a word changes nothing
   await expect(sheet(page, 'home')).toBeVisible();
 });
 
+test('a word waits as an empty place, and a started word is a sticker', async ({
+  page,
+  server,
+}) => {
+  server.sort({ cat: true, moon: false, apple: false });
+  server.practiced('moon', ['2026-01-01']);
+  await open(page, '#words');
+  /** One pixel of a cut picture, as a share of its width. */
+  const pixel = (word: string, at: number) =>
+    page
+      .locator('#root .mini', { hasText: word })
+      .locator('canvas[data-cut]')
+      .evaluate((canvas: HTMLCanvasElement, share) => {
+        const pen = canvas.getContext('2d');
+        return [...(pen?.getImageData(canvas.width * share, canvas.height / 2, 1, 1).data ?? [])];
+      }, at);
+  for (const word of ['cat', 'moon']) {
+    // Paint in the middle, a white rim around it, and nothing beyond the shadow.
+    expect((await pixel(word, 0.5))[3]).toBe(255);
+    expect(Math.min(...(await pixel(word, 0.5)).slice(0, 3))).toBeLessThan(200);
+    const rim = 0.5 - (88 + 4) / 360;
+    expect(Math.min(...(await pixel(word, rim)))).toBeGreaterThan(245);
+    expect((await pixel(word, 0.02))[3]).toBe(0);
+  }
+  // The word that waits is only hinted at, and its leaves come later.
+  expect((await pixel('apple', 0.5))[3]).toBeLessThan(110);
+  await expect(page.locator('#root .mini', { hasText: 'apple' }).locator('.leaves')).toHaveCount(0);
+  await expect(page.locator('#root .mini', { hasText: 'moon' }).locator('.full')).toHaveCount(1);
+});
+
+test('a picture that cannot be cut still shows', async ({ page, server }) => {
+  server.sort({ cat: true });
+  await open(page, '#home');
+  await page.evaluate(() => {
+    CanvasRenderingContext2D.prototype.getImageData = () => {
+      throw Error('No pixels here');
+    };
+  });
+  await page.goto('/#words');
+  const plain = page.locator('#root .mini img.sticker');
+  await expect(plain).toHaveCount(1);
+  await expect
+    .poll(() => plain.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
+});
+
 test('a grown-up changes the pace and moves a known word back', async ({ page, server }) => {
   server.sort({ cat: true, moon: true });
   await open(page, '#grown-ups');
