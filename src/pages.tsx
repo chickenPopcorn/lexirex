@@ -1,9 +1,10 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import rexOpen from '../design/ui/rex-open.webp';
 import rexRead from '../design/ui/rex-read.webp';
 import rexSleep from '../design/ui/rex-sleep.webp';
 import wash from '../design/ui/wash-sage.webp';
 import { SIZES, type Learner, type View } from './learner';
+import type { Grade } from './library';
 import { Painting } from './Painting';
 import { Icon, Leaves, Mini, Sign, Spread } from './parts';
 import { go, type Listed, type Shelf as ShelfName } from './route';
@@ -423,15 +424,15 @@ function Sizes({ learner, size }: { learner: Learner; size: number }) {
 
 /** One tile for each grade this account may read. A grade without words waits its turn. */
 function Grades(props: {
-  view: View;
+  grades: readonly Grade[];
   chosen: string | undefined;
   busy?: boolean;
   onPick: (id: string) => void;
 }) {
-  const { view, chosen, busy = false, onPick } = props;
+  const { grades, chosen, busy = false, onPick } = props;
   return (
     <div className="grades" role="group" aria-labelledby="grade" aria-busy={busy}>
-      {view.grades.map(({ id, label, words }) => (
+      {grades.map(({ id, label, words }) => (
         <button
           key={id}
           type="button"
@@ -452,6 +453,8 @@ function Grades(props: {
 /** Opening a grade needs a connection, so say what happens while it loads and when it fails. */
 function useGrade(learner: Learner, show?: (update: () => void) => void, opened?: () => void) {
   const [state, setState] = useState<'ready' | 'busy' | 'failed'>('ready');
+  // Leaving the page while the cards load keeps the open grade.
+  useEffect(() => () => learner.stay(), [learner]);
   const choose = (id: string) => {
     setState('busy');
     learner.choose(id, show).then(
@@ -487,7 +490,7 @@ export function GradePage({ learner, view }: { learner: Learner; view: View }) {
       }
       right={
         <>
-          <Grades view={view} chosen={view.grade?.id} busy={busy} onPick={choose} />
+          <Grades grades={view.grades} chosen={view.grade?.id} busy={busy} onPick={choose} />
           <p role="status">{note}</p>
         </>
       }
@@ -509,7 +512,12 @@ export function Setup({ learner, view }: { learner: Learner; view: View }) {
         <>
           <h1>Set up the book</h1>
           <h2 id="grade">Grade</h2>
-          <Grades view={view} chosen={picked} busy={busy} onPick={setPicked} />
+          <Grades
+            grades={view.grades.filter((grade) => grade.words > 0)}
+            chosen={picked}
+            busy={busy}
+            onPick={setPicked}
+          />
           <h2 id="size">Words to practice a day</h2>
           <Sizes learner={learner} size={view.size} />
           <p role="status">{note || 'Sorting cards has no limit.'}</p>
@@ -597,19 +605,19 @@ export function GrownUps(props: { learner: Learner; view: View; onSignOut: () =>
           </button>
           {conflict ? (
             <div className="conflict">
-              <h2>{conflict.card.word}</h2>
+              <h2>{conflict.word}</h2>
               <p>Two devices disagree about this word.</p>
               <button
                 type="button"
                 className="paper line"
-                onClick={() => learner.resolve(conflict.card, true)}
+                onClick={() => learner.resolve(conflict.id, true)}
               >
                 He knows it
               </button>
               <button
                 type="button"
                 className="paper line"
-                onClick={() => learner.resolve(conflict.card, false)}
+                onClick={() => learner.resolve(conflict.id, false)}
               >
                 Learn it
               </button>

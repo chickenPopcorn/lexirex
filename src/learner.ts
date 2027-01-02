@@ -28,7 +28,7 @@ export interface View {
   /** Today's practice is finished. */
   rested: boolean;
   size: Size;
-  conflicts: { card: Card; known: boolean }[];
+  conflicts: { id: string; word: string; known: boolean }[];
   /** Something is saved on this device only. */
   unsent: boolean;
   /** The open grade. An account without cards has none. */
@@ -156,7 +156,7 @@ export class Learner {
   }
 
   close() {
-    this.choice++;
+    this.stay();
     this.stop.forEach((fn) => fn());
     this.progress.close();
     this.practice.close();
@@ -193,8 +193,11 @@ export class Learner {
       plan,
       rested: plan.done.length > 0 && !plan.left.length,
       conflicts: Object.entries(this.progress.conflicts).flatMap(([key, value]) => {
-        const card = deck.find((c) => 'known:' + c.id === key);
-        return card && typeof value === 'boolean' ? [{ card, known: value }] : [];
+        if (!key.startsWith('known:') || typeof value !== 'boolean') return [];
+        const id = key.slice(6);
+        // The word can belong to a grade that is not open. Its ID starts with its name.
+        const word = deck.find((card) => card.id === id)?.word ?? id.split('.')[0] ?? id;
+        return [{ id, word, known: value }];
       }),
       grade: this.grade,
       grades: this.grades,
@@ -217,7 +220,11 @@ export class Learner {
     const grade = opens(this.grades, id);
     if (!grade) return false;
     const choice = ++this.choice;
-    const catalog = grade === this.grade ? this.catalog : await cards(this.user, id);
+    // Another device may have changed the grade since the last look, and the server refuses a stale edit.
+    const [catalog] = await Promise.all([
+      grade === this.grade ? this.catalog : cards(this.user, id),
+      this.progress.refresh(),
+    ]);
     // A later choice or a sign-out wins.
     if (choice !== this.choice) return false;
     show(() => {
@@ -229,6 +236,10 @@ export class Learner {
     });
     return true;
   }
+  /** Forget a grade that is still loading. */
+  stay() {
+    this.choice++;
+  }
   /** Open the grade that was chosen on another device. */
   follow() {
     return this.choose(this.progress.grade ?? '');
@@ -239,8 +250,8 @@ export class Learner {
   finish(game: Game, results: Result[]) {
     this.practice.finish(game, results, localDay());
   }
-  resolve(card: Card, known: boolean) {
-    this.progress.resolve('known:' + card.id, known);
+  resolve(id: string, known: boolean) {
+    this.progress.resolve('known:' + id, known);
   }
   async retry() {
     await Promise.all([this.progress.refresh(), this.practice.refresh()]);

@@ -150,7 +150,9 @@ function Book({ learner, onSignOut }: { learner: Learner; onSignOut: () => void 
   const follow = view.moved && between;
   useEffect(() => {
     // Without a connection the open grade stays. The next visit to either page tries again.
-    if (follow) learner.follow().catch(() => {});
+    if (!follow) return;
+    learner.follow().catch(() => {});
+    return () => learner.stay();
   }, [learner, follow]);
 
   const page = () => {

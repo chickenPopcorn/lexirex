@@ -93,6 +93,8 @@ export class FakeServer {
   down = false;
   /** Media links made before the last change of this value are refused. */
   grant = 'first';
+  /** Hold the word list back until this settles. */
+  wait: Promise<void> | undefined;
   /** Every request path, for checking what was and was not asked. */
   asked: string[] = [];
   /** Grade 2 is open to this account but has no words yet. */
@@ -158,6 +160,7 @@ export class FakeServer {
       );
     if (url.pathname.endsWith('/talesaurus_catalog')) {
       const { level } = body() as { level: string };
+      await this.wait;
       const found = this.decks.get(level);
       return json(found ? { deck: found, extras: {} } : null);
     }

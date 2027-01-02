@@ -1376,6 +1376,9 @@ cite {
     Georgia,
     serif;
 }
+.p-setup .grades .number {
+  height: 70px;
+}
 .p-grades .page {
   align-items: flex-start;
   justify-content: flex-start;

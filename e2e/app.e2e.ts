@@ -567,6 +567,68 @@ test('a grade chosen on another device waits until the child is back at Home', a
   expect(server.account.fields.grade.value).toBe('1');
 });
 
+test('a grade choice wins over an older change on another device', async ({ page, server }) => {
+  server.sort({});
+  await open(page, '#grades');
+  // The other device went to Grade 1 and back, so this one holds an old version.
+  server.account.fields.grade = { value: 'K', id: 'newer' };
+  await page.locator('#root .grades').getByRole('button', { name: 'Grade 1' }).click();
+  await expect(page.getByRole('heading', { name: '0 of 3 words finished' })).toBeVisible();
+  await expect.poll(() => server.account.fields.grade?.value).toBe('1');
+  await settle(page);
+  await expect(page.getByRole('heading', { name: '0 of 3 words finished' })).toBeVisible();
+});
+
+test('a word two devices disagree about shows in every grade', async ({ page, server }) => {
+  server.sort({ cat: true });
+  await signedIn(page);
+  await page.addInitScript(
+    (user) => localStorage.setItem(`talesaurus.v0.${user}.conflict.known:cat.n.01`, 'false'),
+    '11111111-1111-4111-8111-111111111111',
+  );
+  server.account.fields.grade = { value: '1', id: 'seed' };
+  await page.goto('/#grown-ups');
+  await expect(page.getByRole('heading', { name: '0 of 3 words finished' })).toBeVisible();
+  await expect(page.locator('#root .conflict h2')).toHaveText('cat');
+  await page.getByRole('button', { name: 'Learn it' }).click();
+  await expect.poll(() => server.known('cat')).toBe(false);
+});
+
+test('leaving while a grade loads keeps the open one', async ({ page, server }) => {
+  server.sort({});
+  await open(page, '#grades');
+  let release = () => {};
+  const hold = () => (server.wait = new Promise((done) => (release = done)));
+  const nav = (name: string) => page.locator('#root nav').getByRole('button', { name });
+  const lists = () => server.asked.filter((path) => path.endsWith('_catalog')).length;
+
+  hold();
+  await page.locator('#root .grades').getByRole('button', { name: 'Grade 1' }).click();
+  await expect.poll(lists).toBe(2);
+  await nav('Home').click();
+  await expect(sheet(page, 'home')).toBeVisible();
+  release();
+  await settle(page);
+  await expect(sheet(page, 'home')).toBeVisible();
+  expect(server.account.fields.grade?.value).toBe('K');
+
+  // The same holds for a grade from another device, once the child starts to sort.
+  await page.goto('/#words');
+  await settle(page);
+  hold();
+  server.account.fields.grade = { value: '1', id: 'other' };
+  await page.evaluate(() => dispatchEvent(new Event('focus')));
+  await settle(page);
+  await nav('Home').click();
+  await expect.poll(lists).toBe(3);
+  await settle(page);
+  await page.goto('/#sort');
+  await expect(headword(page)).toHaveAccessibleName('sunflower');
+  release();
+  await settle(page);
+  await expect(headword(page)).toHaveAccessibleName('sunflower');
+});
+
 test('the first visit can start in another grade', async ({ page, server }) => {
   await signedIn(page);
   await page.goto('/');
@@ -724,7 +786,9 @@ for (const [name, viewport] of [
       server.sort({ cat: true, moon: false, apple: false, boat: false, fish: true });
       server.practiced('moon', ['2026-01-01']);
       await signedIn(page);
+      const { grade } = server.account.fields;
       for (const hash of [
+        'setup',
         'home',
         'sort',
         'practice',
@@ -737,8 +801,15 @@ for (const [name, viewport] of [
         'list/all',
         'list/learning',
       ]) {
+        // Without a saved grade every address shows the first visit.
+        if (hash === 'setup') delete server.account.fields.grade;
+        else if (grade) server.account.fields.grade = grade;
         await page.goto('/#' + hash);
-        await expect(page.locator('#root .top nav')).toBeVisible();
+        if (hash === 'setup') await expect(sheet(page, 'setup')).toBeVisible();
+        else {
+          if (hash === 'home') await page.reload();
+          await expect(page.locator('#root .top nav')).toBeVisible();
+        }
         await page.waitForTimeout(350);
         const faults = await page.evaluate(() => {
           const out: string[] = [];
