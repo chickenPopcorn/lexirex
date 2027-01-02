@@ -14,7 +14,7 @@ The web app uses React 19, strict TypeScript and Vite, with Supabase for Google 
 
 ## Kindergarten v0
 
-One Google account represents one learner. Any Google account may sign in. On the first visit a grown-up confirms the level and the daily practice size. Kindergarten is the only level in v0 and includes every available word. Sync the level, the practice size and each sorted word between devices. Ignore any earlier manual selections. Save only completed rounds with their day and correct/incorrect outcomes. Discard unfinished rounds on leaving. Do not store guesses or keystrokes.
+One Google account represents one learner. Any Google account may sign in. On the first visit a grown-up picks the grade and the daily practice size. A grade includes every available word, and it can open once it has words. Kindergarten came first. Sync the grade, the practice size and each sorted word between devices. Ignore any earlier manual selections. Save only completed rounds with their day and correct/incorrect outcomes. Discard unfinished rounds on leaving. Do not store guesses or keystrokes.
 
 Use spoken US definitions until both a checked sentence and its audio are available to that account. Never expose family excerpts to general accounts. A general release requires separate content review.
 
@@ -26,7 +26,9 @@ Use spoken US definitions until both a checked sentence and its audio are availa
 4. **Practice** takes 10 words a day from the words to learn, or 5 or 15 when a grown-up changes it. Words in progress come first and the longest wait leads. Groups of two or three words go through Listen, Match and Spell. A right answer plays the word and the page then turns by itself, so there is no Next button. A wrong answer stays on the page.
 5. **Good night** shows the leaves earned that day. Practice then rests until tomorrow. Sorting stays open.
 6. **My words** shows each group of words. Looking at a word never changes it.
-7. **Grown-ups** shows progress, the words that need help, the daily size, a way to move a known word back, and the account. A tap on a stack lists the words in it. Another button lists every word from A to Z with its state. Looking at these lists never changes a word.
+7. **Grown-ups** shows progress, the words that need help, the daily size, a way to change the grade, a way to move a known word back, and the account. A tap on a stack lists the words in it. Another button lists every word from A to Z with its state. Looking at these lists never changes a word.
+
+The chosen grade decides which cards Sort cards, Practice, My words and the lists use. Answers belong to the word, so each grade keeps its progress while another one is open. The new cards load before the choice is saved, so a lost connection changes nothing. A grade chosen on another device opens at Home or Grown-ups, never in the middle of an activity.
 
 ### Word states
 

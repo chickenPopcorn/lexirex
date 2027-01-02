@@ -177,3 +177,30 @@ select to_regprocedure('public.talesaurus_finish(uuid,uuid,text,jsonb)') is null
 ```
 
 **Roll back.** Redeploy the old client, then run [rollback_010.sql](rollback_010.sql) the same way, once with ROLLBACK and once with COMMIT. It restores the functions and columns 008 left and keeps every round, attempt and known word. It drops the day of each round and the practice size, so save those columns first if they matter. Applying 010 again fills each day from the upload time. It stops if a later migration added a column to the learner or practice tables. Run it before `rollback_008.sql`, which refuses to run while 010 is in place.
+
+## Grades
+
+[011](migrations/011_grades.sql) lets a grown-up choose the grade. It needs 010, and 007 can be applied or not. It changes:
+
+- `talesaurus_grades()` is new. It lists the grades the account may read in school order, each with its number of words.
+- `talesaurus_catalog` takes an optional `level`. Without one it answers for Kindergarten, so the earlier client and Worker keep working.
+- `talesaurus_sync` accepts any grade the account may read, and a known word or a position from any of them. `talesaurus_finish` and `talesaurus_practice` follow the same rule.
+- Grade 1 joins `grades`, and every account with Kindergarten may read it. It has no words yet, so the app shows it as closed. A later grade needs one row in `grades`, its rows in `deck_access`, and its words.
+
+Progress belongs to the word and not to the grade, so no learner row changes. The functions are rewritten from their live definitions. The script stops if a line it replaces is not where 010 left it.
+
+Apply it before the new client ships, the same way as 010: save a backup, run the file once with ROLLBACK, then again with COMMIT. The new client needs it. The Worker can be deployed before or after, and must be in place before a second grade gets words.
+
+**Verify.** The first column must be true and the second false. The other counts must match the same counts taken before.
+
+```sql
+select has_function_privilege('authenticated','public.talesaurus_grades()','execute')
+         and has_function_privilege('authenticated','public.talesaurus_catalog(text)','execute') as signed_in,
+       has_function_privilege('anon','public.talesaurus_grades()','execute')
+         or has_function_privilege('anon','public.talesaurus_catalog(text)','execute') as anon,
+       (select count(*) from talesaurus.grade_words) as words,
+       (select count(*) from talesaurus.learner_word_progress) as known,
+       (select count(*) from talesaurus.practice_attempts) as attempts;
+```
+
+**Roll back.** Redeploy the old client, then run [rollback_011.sql](rollback_011.sql) the same way. It restores the functions 010 left and returns every learner to Kindergarten. Known words and rounds stay. It refuses to run while another grade has words. Run it before `rollback_010.sql`.

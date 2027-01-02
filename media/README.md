@@ -12,13 +12,13 @@ python3 -m media.publish "$PRIVATE_EXPORT" --upload
 python3 -m media.publish "$PRIVATE_EXPORT" --verify
 ```
 
-The default only checks and counts local objects. Upload copies each byte string to its existing content-addressed key under `media/K/`, reads it back, then publishes the motion lookup at `motion/K/v1.json`. Only the selected WebP sheets are included. Do not place account data, book excerpts, recordings of private passages or unrelated media here. All accounts assigned K can access the whole K prefix. Keep a compatible index when updating sheets. Use a new index version and coordinated renderer release for incompatible geometry.
+The default only checks and counts local objects. Upload copies each byte string to its existing content-addressed key under `media/K/`, reads it back, then publishes the motion lookup at `motion/K/v1.json`. Only the selected WebP sheets are included. Do not place account data, book excerpts, recordings of private passages or unrelated media here. All accounts assigned a grade can access its whole prefix, such as `media/K/` or `media/1/`. Keep a compatible index when updating sheets. Use a new index version and coordinated renderer release for incompatible geometry.
 
 ## Worker and client
 
 Deploy using `wrangler deploy -c media/wrangler.jsonc --secrets-file "$PRIVATE_CONFIG"` with an ignored, access-restricted JSON file containing the project's `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and an independent high-entropy `MEDIA_SECRET`. Use `--keep-vars` for code-only updates. Never bundle the signing secret, a service role key or R2 credentials in Pages. Keep the Worker origin pinned in [the client](../src/config.ts). If retiring the Worker, remove the client integration first.
 
-The production site sends the current Supabase access token to the fixed Worker session endpoint. The Worker calls the database catalog function under that user's permissions. A nonempty authorized catalog permits a signed, one-hour K media grant. Protect signed URLs like bearer credentials. The app renews at 45 minutes, or on waking when the grant is older than that. Revocation blocks renewal. Responses are privately cacheable until expiry. Both paths support audio range requests. Anonymous, invalid and unassigned requests must be rejected. Keep the bucket private even when CORS is configured.
+The production site sends the current Supabase access token to the fixed Worker session endpoint. The Worker calls the database catalog function under that user's permissions. The client names the grade, and without one the Worker answers for Kindergarten. A nonempty authorized catalog permits a signed, one-hour media grant for that grade. A link for one grade never opens another. Each grade needs its own sheet index at `motion/<grade>/v1.json`. Protect signed URLs like bearer credentials. The app renews at 45 minutes, or on waking when the grant is older than that. Revocation blocks renewal. Responses are privately cacheable until expiry. Both paths support audio range requests. Anonymous, invalid and unassigned requests must be rejected. Keep the bucket private even when CORS is configured.
 
 If the Worker is unreachable or returns a server error during cutover, the app can request stills and audio through the existing Supabase Storage policies. A denied grant never takes this path. Preserve the previous storage objects and account pack for rollback until retirement is separately confirmed. The private examples policy remains separate.
 
@@ -41,5 +41,7 @@ python3 -m media.extend motion "$RELEASE"
 2. **Upload** sends each file under its content address. **Verify** reads every file back through the live Worker and compares its hash with its name.
 3. **Motion** publishes the plans at `motion/K/plan-v1.json` and then the sheet index. The Worker sends both with the media grant. The first 200 animations stay in [the bundled plan](../learn/k100/plan.json). New plans stay private and out of the public build.
 4. Back up the learner tables. In one transaction load [the append function](../supabase/append_k.sql), call `pg_temp.append_k(pack,prior_count,voice_count)` and `talesaurus.apply_word_breaks(cards)`. Check that learner rows, grants and the earlier words are unchanged before committing.
+
+[The general publisher](extend.py) and the append function still write Kindergarten only. Give both a grade before publishing another one.
 
 The Worker reads only the start of the catalog answer to confirm access, so the length of the word list does not affect it. The original Supabase Storage snapshot covers the first batch only.

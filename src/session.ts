@@ -1,7 +1,7 @@
 /** Sign-in and every request to the server. The offline preview has its own small stand-in. */
 import { createClient, type Session } from '@supabase/supabase-js';
 import { MEDIA, SITE, key, localLibrary, preview, url } from './config';
-import { loadMedia, type Catalog, type Manifest, type Ticket } from './library';
+import { loadMedia, type Catalog, type Grade, type Manifest, type Ticket } from './library';
 import type { Round } from './practice';
 import type { Send, SyncReply } from './progress';
 import type { Card, Day, Example, History } from './words';
@@ -128,11 +128,11 @@ async function current(user: User): Promise<Session> {
 }
 
 /** Null means the media server is down, so the older private storage can answer. Denied stays denied. */
-async function ticket(user: User): Promise<Ticket | null> {
+async function ticket(user: User, grade: string): Promise<Ticket | null> {
   const session = await current(user);
   let reply: Response;
   try {
-    reply = await fetch(MEDIA + '/session', {
+    reply = await fetch(MEDIA + '/session?grade=' + grade, {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + session.access_token },
       redirect: 'error',
@@ -154,16 +154,20 @@ const still = (deck: Card[], sheets: Record<string, string> = {}): Catalog => ({
   link: (old) => old,
 });
 
-export async function library(user: User): Promise<Catalog> {
+/** Every grade this account may read, in school order. One without words cannot be opened yet. */
+export const grades = (user: User): Promise<Grade[]> =>
+  preview ? fromPreview(user, 'grades') : rpc('talesaurus_grades');
+
+export async function library(user: User, grade: string): Promise<Catalog> {
   if (preview) {
     const saved = await fromPreview<{ deck: Card[]; sheets: Record<string, string> }>(
       user,
-      'catalog',
+      'catalog?grade=' + grade,
     );
     return still(saved.deck, saved.sheets);
   }
   if (!client) throw Error('Not connected');
-  if (localLibrary) {
+  if (localLibrary && grade === 'K') {
     const reply = await fetch('/local/catalog', {
       headers: { Authorization: 'Bearer ' + (await current(user)).access_token },
       cache: 'no-store',
@@ -178,7 +182,7 @@ export async function library(user: User): Promise<Catalog> {
     if (reply.status !== 403) throw Error('Local library unavailable');
   }
   const bucket = client.storage.from('talesaurus');
-  const manifest = await rpc<Manifest | null>('talesaurus_catalog');
+  const manifest = await rpc<Manifest | null>('talesaurus_catalog', { level: grade });
   if (!manifest?.deck.length) return still([]);
   const catalog = await loadMedia(
     manifest,
@@ -187,7 +191,7 @@ export async function library(user: User): Promise<Catalog> {
       if (error) throw error;
       return data;
     },
-    location.origin === SITE ? () => ticket(user) : null,
+    location.origin === SITE ? () => ticket(user, grade) : null,
   );
   // Book sentences live at the reader's own path. Without them each card reads its definition.
   const { data } = await bucket.download(`examples/${user.id}.json`, {}, { cache: 'no-store' });

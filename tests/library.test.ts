@@ -5,6 +5,7 @@ import { loadMedia, type Manifest, type Ticket } from '../src/library';
 
 const asset = (letter: string, type: string) => `media/K/${letter.repeat(64)}.${type}`;
 const [art, clip, sheet] = [asset('a', 'webp'), asset('b', 'mp3'), asset('c', 'webp')];
+const later = art.replace('/K/', '/1/');
 const manifest: Manifest = {
   deck: [
     {
@@ -53,7 +54,9 @@ describe('the media Worker', () => {
       async get(path: string, options?: { range?: unknown }) {
         if (path === 'motion/K/v1.json') return new Response(JSON.stringify({ hands: sheet }));
         if (path === 'motion/K/plan-v1.json') return new Response(JSON.stringify(plan));
-        expect([art, clip, sheet]).toContain(path);
+        if (path === 'motion/1/v1.json') return new Response('{}');
+        if (path === 'motion/1/plan-v1.json') return null;
+        expect([art, clip, sheet, later]).toContain(path);
         return {
           body: 'ok',
           size: options?.range ? 20 : 2,
@@ -106,6 +109,35 @@ describe('the media Worker', () => {
       changed.searchParams.set('exp', exp);
       expect((await read(changed)).status).toBe(403);
     }
+  });
+
+  test('a link opens the grade it was made for, and no other', async () => {
+    const asked: unknown[] = [];
+    vi.stubGlobal('fetch', async (_url: string, { body }: RequestInit) => {
+      asked.push(JSON.parse(String(body)));
+      return Response.json(String(body).includes('"2"') ? null : manifest);
+    });
+    const open = (grade: string) =>
+      read('/session' + grade, { method: 'POST', headers: { Authorization: 'Bearer owner' } });
+    const query = async (grade: string) => {
+      const { exp, sig } = (await (await open(grade)).json()) as Ticket;
+      return '?' + String(new URLSearchParams({ exp: String(exp), sig }));
+    };
+    const [none, k, first] = [await query(''), await query('?grade=K'), await query('?grade=1')];
+    // Kindergarten asks as before, so the Worker and the database can change in either order.
+    expect(asked).toEqual([{}, {}, { level: '1' }]);
+    for (const links of [none, k]) {
+      expect((await read(`/${art}${links}`)).status).toBe(200);
+      expect((await read(`/${later}${links}`)).status).toBe(403);
+    }
+    expect((await read(`/${later}${first}`)).status).toBe(200);
+    expect((await read(`/${art}${first}`)).status).toBe(403);
+    expect((await open('?grade=2')).status).toBe(403);
+    // A grade with words but without published media is not ready.
+    expect((await open('?grade=3')).status).toBe(503);
+    for (const bad of ['0', '13', 'k', '', '1/../K', 'K\n'])
+      expect((await open('?grade=' + encodeURIComponent(bad))).status, bad).toBe(404);
+    expect((await read(`/${art.replace('/K/', '/13/')}${k}`)).status).toBe(404);
   });
 
   test('reads only the start of a long word list', async () => {

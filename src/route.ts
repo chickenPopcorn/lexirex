@@ -8,13 +8,26 @@ export type Shelf = Exclude<Status, 'new'>;
 /** The words a grown-up can list. */
 export type Listed = Status | 'all';
 export type Route =
-  | { page: 'home' | 'sort' | 'sorted' | 'practice' | 'done' | 'words' | 'grown-ups' | 'fix' }
+  | {
+      page:
+        'home' | 'sort' | 'sorted' | 'practice' | 'done' | 'words' | 'grown-ups' | 'grades' | 'fix';
+    }
   | { page: 'shelf'; shelf: Shelf }
   /** One opening of a long list. The first is 0. */
   | { page: 'list'; list: Listed; at: number }
   | { page: 'word'; id: string };
 
-const PLAIN = ['home', 'sort', 'sorted', 'practice', 'done', 'words', 'grown-ups', 'fix'] as const;
+const PLAIN = [
+  'home',
+  'sort',
+  'sorted',
+  'practice',
+  'done',
+  'words',
+  'grown-ups',
+  'grades',
+  'fix',
+] as const;
 const SHELVES: readonly Shelf[] = ['know', 'learned', 'learning', 'todo'];
 /** Reading order. Moving to an earlier page turns the leaf the other way. */
 const ORDER = [
@@ -26,6 +39,7 @@ const ORDER = [
   'words',
   'shelf',
   'grown-ups',
+  'grades',
   'fix',
   'list',
   'word',

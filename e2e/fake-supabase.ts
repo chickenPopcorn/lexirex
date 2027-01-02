@@ -22,19 +22,23 @@ const COLORS: Record<string, string> = {
   leaf: '#7a9a55',
 };
 export const WORDS = Object.keys(COLORS);
+/** Grade 1 in the pretend project. Its pictures come after the Kindergarten ones. */
+export const LATER = ['ballet', 'inch', 'dwarf'];
 const hash = (n: number) => n.toString(16).padStart(64, '0');
 const id = (word: string) => word + '.n.01';
-const deck: Card[] = WORDS.map((word, i) => ({
-  id: id(word),
-  word,
-  ipa: word,
-  meaning: `This is a made-up line about the word ${word}.`,
-  alt: `A painted ${word}`,
-  src: `media/K/${hash(i)}.webp`,
-  voice: `media/K/${hash(i)}.mp3`,
-  meaningVoice: `media/K/${hash(i + 100)}.mp3`,
-  ...(word === 'sunflower' ? { wordBreaks: 'sun·flow·er' } : {}),
-}));
+const cards = (grade: string, words: string[], from: number): Card[] =>
+  words.map((word, i) => ({
+    id: id(word),
+    word,
+    ipa: word,
+    meaning: `This is a made-up line about the word ${word}.`,
+    alt: `A painted ${word}`,
+    src: `media/${grade}/${hash(from + i)}.webp`,
+    voice: `media/${grade}/${hash(from + i)}.mp3`,
+    meaningVoice: `media/${grade}/${hash(from + i + 100)}.mp3`,
+    ...(word === 'sunflower' ? { wordBreaks: 'sun·flow·er' } : {}),
+  }));
+const deck = cards('K', WORDS, 0);
 
 /** One word whose animation arrives with the private deck, not with the app. */
 const SHEET = `media/K/${hash(200)}.webp`;
@@ -89,9 +93,19 @@ export class FakeServer {
   down = false;
   /** Media links made before the last change of this value are refused. */
   grant = 'first';
+  /** Hold the word list back until this settles. */
+  wait: Promise<void> | undefined;
   /** Every request path, for checking what was and was not asked. */
   asked: string[] = [];
-  constructor(readonly deck: Card[]) {}
+  /** Grade 2 is open to this account but has no words yet. */
+  readonly decks = new Map<string, Card[]>();
+  constructor(readonly deck: Card[]) {
+    if (!deck.length) return;
+    this.decks
+      .set('K', deck)
+      .set('1', cards('1', LATER, 50))
+      .set('2', []);
+  }
 
   known(word: string): unknown {
     return this.account.fields['known:' + id(word)]?.value;
@@ -136,7 +150,20 @@ export class FakeServer {
     if (url.pathname.endsWith('/talesaurus_sync'))
       return json(sync(this.account, body() as SyncRequest));
     if (url.pathname.endsWith('/talesaurus_practice')) return json(practice(this.account));
-    if (url.pathname.endsWith('/talesaurus_catalog')) return json({ deck: this.deck, extras: {} });
+    if (url.pathname.endsWith('/talesaurus_grades'))
+      return json(
+        [...this.decks].map(([id, { length: words }]) => ({
+          id,
+          label: id === 'K' ? 'Kindergarten' : 'Grade ' + id,
+          words,
+        })),
+      );
+    if (url.pathname.endsWith('/talesaurus_catalog')) {
+      const { level } = body() as { level: string };
+      await this.wait;
+      const found = this.decks.get(level);
+      return json(found ? { deck: found, extras: {} } : null);
+    }
     if (url.pathname.endsWith('/talesaurus_finish')) {
       finish(this.account, body() as Round, new Date().toISOString().slice(0, 10));
       return route.fulfill({ status: 204, headers });

@@ -3,11 +3,21 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createClient } from '@supabase/supabase-js';
 import type { Plugin } from 'vite';
+import type { Grade } from '../src/library';
 import type { Round } from '../src/practice';
 import type { SyncRequest } from '../src/progress';
 import { empty, finish, practice, sync, type Account } from './backend';
 
-const CATALOG = '.private/v0-catalog.json';
+/** Kindergarten is always there. Another grade joins once its private file exists. */
+const catalogOf = (grade: string) => `.private/v0-catalog${grade === 'K' ? '' : '-' + grade}.json`;
+const GRADES = ['K', ...Array.from({ length: 12 }, (_, i) => String(i + 1))];
+function grades(): Grade[] {
+  return GRADES.filter((id) => existsSync(catalogOf(id))).map((id) => ({
+    id,
+    label: id === 'K' ? 'Kindergarten' : 'Grade ' + id,
+    words: (JSON.parse(readFileSync(catalogOf(id), 'utf8')) as { deck: unknown[] }).deck.length,
+  }));
+}
 const SAVED = '.private/preview';
 const ACCOUNTS = [1, 2].map((n) => '00000000-0000-4000-8000-00000000000' + n);
 
@@ -56,7 +66,9 @@ export function local(mode: string, env: Record<string, string>): Plugin {
         const host = req.headers.host ?? '';
         if (!/^127\.0\.0\.1:\d+$/.test(host)) return reply(res, 403);
         if (req.headers.origin && req.headers.origin !== 'http://' + host) return reply(res, 403);
-        const path = (req.url ?? '').split('?')[0];
+        const [path, query] = (req.url ?? '').split('?');
+        const grade = GRADES.find((id) => id === (new URLSearchParams(query).get('grade') ?? 'K'));
+        if (!grade) return reply(res, 404);
         if (verifier) {
           if (path !== '/catalog' || req.method !== 'GET') return reply(res, 405);
           const allowed = await isReviewer(
@@ -67,11 +79,12 @@ export function local(mode: string, env: Record<string, string>): Plugin {
               return error ? null : { id: data.user.id, confirmed: !!data.user.email_confirmed_at };
             },
           );
-          return allowed ? reply(res, 200, readFileSync(CATALOG)) : reply(res, 403);
+          return allowed ? reply(res, 200, readFileSync(catalogOf('K'))) : reply(res, 403);
         }
         const id = ACCOUNTS.find((account) => account === req.headers['x-preview-account']);
         if (!id) return reply(res, 403);
-        if (path === '/catalog') return reply(res, 200, readFileSync(CATALOG));
+        if (path === '/grades') return reply(res, 200, JSON.stringify(grades()));
+        if (path === '/catalog') return reply(res, 200, readFileSync(catalogOf(grade)));
         const file = `${SAVED}/${id}.json`;
         const account = existsSync(file)
           ? (JSON.parse(readFileSync(file, 'utf8')) as Account)

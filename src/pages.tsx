@@ -1,9 +1,10 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import rexOpen from '../design/ui/rex-open.webp';
 import rexRead from '../design/ui/rex-read.webp';
 import rexSleep from '../design/ui/rex-sleep.webp';
 import wash from '../design/ui/wash-sage.webp';
 import { SIZES, type Learner, type View } from './learner';
+import type { Grade } from './library';
 import { Painting } from './Painting';
 import { Icon, Leaves, Mini, Sign, Spread } from './parts';
 import { go, type Listed, type Shelf as ShelfName } from './route';
@@ -421,8 +422,87 @@ function Sizes({ learner, size }: { learner: Learner; size: number }) {
   );
 }
 
-/** The first visit: a grown-up picks the level and the daily pace. Both stay in Grown-ups later. */
+/** One tile for each grade this account may read. A grade without words waits its turn. */
+function Grades(props: {
+  grades: readonly Grade[];
+  chosen: string | undefined;
+  busy?: boolean;
+  onPick: (id: string) => void;
+}) {
+  const { grades, chosen, busy = false, onPick } = props;
+  return (
+    <div className="grades" role="group" aria-labelledby="grade" aria-busy={busy}>
+      {grades.map(({ id, label, words }) => (
+        <button
+          key={id}
+          type="button"
+          className={'paper number' + (id === chosen ? ' on' : '')}
+          aria-pressed={id === chosen}
+          disabled={!words || busy}
+          onClick={() => onPick(id)}
+        >
+          <img src={wash} alt="" draggable={false} />
+          <b>{label}</b>
+          <span>{words ? count(words, 'word') : 'No words yet'}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Opening a grade needs a connection, so say what happens while it loads and when it fails. */
+function useGrade(learner: Learner, show?: (update: () => void) => void, opened?: () => void) {
+  const [state, setState] = useState<'ready' | 'busy' | 'failed'>('ready');
+  // Leaving the page while the cards load keeps the open grade.
+  useEffect(() => () => learner.stay(), [learner]);
+  const choose = (id: string) => {
+    setState('busy');
+    learner.choose(id, show).then(
+      (done) => {
+        setState('ready');
+        if (done) opened?.();
+      },
+      () => setState('failed'),
+    );
+  };
+  const note = {
+    ready: '',
+    busy: 'Opening the cards…',
+    failed: 'Couldn’t open that grade. Check your connection and try again.',
+  }[state];
+  return { choose, busy: state === 'busy', note };
+}
+
+/** For a parent: open another grade. */
+export function GradePage({ learner, view }: { learner: Learner; view: View }) {
+  const back = () => go({ page: 'grown-ups' });
+  const { choose, busy, note } = useGrade(learner, undefined, back);
+  return (
+    <Spread
+      page="grades"
+      left={
+        <>
+          <h1 id="grade">Choose a grade</h1>
+          <p>Sorting, practice and My words use the cards of this grade.</p>
+          <p>Words in the other grades keep their place.</p>
+          <Sign icon="back" label="Back" size="small" className="back-one" onClick={back} />
+        </>
+      }
+      right={
+        <>
+          <Grades grades={view.grades} chosen={view.grade?.id} busy={busy} onPick={choose} />
+          <p role="status">{note}</p>
+        </>
+      }
+    />
+  );
+}
+
+/** The first visit: a grown-up picks the grade and the daily pace. Both stay in Grown-ups later. */
 export function Setup({ learner, view }: { learner: Learner; view: View }) {
+  const [picked, setPicked] = useState(view.grade?.id);
+  // Saving the grade ends the setup, and this page with it.
+  const { choose, busy, note } = useGrade(learner, turnPage);
   return (
     <Spread
       page="setup"
@@ -431,20 +511,22 @@ export function Setup({ learner, view }: { learner: Learner; view: View }) {
       right={
         <>
           <h1>Set up the book</h1>
-          <h2>Level</h2>
-          <p className="paper level">
-            <b>Kindergarten</b>
-            <span>{view.deck.length} words</span>
-          </p>
+          <h2 id="grade">Grade</h2>
+          <Grades
+            grades={view.grades.filter((grade) => grade.words > 0)}
+            chosen={picked}
+            busy={busy}
+            onPick={setPicked}
+          />
           <h2 id="size">Words to practice a day</h2>
           <Sizes learner={learner} size={view.size} />
-          <p>Sorting cards has no limit.</p>
+          <p role="status">{note || 'Sorting cards has no limit.'}</p>
           <Sign
             icon="next"
             label="Start"
             shown
             onClick={() => {
-              turnPage(() => learner.begin());
+              if (!busy) choose(picked ?? '');
             }}
           />
         </>
@@ -468,13 +550,18 @@ export function GrownUps(props: { learner: Learner; view: View; onSignOut: () =>
             {by.know.length + by.learned.length} of {deck.length} words finished
           </h1>
           <Stacks view={view} />
-          <button
-            type="button"
-            className="paper line"
-            onClick={() => go({ page: 'list', list: 'all', at: 0 })}
-          >
-            See all {deck.length} words
-          </button>
+          <div className="pair">
+            <button
+              type="button"
+              className="paper line"
+              onClick={() => go({ page: 'list', list: 'all', at: 0 })}
+            >
+              See all {deck.length} words
+            </button>
+            <button type="button" className="paper line" onClick={() => go({ page: 'grades' })}>
+              Grade {view.grade?.id} · Change
+            </button>
+          </div>
           <h2>In practice</h2>
           {by.learning.length ? (
             <div className="grid five">
@@ -518,19 +605,19 @@ export function GrownUps(props: { learner: Learner; view: View; onSignOut: () =>
           </button>
           {conflict ? (
             <div className="conflict">
-              <h2>{conflict.card.word}</h2>
+              <h2>{conflict.word}</h2>
               <p>Two devices disagree about this word.</p>
               <button
                 type="button"
                 className="paper line"
-                onClick={() => learner.resolve(conflict.card, true)}
+                onClick={() => learner.resolve(conflict.id, true)}
               >
                 He knows it
               </button>
               <button
                 type="button"
                 className="paper line"
-                onClick={() => learner.resolve(conflict.card, false)}
+                onClick={() => learner.resolve(conflict.id, false)}
               >
                 Learn it
               </button>
