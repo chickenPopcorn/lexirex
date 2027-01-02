@@ -8,9 +8,9 @@ Use this for vocabulary illustrations, new animation sequences and revisions. St
 | Adding life to a still | [Choose what moves](#3-choose-what-moves), then [plan the frames](#4-plan-the-frames) |
 | Fixing a shot that looks wrong | [Diagnose it](#5-find-the-cause-of-a-bad-frame), then [capture and review](#6-capture-and-review) |
 
-The [approved artwork prompts](illustration-prompts.md) set the visual standard. [DESIGN.md](../DESIGN.md) governs the surrounding card. [Motion research](../research/motion/README.md) explains the learning rationale. The frame counts and timings below are production examples, adjustable for the action.
+The [approved artwork prompts](illustration-prompts.md) set the visual standard. [DESIGN.md](../DESIGN.md) governs the surrounding card. [Motion research](../research/motion/README.md) explains the learning rationale. The smoothness standard is a requirement. Other timings below are production examples, adjustable for the action.
 
-For a batch with multiple word senses, follow the [generation skill](../.agents/skills/talesaurus-word-generation/SKILL.md). Its sheet layout uses one row per sense and one pose per column. The nine-picture draft layout below is for independent stills.
+For a batch with multiple word senses, follow the [generation skill](../.agents/skills/talesaurus-word-generation/SKILL.md). Its sheet layout uses one row per sense and one pose per column. Those four poses are the key poses of a word, not its finished animation. Every word then gets a film that meets [the smoothness standard](#the-smoothness-standard). The nine-picture draft layout below is for independent stills.
 
 ## 1. Write the brief
 
@@ -56,7 +56,32 @@ A generic zoom, whole-body bob or pasted-on highlight is a weak substitute for a
 
 ## 4. Plan the frames
 
-**Use a film for smooth motion.** Four poses change about twice a second, which looks jumpy. A film is one sheet of sixteen drawings of one continuous movement in a grid of four by four. Give the four approved poses as the reference and ask for small, even steps between them. Line every drawing up by its parts that stand still. Two in-between frames can be computed from optical flow, because neighboring drawings are close. They fail between distant poses. Plan entries use the action `film`, or `loop` when the last drawing leads back into the first, and one box: columns, drawings, width and height.
+### The smoothness standard
+
+Every new or repainted animation must meet this. Four poses change about twice a second, which looks jumpy, so four poses alone are never a finished animation.
+
+| Measure | Required |
+| --- | --- |
+| Painted drawings | At least 16 of one continuous movement |
+| Frames on screen | At least 46, or 48 in a loop: two computed frames between each pair of neighboring drawings |
+| Speed | About 18 frames a second. Never below 12. Paint more drawings for a longer action instead of slowing it down. |
+| Steps | Small and even. Look again when one step is about twice as big as the usual one. Only a real hit, snap or splash may be sudden. |
+| Parts that stand still | Same place, size and color in every frame. No sliding, breathing or flicker. |
+| Subject | Same identity, viewpoint, anatomy and number of objects from first drawing to last |
+
+Two other kinds of motion also meet the standard: parts that a script moves in every screen frame, and the hand-built cards of the first hundred Kindergarten words. Older cards with four poses stay until their film is ready. Keep the four poses when a film is wrong, and say which words still have them.
+
+### Paint a film
+
+1. **Start from four approved key poses.** Put them in one reference image in the order they play. Check that each pose shows the meaning before painting more.
+2. **Ask for one square sheet of sixteen drawings**, four rows by four columns, in reading order. Key poses 1 to 4 become drawings 1, 6, 11 and 16. Describe the movement once, name what stays fixed, and ask for small, even steps and clear white space around every drawing. One sheet holds one word.
+3. **Send each sheet once.** After an error, a block or doubt, keep the key poses and report it. Never reword a picture to get past a safety block.
+4. **Cut and line up.** Find the real gaps between the drawings, because the painted grid is rarely exact. Line up every drawing by the parts that stand still, then use one crop for all of them.
+5. **Compute two frames between neighbors** with optical flow. This works only because neighboring drawings are close. It fails between key poses, so it never replaces painted drawings.
+6. **Write the plan entry** with the action `film`, or `loop` when the last drawing leads back into the first, and one box: columns, drawings, width and height. The still picture is one of the drawings.
+7. **Look at every film** as a strip of its drawings and in motion, against the standard. A large batch gets the same check, word by word.
+
+The scripts for steps 2 to 7 are private for now. Look for `kf/film.py` and `kf/finish/RUNBOOK.md` under `.private/generation/` in the checkout that made the last batch.
 
 **Let a script move what must be exact.** A rolling ball, a sliding sock, a train behind a tunnel wall or a lamp that lights up keeps its shape only when a script moves one painted piece. Words, dates and ruler marks are also set by a script, because a painting cannot spell.
 
@@ -72,7 +97,7 @@ python3 -m learn.k100.art brief eyelash.n.01 --poses 3 2 \
 
 Compare the stored description with the actual reference. In this example the initial art brief specified a closed eye. Use `--identity` to keep the reference and describe features shared by every pose without prescribing a closed eye throughout. Use the output prompt with the inspected reference. For isolated foreground poses add `--transparent`, name only the moving subject and request transparent output from ImageGen. For a clean background, ask to remove only the moving object and its shadow, reconstructing the surfaces behind it. Compare to the original before compositing. Check alpha over both dark and warm backgrounds. A white or grey rectangle between spokes is a failed cutout.
 
-**Measure each pose.** A 4 × 3 sheet of twelve poses works for many animals. Six poses played down and back can describe a blink. Eight different angles can carry a rocker. Inspect the actual sheet size and measure the source rectangles. Align each pose at its contact point, then compare adjacent frames. Save coordinates and timing in the renderer. Recheck them on every change of master. The eagle needed one wider cell to keep the wingtip.
+**Measure each pose of a hand-built card.** The first hundred Kindergarten cards use their own painters, with a 4 × 3 sheet of twelve poses for many animals, six poses played down and back for a blink, and eight angles for a rocker. New cards use a film instead. Inspect the actual sheet size and measure the source rectangles. Align each pose at its contact point, then compare adjacent frames. Save coordinates and timing in the renderer. Recheck them on every change of master. The eagle needed one wider cell to keep the wingtip.
 
 **Set the rhythm.** Start clearly, anticipate, act, then settle. Spend fewer milliseconds on quick contacts and more on readable states. A blink closes quickly and opens more slowly. Hold the spilled milk and the bear's frown. Return a rocking chair to rest. For an irreversible event, start again from the first pose after the hold. In the Kindergarten decks the player holds the final frame for three seconds, then repeats silently. Keep that pause outside the renderer duration. No separate replay button. Review at normal speed before studying frames.
 
@@ -93,6 +118,9 @@ Compare the stored description with the actual reference. In this example the in
 | Wheels slide or slices look pasted on | Connect wheel rotation to projected distance. Keep the axle and shadow with the truck. For slices, paint separate rims and draw back to front. | Check the contact patch, perspective, overlap and deceleration. |
 | A line cuts the water or an oval covers the table | Keep the reflection attached and soften the outer wash. For a spill, paint the cup, liquid, contact shadows and table together through the whole sequence. | Check peak displacement, the first splash and the final pool. Keep the milk inside the table. |
 | A frame flashes or slivers appear | Check cell rectangles, neighboring ink, alpha, drawing order and the switch to the still. | Examine the first and last frames, replay and interrupted playback. |
+| The movement looks jumpy | Count the painted drawings. With fewer than sixteen, paint a film. With sixteen, find the one big step and paint that sheet again with smaller steps. | Compare the size of every step. No step is about twice the usual one, except a real hit or splash. |
+| The whole picture jumps or slides between drawings | Line the drawings up again by a part that stands still. Search further when the painted grid is uneven. | Flick between the two drawings. Ground, furniture and background stay in place. |
+| Ghosts or double edges between two drawings | The two drawings are too far apart for computed frames. Paint closer drawings. | Stop on the computed frames. Edges stay single and clean. |
 | A brown rectangle follows taps or arrow keys | Inspect keyboard focus styles before changing the painting. | Keep a visible keyboard cue on the definition or replay action without boxing the artwork. |
 
 See the [individual studies](../learn/k100/README.md#robin-motion-study) for actual anchors, timings and source names.
@@ -119,7 +147,7 @@ uv run --no-project --with playwright python -m learn.k100.art proof accident.n.
 
 1. Open the printed private folder. Compare `poster.png` with `strip.png` and the actual card. `desktop.png` and `phone.png` show the final pose. `reduced.png` shows the static fallback. The deck digest, renderer, duration and sample times are in `manifest.json`. The MP4 renders the timeline deterministically. Check real playback separately for stutter and audio timing.
 2. Watch once without labels, once with narration, then frame by frame around contact. Check phone, tablet and desktop. The transition into and out of the animation should be quiet. Keep a stable final image. Watch the loop boundary in the live deck. Test the three-second pause, silent replay, word audio, definition audio, Escape, swipe and fast card switching. With reduced motion, show a meaningful still immediately. For hopscotch the still includes the one-foot landing.
-3. Fill in [review.md](../learn/k100/review.md) in the packet. Name a precise defect and time, change one cause, then recapture and compare the same frames. Revise a misleading sense, disconnected anatomy, broken contact, clipped illustration, conspicuous seam or playback fault before recommending it. Keep reader observations separate. Passing automation cannot determine charm, comprehension or recall.
+3. Check [the smoothness standard](#the-smoothness-standard) line by line: drawings, frames, speed, steps, still parts and subject. An animation that misses one line is a draft. Then fill in [review.md](../learn/k100/review.md) in the packet. Name a precise defect and time, change one cause, then recapture and compare the same frames. Revise a misleading sense, disconnected anatomy, broken contact, clipped illustration, conspicuous seam or playback fault before recommending it. Keep reader observations separate. Passing automation cannot determine charm, comprehension or recall.
 4. Run the applicable checks below. Keep the previous packet. Show one card at a time for review with a direct preview link and a short clip. Keep the original still available until the revision is accepted. No review command approves content.
 
 ```sh

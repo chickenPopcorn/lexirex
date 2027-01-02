@@ -12,6 +12,7 @@
 | Meaning | With the label hidden, what do you see? Which visible clue distinguishes the sense? | Pending |
 | Painting | Compare silhouette, wash, angle, light, anatomy and scale with the reference at phone size and enlarged. Check every crop. | Pending |
 | Motion | Watch once at speed. Does the eye follow the intended cause, contact and result? Include the time of the strongest moment. | Pending |
+| Smoothness | Record the painted drawings, frames on screen, frames a second and the biggest step. Compare with [the smoothness standard](../../design/watercolor-pipeline.md#the-smoothness-standard). | Pending |
 | Continuity | Compare both extremes, contact and adjacent frames. Look for drift, sliding, seams, stray pixels, changing identity and clipping. | Pending |
 | Playback | Check the ending, three-second hold, silent loop, mid-action interruption, next card, speech, phone layout and reduced motion. | Pending |
 | Reader | What did the reader notice or ask to replay? Leave pending when unobserved. | Pending |
