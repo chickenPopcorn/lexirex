@@ -49,7 +49,7 @@ Use Codex's generation tools or supply matching existing masters. Keep a private
 | Sound word list | `audio/word-001.json` | `audio/word-001.wav` and matching `.dat` |
 | Sound definitions | `audio/gloss-001.json` | `audio/gloss-001.wav` and matching `.dat` |
 
-One sheet holds four subjects, each with four poses. Keep all four rows even on the final partial sheet. The planner groups up to 40 words or 20 definitions per WAV, capped at 90 seconds of new audio. Check the Sound skill’s duration limit including the reference. Use the request JSON as the timed portion of the tool input. Supply the chosen voice or continuation separately. Only the new audio belongs in the WAV. Keep the exact delivered caption and timings. Changing prompts is supported. An edited transcript must still match the planned lines in order. Use 16-bit PCM WAV. Do not commit model state or downloaded media.
+One sheet holds four subjects, each with four key poses. Keep all four rows even on the final partial sheet. The commands here stop at the key poses. Each word then needs [its own film](../../../../design/watercolor-pipeline.md#paint-a-film), so plan one more ImageGen job for every word. The planner groups up to 40 words or 20 definitions per WAV, capped at 90 seconds of new audio. Check the Sound skill’s duration limit including the reference. Use the request JSON as the timed portion of the tool input. Supply the chosen voice or continuation separately. Only the new audio belongs in the WAV. Keep the exact delivered caption and timings. Changing prompts is supported. An edited transcript must still match the planned lines in order. Use 16-bit PCM WAV. Do not commit model state or downloaded media.
 
 ## Split, review and correct
 
