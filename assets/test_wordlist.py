@@ -36,6 +36,26 @@ class WordListTests(unittest.TestCase):
             self.assertEqual(read(out / "forms.json"), {})
             self.assertEqual(len(read(out / "pending.json")), 3)
 
+    def test_a_noun_or_adjective_that_repeats_a_listed_word_needs_a_reason(self):
+        raw = [
+            *rows("v", "greet annoy build worry run"),
+            *rows("adj", "lonely big annoying lonelier loneliest bigger worried clever red"),
+            *rows("n", "greeting king string"),
+            {"word": "building", "pos": "n", "distinctMeaning": "A place with walls"},
+            {"word": "running", "pos": "v"},
+        ]
+        entries = {item["word"]: item for item in process(raw)["entries"]}
+        close = {word: item["closeTo"] for word, item in entries.items() if "closeTo" in item}
+        self.assertEqual(close, {
+            "greeting": "greet", "annoying": "annoy", "lonelier": "lonely", "loneliest": "lonely",
+            "bigger": "big", "worried": "worry",
+        })
+        self.assertEqual({entries[word]["status"] for word in close}, {"review"})
+        for word in ("king", "string", "clever", "red", "building"):
+            self.assertEqual(entries[word]["status"], "keep", word)
+        # A verb form still links to its base without a question.
+        self.assertEqual(entries["running"]["status"], "linked")
+
     def test_study_check_uses_kept_spellings_across_parts_of_speech(self):
         raw = [
             {"word": "Pin", "pos": "n"},

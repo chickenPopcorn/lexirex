@@ -69,6 +69,7 @@ export const [owner, other] = previewIds;
 export const [x, y, z] = ['cat.n.01', 'bat.n.01', 'hat.n.01'] as const;
 export const daily = 'migrations/010_daily_practice';
 export const graded = 'migrations/011_grades';
+export const phrased = 'migrations/012_context_phrases';
 
 /** One word in a grade, with its three files. The migrations leave that to the private import. */
 export async function addWord(db: PGlite, grade: string, id: string, ordinal = 1) {

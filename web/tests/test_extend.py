@@ -27,8 +27,8 @@ class ExtendTest(unittest.TestCase):
         for name in ("ant.mp3", "bee.mp3", "bee-line.mp3"):
             (self.root / name).write_bytes(b"ID3" + name.encode())
 
-    def prepare(self, *cards, index=None, held=()):
-        return extend.prepare(cards, self.root, index or {}, held)
+    def prepare(self, *cards, index=None, held=(), **options):
+        return extend.prepare(cards, self.root, index or {}, held, **options)
 
     def test_words_keep_their_order_and_share_a_sheet(self):
         pack, files, index, plan = self.prepare(
@@ -55,6 +55,9 @@ class ExtendTest(unittest.TestCase):
             [card("ant", voice="ant.webp")],
             [card("ant", poster="../outside.webp")],
             [card("ant", plan=card("ant")["plan"][:5] + [[]])],
+            [card("ant", plan=card("ant")["plan"][:4] + ["film", [[8, 46, 4, 4]] * 2])],
+            [card("ant", plan=card("ant")["plan"][:4] + ["loop", [[0, 46, 4, 4]]])],
+            [card("ant", contextPhrase="an old thing")],
             [],
         ]
         for cards in bad:
@@ -82,12 +85,23 @@ class ExtendTest(unittest.TestCase):
             extend.upload(self.root, size=2)
         self.assertEqual(parts, [keys[4:]])
 
+    def test_another_grade_gets_its_own_files_and_phrases(self):
+        film = card("ant")["plan"][:4] + ["film", [[8, 46, 336, 336]]]
+        pack, files, index, _ = self.prepare(
+            card("ant", contextPhrase="an ant hill", plan=film), card("bee", sheet="ant.webp",
+                 plan=["k9-bee", 1200, "A bee", "k9-sheet-002", "turn", [[0, 0, 4, 4]] * 4]), grade="1")
+        self.assertEqual([c.get("contextPhrase") for c in pack["cards"]], ["an ant hill", None])
+        self.assertTrue(all(path.startswith("media/1/") for path in [*files, *index.values()]))
+        self.assertNotEqual(extend.grant("key", grade="1"), extend.grant("key"))
+
     def test_plans_are_published_before_the_index(self):
         calls = []
+        (self.root / "pack.json").write_text('{"grade": "1"}')
         with patch.object(extend, "wrangler", lambda *args: calls.append(args[2])), \
                 patch("sys.argv", ["extend", "motion", str(self.root)]):
             extend.main()
-        self.assertEqual([c.split("/")[-1] for c in calls], ["plan-v1.json", "v1.json"])
+        self.assertEqual([c.split("/", 1)[1] for c in calls],
+                         ["motion/1/plan-v1.json", "motion/1/v1.json"])
 
 
 if __name__ == "__main__":

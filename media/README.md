@@ -31,17 +31,15 @@ Run `npm test` for grants, paths, ranges, client renewal and access controls. Ru
 The second batch used `media.publish --append`, which only fits those 100 words. Later words use [the general publisher](extend.py). It takes any number of final cards with media paths relative to one private folder. Do this in order, so a reader never gets a word before its files.
 
 ```sh
-python3 -m media.extend prepare "$CARDS" "$RELEASE" --root "$MEDIA_ROOT" --previous "$INDEX" --hold "$HOLD"
+python3 -m media.extend prepare "$CARDS" "$RELEASE" --grade 1 --root "$MEDIA_ROOT" --previous "$INDEX" --hold "$HOLD"
 python3 -m media.extend upload "$RELEASE"
 python3 -m media.extend verify "$RELEASE" --secrets-file "$PRIVATE_CONFIG"
 python3 -m media.extend motion "$RELEASE"
 ```
 
-1. **Prepare** checks IDs, word divisions, text, file types and animation rectangles, and writes `pack.json`. Download the installed `motion/K/v1.json` first and pass it as `--previous`. `--hold` leaves words out, with a reason for each.
+1. **Prepare** checks IDs, word divisions, text, file types and animation rectangles, and writes `pack.json`. Name the grade, or leave it out for Kindergarten. Download the installed `motion/<grade>/v1.json` first and pass it as `--previous`. A grade without words has none. `--hold` leaves words out, with a reason for each.
 2. **Upload** sends each file under its content address. **Verify** reads every file back through the live Worker and compares its hash with its name.
-3. **Motion** publishes the plans at `motion/K/plan-v1.json` and then the sheet index. The Worker sends both with the media grant. The first 200 animations stay in [the bundled plan](../learn/k100/plan.json). New plans stay private and out of the public build.
-4. Back up the learner tables. In one transaction load [the append function](../supabase/append_k.sql), call `pg_temp.append_k(pack,prior_count,voice_count)` and `talesaurus.apply_word_breaks(cards)`. Check that learner rows, grants and the earlier words are unchanged before committing.
-
-[The general publisher](extend.py) and the append function still write Kindergarten only. Give both a grade before publishing another one.
+3. **Motion** publishes the plans at `motion/<grade>/plan-v1.json` and then the sheet index. The Worker sends both with the media grant. The first 200 Kindergarten animations stay in [the bundled plan](../learn/k100/plan.json). New plans stay private and out of the public build.
+4. Back up the learner tables. In one transaction load [the append function](../supabase/append_words.sql), call `pg_temp.append_words(grade,pack,prior_count,voice_count)`, `talesaurus.apply_word_breaks(cards)` and `talesaurus.apply_context_phrases(cards)`. Check that learner rows, grants and the earlier words are unchanged before committing.
 
 The Worker reads only the start of the catalog answer to confirm access, so the length of the word list does not affect it. The original Supabase Storage snapshot covers the first batch only.

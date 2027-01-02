@@ -7,6 +7,7 @@ import {
   live,
   other,
   owner,
+  phrased,
   practice,
   queryAs,
   run,
@@ -208,3 +209,81 @@ test('the 011 rollback restores 010, keeps saved words, and can be repeated', as
   assert.deepEqual({ ...back.fields, grade: 0 }, { ...fields, grade: 0 });
   assert.deepEqual((await state(db)).functions, before.functions);
 });
+
+const batch = (...words) => ({
+  cards: words.map(([id, contextPhrase], i) => ({
+    id,
+    spelling: id.split('.')[0],
+    wordBreaks: id.split('.')[0],
+    ipa: 'test',
+    gloss: 'test',
+    alt: 'test',
+    ordinal: i + 1,
+    ...(contextPhrase && { contextPhrase }),
+  })),
+  assets: words.flatMap(([id]) =>
+    ['src', 'voice', 'meaningVoice'].map((slot) => ({
+      sense_id: id,
+      slot,
+      sha256: 'b'.repeat(64),
+      bytes: 1,
+      path: 'media/1/' + 'b'.repeat(64) + (slot === 'src' ? '.webp' : '.mp3'),
+      mime: slot === 'src' ? 'image/webp' : 'audio/mpeg',
+    })),
+  ),
+});
+const append = async (db, pack, prior = 0) => {
+  await db.exec('begin;' + (await sql('append_words')));
+  try {
+    await db.query("select pg_temp.append_words('1',$1::jsonb,$2,$3)", [
+      JSON.stringify(pack),
+      prior,
+      pack.cards.length,
+    ]);
+    for (const part of ['word_breaks', 'context_phrases'])
+      await db.query(`select talesaurus.apply_${part}($1::jsonb)`, [JSON.stringify(pack.cards)]);
+    await db.exec('commit');
+  } catch (error) {
+    await db.exec('rollback');
+    throw error;
+  }
+};
+
+for (const contexts of [true, false])
+  test(`Grade 1 words arrive ${contexts ? 'with' : 'without'} 007 and leave Kindergarten alone`, async (t) => {
+    const db = await live(t.onTestFinished, { contexts, retired: true });
+    await refuses(db, phrased, /Apply 011 first/);
+    await run(db, graded);
+    const [kinder, saved] = [await catalog(db), await sync(db)];
+    const grants = (await state(db)).functions['talesaurus_catalog(text)'].proacl;
+    await run(db, phrased);
+    await run(db, phrased); // A second run changes nothing.
+    assert.deepEqual((await state(db)).functions['talesaurus_catalog(text)'].proacl, grants);
+    const named = (deck) => deck.map((card) => ({ contextPhrase: null, ...card }));
+    assert.deepEqual(await catalog(db), { ...kinder, deck: named(kinder.deck) });
+
+    // The second word is spelled like a Kindergarten word and means something else.
+    await append(db, batch([late], ['bat.v.01', 'bat the ball']));
+    const { deck } = await catalog(db, '1');
+    assert.deepEqual(
+      deck.map(({ word, contextPhrase, wordBreaks }) => [word, contextPhrase, wordBreaks]),
+      [
+        ['ballet', null, 'ballet'],
+        ['bat', 'bat the ball', 'bat'],
+      ],
+    );
+    assert.deepEqual(await catalog(db), { ...kinder, deck: named(kinder.deck) });
+    assert.deepEqual(await sync(db), saved);
+    assert.deepEqual(
+      (await grades(db)).map(({ id, words }) => [id, words]),
+      [
+        ['K', 3],
+        ['1', 2],
+      ],
+    );
+    // A sense stays in the grade that taught it first, and a wrong count stops the whole batch.
+    await assert.rejects(append(db, batch([x]), 2), /duplicate key/);
+    await assert.rejects(append(db, batch(['new.n.01'])), /Unexpected deck size/);
+    await assert.rejects(append(db, batch(['new.n.01', 'an old thing']), 2), /check constraint/);
+    assert.equal((await catalog(db, '1')).deck.length, 2);
+  });

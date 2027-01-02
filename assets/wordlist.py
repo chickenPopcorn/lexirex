@@ -11,6 +11,7 @@ from assets.english import (
     PLURAL_HEADWORDS,
     PLURALS,
     VERBS,
+    close_bases,
     is_number,
     regular_bases,
     unpaired_bases,
@@ -150,6 +151,14 @@ def process(rows, *, whole_level=True):
             continue
         if pos == "num" or is_number(word):
             item["status"] = "number"
+            continue
+        twin = next((base for base in close_bases(word, pos) if base in spellings), None)
+        if twin:
+            item.update(
+                status="review",
+                closeTo=twin,
+                reason=f"Close to {twin}. Keep it only with a distinctMeaning",
+            )
             continue
         if pos not in ("n", "v"):
             continue
