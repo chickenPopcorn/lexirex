@@ -6,6 +6,7 @@ import book from '../design/ui/icon-book.webp';
 import home from '../design/ui/icon-home.webp';
 import key from '../design/ui/icon-key.webp';
 import leaf from '../design/ui/icon-leaf.webp';
+import pencil from '../design/ui/icon-leaf-pencil.webp';
 import moon from '../design/ui/icon-moon.webp';
 import next from '../design/ui/icon-next.webp';
 import sprout from '../design/ui/icon-sprout.webp';
@@ -13,9 +14,10 @@ import wordmark from '../design/ui/wordmark.webp';
 import { useBend } from './bend';
 import { go, type Route } from './route';
 import { useSound } from './sound';
+import { Sticker } from './Sticker';
 import { headword, type Card, type WordState } from './words';
 
-const ICONS = { back, bird, book, home, key, leaf, moon, next, sprout };
+const ICONS = { back, bird, book, home, key, leaf, moon, next, pencil, sprout };
 export type IconName = keyof typeof ICONS;
 
 export const Icon = ({ name }: { name: IconName }) => (
@@ -46,17 +48,18 @@ export function Sign(props: {
   );
 }
 
+/** A leaf waits in pencil until the word has earned its paint. */
 export const Leaves = ({ count, of = 3 }: { count: number; of?: number }) => (
   <span className="leaves" role="img" aria-label={count === 1 ? '1 leaf' : `${count} leaves`}>
     {Array.from({ length: of }, (_, i) => (
       <i key={i} className={i < count ? 'full' : ''}>
-        <Icon name="leaf" />
+        <Icon name={i < count ? 'leaf' : 'pencil'} />
       </i>
     ))}
   </span>
 );
 
-/** A small word card to tap. */
+/** A word in the album. Its sticker takes the place once he has started to learn it. */
 export function Mini(props: {
   card: Card;
   state?: WordState | undefined;
@@ -66,8 +69,8 @@ export function Mini(props: {
   const { card, state, onClick, label } = props;
   const growing = state?.status === 'learning' || state?.status === 'learned';
   return (
-    <button type="button" className="paper mini" aria-label={label} onClick={onClick}>
-      <img src={card.src} alt="" draggable={false} loading="lazy" />
+    <button type="button" className="mini" aria-label={label} onClick={onClick}>
+      <Sticker card={card} waiting={state?.status === 'todo'} />
       <span>{card.word}</span>
       {growing && <Leaves count={state.leaves} />}
     </button>

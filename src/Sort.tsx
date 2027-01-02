@@ -6,6 +6,7 @@ import { Headword, Icon, Sign, Spread } from './parts';
 import { Pile } from './pile';
 import { go } from './route';
 import { play, stop, useSound } from './sound';
+import { Sticker } from './Sticker';
 import { calm, settled, turnPage } from './turn';
 import type { Card } from './words';
 
@@ -258,9 +259,7 @@ export function Sorted({ learner, view }: { learner: Learner; view: View }) {
     <div className="pile">
       {cards.slice(0, 6).map((card) => (
         <button key={card.id} type="button" className="chip" onClick={() => play(card.voice)}>
-          <span className="paper">
-            <img src={card.src} alt="" draggable={false} />
-          </span>
+          <Sticker card={card} />
           {card.word}
         </button>
       ))}

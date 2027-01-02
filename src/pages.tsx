@@ -9,6 +9,7 @@ import { Painting } from './Painting';
 import { Icon, Leaves, Mini, Sign, Spread } from './parts';
 import { go, type Listed, type Shelf as ShelfName } from './route';
 import { WordText, count, useNarration } from './Sort';
+import { Sticker } from './Sticker';
 import { turnPage } from './turn';
 import type { Card, Status } from './words';
 
@@ -268,9 +269,7 @@ export function WordList({ view, list, at }: { view: View; list: Listed; at: num
         return (
           <li key={card.id}>
             <button type="button" className="entry" onClick={() => open(card)}>
-              <span className="paper">
-                <img src={card.src} alt="" draggable={false} loading="lazy" />
-              </span>
+              <Sticker card={card} />
               <b>{card.word}</b>
               {all && <span className={'state ' + status}>{NAMES[status]}</span>}
               {status === 'learning' ? (
