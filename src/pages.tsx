@@ -410,7 +410,7 @@ function Sizes({ learner, size }: { learner: Learner; size: number }) {
         <button
           key={n}
           type="button"
-          className={'paper number' + (n === size ? ' on' : '')}
+          className={'painted number' + (n === size ? ' on' : '')}
           aria-pressed={n === size}
           onClick={() => learner.setSize(n)}
         >
@@ -436,7 +436,7 @@ function Grades(props: {
         <button
           key={id}
           type="button"
-          className={'paper number' + (id === chosen ? ' on' : '')}
+          className={'painted number' + (id === chosen ? ' on' : '')}
           aria-pressed={id === chosen}
           disabled={!words || busy}
           onClick={() => onPick(id)}
@@ -480,6 +480,7 @@ export function GradePage({ learner, view }: { learner: Learner; view: View }) {
   return (
     <Spread
       page="grades"
+      bent
       left={
         <>
           <h1 id="grade">Choose a grade</h1>
@@ -506,6 +507,7 @@ export function Setup({ learner, view }: { learner: Learner; view: View }) {
   return (
     <Spread
       page="setup"
+      bent
       nav={false}
       left={<img className="reading" src={rexRead} alt="Rex reading a book" draggable={false} />}
       right={
@@ -544,6 +546,7 @@ export function GrownUps(props: { learner: Learner; view: View; onSignOut: () =>
   return (
     <Spread
       page="grown-ups"
+      bent
       left={
         <>
           <h1>
@@ -553,12 +556,12 @@ export function GrownUps(props: { learner: Learner; view: View; onSignOut: () =>
           <div className="pair">
             <button
               type="button"
-              className="paper line"
+              className="painted line"
               onClick={() => go({ page: 'list', list: 'all', at: 0 })}
             >
               See all {deck.length} words
             </button>
-            <button type="button" className="paper line" onClick={() => go({ page: 'grades' })}>
+            <button type="button" className="painted line" onClick={() => go({ page: 'grades' })}>
               Grade {view.grade?.id} · Change
             </button>
           </div>
@@ -597,7 +600,7 @@ export function GrownUps(props: { learner: Learner; view: View; onSignOut: () =>
           <p>One leaf: right the first time that day. Three leaves on three days: learned.</p>
           <button
             type="button"
-            className="paper line"
+            className="painted line"
             disabled={!by.know.length}
             onClick={() => go({ page: 'fix' })}
           >
@@ -609,14 +612,14 @@ export function GrownUps(props: { learner: Learner; view: View; onSignOut: () =>
               <p>Two devices disagree about this word.</p>
               <button
                 type="button"
-                className="paper line"
+                className="painted line"
                 onClick={() => learner.resolve(conflict.id, true)}
               >
                 He knows it
               </button>
               <button
                 type="button"
-                className="paper line"
+                className="painted line"
                 onClick={() => learner.resolve(conflict.id, false)}
               >
                 Learn it
@@ -631,17 +634,21 @@ export function GrownUps(props: { learner: Learner; view: View; onSignOut: () =>
                     Some changes are saved on this device only. They send when this account signs in
                     again.
                   </p>
-                  <button type="button" className="paper line" onClick={() => void learner.retry()}>
+                  <button
+                    type="button"
+                    className="painted line"
+                    onClick={() => void learner.retry()}
+                  >
                     Send now
                   </button>
-                  <button type="button" className="paper line" onClick={onSignOut}>
+                  <button type="button" className="painted line faint" onClick={onSignOut}>
                     Sign out anyway
                   </button>
                 </>
               ) : (
                 <button
                   type="button"
-                  className="paper line"
+                  className="painted line faint"
                   onClick={() => (view.unsent ? setLeaving(true) : onSignOut())}
                 >
                   Sign out
@@ -660,6 +667,7 @@ export function Cover({ children }: { children: ReactNode }) {
   return (
     <Spread
       page="cover"
+      bent
       nav={false}
       left={<img className="reading" src={rexRead} alt="Rex reading a book" draggable={false} />}
       right={children}
