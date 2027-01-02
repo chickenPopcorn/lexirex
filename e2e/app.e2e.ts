@@ -131,7 +131,7 @@ test('a cancelled sign-in explains itself', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText('Sign-in didn’t finish');
 });
 
-test('swipe left feeds Rex, swipe right plants the word, and the page turns by itself', async ({
+test('swipe left feeds Rex, swipe right adds to the stack, and the page turns by itself', async ({
   page,
   server,
 }) => {
@@ -209,38 +209,91 @@ test('Rex comes for the card, bites it, and finishes before the next word', asyn
   await expect(sheet(page, 'home')).toBeVisible();
 });
 
-test('a released card flies from the hand straight to the seedling', async ({ page, server }) => {
-  const dx = 200;
+test('the stack comes for a card going right, takes it, and grows', async ({ page, server }) => {
   server.sort({});
   await open(page, '#sort');
   await settle(page);
-  await page.evaluate(() => {
-    const card = document.querySelector('#root .picture');
-    const path: number[] = [];
-    Object.assign(window, { path });
-    const look = () => {
-      if (!card?.isConnected) return;
-      const { left, width } = card.getBoundingClientRect();
-      path.push(left + width / 2);
-      requestAnimationFrame(look);
-    };
-    look();
-  });
   const box = await page.locator('#root .picture').boundingBox();
-  const goal = await page.locator('#root .corner.seed').boundingBox();
-  if (!box || !goal) throw Error('Nothing to measure');
-  await drag(page, dx);
+  if (!box) throw Error('No picture');
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  const peek = page.locator('.pile-peek');
+  const heap = () => peek.locator('.heap').evaluate((node) => node.getBoundingClientRect().left);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 40, y, { steps: 4 });
+  await expect(peek).toHaveCount(1);
+  const far = await heap();
+  await page.mouse.move(x + 110, y, { steps: 4 });
+  expect(await heap()).toBeLessThan(far - 40);
+  // Turning back sends the stack away, and Rex comes from the other side instead.
+  await page.mouse.move(x - 30, y, { steps: 6 });
+  await expect(peek).toHaveCount(0);
+  await expect(page.locator('.rex-peek')).toHaveCount(1);
+  await page.mouse.move(x + 40, y, { steps: 6 });
+  await page.mouse.up();
+  await expect(page.locator('.pile-peek, .rex-peek')).toHaveCount(0);
+  expect(server.known('sunflower')).toBeUndefined();
+
+  await drag(page, 200);
+  const drop = page.locator('.pile-in.from-drag');
+  await expect(drop.locator('.plop')).toHaveText('Plop!');
+  const sheets = await drop.locator('.heap > i').count();
+  await expect(page.locator('#root .picture')).toHaveCSS('visibility', 'hidden');
+  // The card lands squarely on the stack.
+  await expect
+    .poll(() =>
+      drop.evaluate((node) => {
+        const middle = (name: string) => {
+          const r = node.querySelector(name)?.getBoundingClientRect();
+          return r ? [r.left + r.width / 2, r.width] : [0, 0];
+        };
+        const [card = 0, wide = 0] = middle('.falling');
+        const [stack = 99, width = 99] = middle('.heap');
+        return Math.abs(card - stack) < 4 && Math.abs(wide - width) < 12;
+      }),
+    )
+    .toBe(true);
   await expect(headword(page)).toHaveAccessibleName('cat');
-  const path = await page.evaluate(() => (window as unknown as { path: number[] }).path);
-  const start = box.x + box.width / 2;
-  // The card never leaves the span of the gesture.
-  const reach = [start, start + dx, goal.x, goal.x + goal.width];
-  expect(Math.min(...path)).toBeGreaterThan(Math.min(...reach) - 20);
-  expect(Math.max(...path)).toBeLessThan(Math.max(...reach) + 20);
-  // It ends on the leaves, wherever the drag stopped.
-  const end = path.at(-1) ?? 0;
-  expect(end).toBeGreaterThan(goal.x - 90);
-  expect(end).toBeLessThan(goal.x + goal.width + 90);
+  await expect(page.locator('.pile-in')).toHaveCount(0);
+  await expect.poll(() => server.known('sunflower')).toBe(false);
+
+  // The word that just joined is on top the next time, and the stack is thicker.
+  await settle(page);
+  await page.keyboard.press('ArrowRight');
+  const next = page.locator('.pile-in');
+  await expect(next.locator('.heap img')).toHaveCount(1);
+  expect(await next.locator('.heap > i').count()).toBeGreaterThan(sheets);
+  await page.getByRole('button', { name: 'Home', exact: true }).click();
+  await expect(sheet(page, 'home')).toBeVisible();
+  await expect(next).toHaveCount(0);
+  await expect.poll(() => server.known('cat')).toBe(false);
+});
+
+test('the corners stay empty until a card moves', async ({ page, server }) => {
+  server.sort({});
+  await open(page, '#sort');
+  await settle(page);
+  const know = page.getByRole('button', { name: 'I know it' });
+  const learn = page.getByRole('button', { name: 'Learn it' });
+  await expect(page.locator('.rex-peek, .pile-peek')).toHaveCount(0);
+  await expect(
+    page.locator('#root .sheet img[src*="rex-"], #root .sheet img[src*="sprout"]'),
+  ).toHaveCount(0);
+  // The first two cards name the two ways.
+  for (const way of [know, learn]) {
+    const size = await way.boundingBox();
+    expect(Math.min(size?.width ?? 0, size?.height ?? 0)).toBeGreaterThan(40);
+  }
+  for (const next of ['cat', 'moon']) {
+    await page.keyboard.press('ArrowRight');
+    await expect(headword(page)).toHaveAccessibleName(next);
+    await settle(page);
+  }
+  // Later the words are out of sight, and the keyboard still finds them.
+  for (const way of [know, learn]) expect((await way.boundingBox())?.width).toBeLessThan(2);
+  await learn.focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => server.known('moon')).toBe(false);
 });
 
 test('fast keys sort one card for each page', async ({ page, server }) => {
@@ -700,6 +753,38 @@ test('a long list turns like a book and keeps its place', async ({ page, context
   await expect(entries.first()).toHaveText(word(72));
 });
 
+test('print and painted buttons follow the curve of the book', async ({ page, server }) => {
+  server.sort({ cat: true, moon: false });
+  await open(page, '#grown-ups');
+  await settle(page);
+  /** How far each side of a piece is turned, in degrees. Zero is level. */
+  const tilts = () =>
+    page
+      .locator('#root .page > :is(h1, h2), #root .painted')
+      .evaluateAll((all) =>
+        all.map(
+          (node) => (Math.atan(new DOMMatrix(getComputedStyle(node).transform).b) * 180) / Math.PI,
+        ),
+      );
+  const open_ = await tilts();
+  expect(Math.max(...open_.map(Math.abs))).toBeGreaterThan(1);
+  expect(Math.max(...open_.map(Math.abs))).toBeLessThan(6);
+  // Near the outer edge the left page climbs toward the middle, and the right page falls away from it.
+  expect(open_[0]).toBeLessThan(0);
+
+  // A second look at the same page measures the same tilt.
+  await page.getByRole('button', { name: '15', exact: true }).click();
+  await expect(page.getByRole('button', { name: '15', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  expect(await tilts()).toEqual(open_);
+
+  // A phone shows one flat sheet.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(async () => (await tilts()).every((tilt) => tilt === 0)).toBe(true);
+});
+
 test('two devices that disagree ask a grown-up', async ({ page, server }) => {
   server.sort({ cat: true });
   await open(page, '#home');
@@ -820,6 +905,8 @@ for (const [name, viewport] of [
           for (const node of document.querySelectorAll<HTMLElement>('#root button')) {
             const r = node.getBoundingClientRect();
             const label = node.ariaLabel ?? node.textContent ?? '';
+            // Only the keyboard and screen readers reach these. No finger has to hit them.
+            if (getComputedStyle(node).clipPath === 'inset(50%)') continue;
             if (Math.min(r.width, r.height) < 40) out.push(`${label} is ${r.width}x${r.height}`);
             if (
               box &&

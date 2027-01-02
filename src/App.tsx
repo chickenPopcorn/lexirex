@@ -92,10 +92,10 @@ export function App() {
         <Cover>
           <h1>Couldn’t open your words</h1>
           <p>Check your connection and try again.</p>
-          <button type="button" className="paper line" onClick={() => setAttempt(attempt + 1)}>
+          <button type="button" className="painted line" onClick={() => setAttempt(attempt + 1)}>
             Try again
           </button>
-          <button type="button" className="paper line" onClick={() => void leave()}>
+          <button type="button" className="painted line faint" onClick={() => void leave()}>
             Sign out
           </button>
         </Cover>
@@ -114,7 +114,7 @@ function SignIn({ problem }: { problem: string }) {
       <p>Your words wait for you on every device.</p>
       <button
         type="button"
-        className="paper line google"
+        className="painted line google"
         disabled={busy || !configured}
         onClick={() => {
           setBusy(true);
@@ -161,7 +161,7 @@ function Book({ learner, onSignOut }: { learner: Learner; onSignOut: () => void 
         <Cover>
           <h1>Words are on their way</h1>
           <p>This account has no cards yet.</p>
-          <button type="button" className="paper line" onClick={onSignOut}>
+          <button type="button" className="painted line faint" onClick={onSignOut}>
             Sign out
           </button>
         </Cover>

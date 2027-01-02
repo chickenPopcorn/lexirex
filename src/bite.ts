@@ -1,5 +1,6 @@
 /** Rex eats a card. The pointer opens his jaw, and the release bites from that same pose. */
 import './bite.css';
+import { Visitor } from './visitor';
 
 /** How long the whole bite takes, and when the next page may start to turn under his last mouthful. */
 const HANDOVER = 1010;
@@ -58,73 +59,19 @@ const SCRAPS = [
   [15, 14, 3, -254, 69],
 ] as const;
 
-/** Lie exactly over the card's resting place, above the book, so a turning page cannot cut Rex off. */
-function layer(card: HTMLElement): HTMLElement {
-  const pose = card.style.transform;
-  card.style.transform = '';
-  const { left, top, width, height } = card.getBoundingClientRect();
-  card.style.transform = pose;
-  const node = document.createElement('div');
-  node.className = 'rex-peek';
-  node.inert = true;
-  node.setAttribute('aria-hidden', 'true');
-  node.innerHTML = HEAD;
-  Object.assign(node.style, {
-    left: left + 'px',
-    top: top + 'px',
-    width: width + 'px',
-    height: height + 'px',
-  });
-  document.body.append(node);
-  return node;
-}
-
-export class Rex {
-  private peek: HTMLElement | null = null;
-
-  /** Bring his head in as the card comes closer. Zero sends him away. */
-  pull(card: HTMLElement, share: number) {
-    if (share <= 0) {
-      this.peek?.remove();
-      this.peek = null;
-      return;
-    }
-    this.peek ??= layer(card);
-    this.peek.style.setProperty('--pull', String(Math.min(1, share)));
+export class Rex extends Visitor {
+  constructor() {
+    super('rex-peek', -1);
   }
 
-  /** The card was let go too early. */
-  leave() {
-    const node = this.peek;
-    this.peek = null;
-    node
-      ?.animate(
-        [
-          { opacity: 1, transform: 'none' },
-          { opacity: 0, transform: 'translate(-18%, 5%)' },
-        ],
-        { duration: 185, easing: 'ease-out', fill: 'forwards' },
-      )
-      .finished.catch(() => {})
-      .finally(() => node.remove());
+  protected furnish(node: HTMLElement) {
+    node.innerHTML = HEAD;
   }
 
   /** Bite, chew and swallow. Resolves when the card is gone and the page may turn. */
   async eat(card: HTMLElement): Promise<void> {
-    const start = card.style.transform || 'translateX(0px) rotate(0deg)';
-    const node = this.peek ?? layer(card);
-    node.className = 'bite' + (this.peek ? ' from-drag' : '');
-    this.peek = null;
-
-    const copy = card.cloneNode(true) as HTMLElement;
-    // A copied canvas is blank, so carry the painted frame across.
-    const painted = card.querySelector('canvas');
-    if (painted && !painted.hidden)
-      copy.querySelector('canvas')?.getContext('2d')?.drawImage(painted, 0, 0);
-    copy.classList.add('outgoing');
-    copy.style.transform = '';
+    const { node, copy } = this.seize(card, 'bite');
     const edge = biteEdge(card.offsetWidth, card.offsetHeight);
-    node.style.setProperty('--start', start);
     node.style.setProperty('--edge', edge.paper);
     // The warm core of the paper shows only where the teeth cut through it.
     copy.insertAdjacentHTML(
@@ -150,14 +97,6 @@ export class Rex {
       node.append(piece);
     });
 
-    card.style.visibility = 'hidden';
-    void Promise.allSettled(
-      node.getAnimations({ subtree: true }).map((animation) => animation.finished),
-    ).then(() => node.remove());
-    await new Promise((done) => setTimeout(done, HANDOVER));
-  }
-
-  close() {
-    this.pull(document.body, 0);
+    await this.play(card, node, HANDOVER);
   }
 }

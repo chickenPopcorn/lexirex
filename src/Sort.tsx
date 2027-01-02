@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import rexOpen from '../design/ui/rex-open.webp';
 import { Rex } from './bite';
 import type { Learner, View } from './learner';
 import { Painting } from './Painting';
 import { Headword, Icon, Sign, Spread } from './parts';
+import { Pile } from './pile';
 import { go } from './route';
 import { play, stop, useSound } from './sound';
 import { calm, settled, turnPage } from './turn';
@@ -68,24 +68,37 @@ export function useNarration(card: Card | undefined) {
   }, [card]);
 }
 
-/** One spread for each word. Swipe the picture left to Rex or right to the seedling. */
+/** One spread for each word. Swipe the picture left to feed Rex or right to the stack of words to learn. */
 export function Sort({ learner, view }: { learner: Learner; view: View }) {
   const card = view.by.new[0];
   const picture = useRef<HTMLDivElement>(null);
   const [rex] = useState(() => new Rex());
-  const seed = useRef<HTMLButtonElement>(null);
+  const [pile] = useState(() => new Pile());
   const stage = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
   const flying = useRef(false);
   const { trail } = learner;
   useNarration(card);
-  useEffect(() => () => rex.close(), [rex]);
+  useEffect(
+    () => () => {
+      rex.close();
+      pile.close();
+    },
+    [rex, pile],
+  );
 
   useEffect(() => {
     if (!card) go({ page: trail.length ? 'sorted' : 'home' }, true);
   }, [card, trail]);
 
-  /** Rex or the seedling grows as the picture gets closer. */
+  useEffect(() => {
+    const waiting = view.by.todo;
+    const newest = trail.findLast((id) => waiting.some((word) => word.id === id));
+    const top = waiting.find((word) => word.id === newest) ?? waiting.at(-1);
+    pile.stack = { size: waiting.length, top: top?.src };
+  }, [pile, trail, view]);
+
+  /** The two words fade as the picture leaves its place. */
   const lean = (share: number) =>
     stage.current?.querySelector<HTMLElement>('.sheet')?.style.setProperty('--pull', String(share));
   const pull = (dx: number) => {
@@ -95,13 +108,13 @@ export function Sort({ learner, view }: { learner: Learner; view: View }) {
     lean(Math.max(-1, Math.min(1, dx / near(width))));
     if (calm()) return;
     rex.pull(node, -dx / near(width));
+    pile.pull(node, dx / near(width));
     node.style.transform = dx ? `translateX(${dx}px) rotate(${(dx / width) * 11}deg)` : '';
   };
 
   function decide(known: boolean) {
     const node = picture.current;
-    const goal = seed.current;
-    if (!card || !node || !goal || flying.current || !settled()) return;
+    if (!card || !node || flying.current || !settled()) return;
     flying.current = true;
     stop();
     const land = () => {
@@ -121,29 +134,7 @@ export function Sort({ learner, view }: { learner: Learner; view: View }) {
     };
     if (calm()) return land();
     lean(known ? -1 : 1);
-    if (known) return void rex.eat(node).then(land);
-    // The flight starts where the hand let go, but it is measured from the card's resting place.
-    const start = getComputedStyle(node).transform;
-    node.style.transform = '';
-    const from = node.getBoundingClientRect();
-    const to = goal.getBoundingClientRect();
-    const x = to.left + to.width * 0.5 - (from.left + from.width / 2);
-    const y = to.top + to.height * 0.35 - (from.top + from.height / 2);
-    goal.classList.add('taking');
-    node
-      .animate(
-        [
-          { transform: start === 'none' ? 'translate(0,0)' : start, opacity: 1 },
-          { opacity: 1, offset: 0.85 },
-          {
-            transform: `translate(${x}px, ${y}px) rotate(14deg) scale(.08)`,
-            opacity: 0,
-          },
-        ],
-        { duration: 380, easing: 'cubic-bezier(.45,.05,.75,.6)', fill: 'forwards' },
-      )
-      .finished.then(() => setTimeout(land, 90))
-      .catch(land);
+    void (known ? rex.eat(node) : pile.take(node)).then(land);
   }
 
   useEffect(() => {
@@ -163,6 +154,7 @@ export function Sort({ learner, view }: { learner: Learner; view: View }) {
     drag.current = null;
     const pose = node.style.transform;
     rex.leave();
+    pile.leave();
     pull(0);
     if (pose && !calm())
       node.animate([{ transform: pose }, { transform: 'none' }], {
@@ -180,7 +172,7 @@ export function Sort({ learner, view }: { learner: Learner; view: View }) {
       onPointerDown={(e) => {
         const target = e.target as HTMLElement;
         if (!e.isPrimary || e.button !== 0 || flying.current || !target.closest('.sheet')) return;
-        if (target.closest('.corner')) return;
+        if (target.closest('.way')) return;
         drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
       }}
       onPointerMove={(e) => {
@@ -226,24 +218,11 @@ export function Sort({ learner, view }: { learner: Learner; view: View }) {
         right={<WordText card={card} />}
         over={
           <>
-            <button
-              type="button"
-              className="corner rex"
-              aria-label="I know it"
-              onClick={() => decide(true)}
-            >
-              <img src={rexOpen} alt="" draggable={false} />
-              <span aria-hidden="true">I know it</span>
+            <button type="button" className="way know" onClick={() => decide(true)}>
+              I know it
             </button>
-            <button
-              ref={seed}
-              type="button"
-              className="corner seed"
-              aria-label="Learn it"
-              onClick={() => decide(false)}
-            >
-              <Icon name="sprout" />
-              <span aria-hidden="true">Learn it</span>
+            <button type="button" className="way learn" onClick={() => decide(false)}>
+              Learn it
             </button>
           </>
         }

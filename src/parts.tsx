@@ -1,5 +1,5 @@
 /** The small pieces every page shares. */
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import back from '../design/ui/icon-back.webp';
 import bird from '../design/ui/icon-bird.webp';
 import book from '../design/ui/icon-book.webp';
@@ -10,6 +10,7 @@ import moon from '../design/ui/icon-moon.webp';
 import next from '../design/ui/icon-next.webp';
 import sprout from '../design/ui/icon-sprout.webp';
 import wordmark from '../design/ui/wordmark.webp';
+import { useBend } from './bend';
 import { go, type Route } from './route';
 import { useSound } from './sound';
 import { headword, type Card, type WordState } from './words';
@@ -119,8 +120,12 @@ export function Spread(props: {
   /** One leaf for each of today's words. */
   trail?: { done: number; now: number; total: number };
   nav?: boolean;
+  /** Let print and painted buttons follow the curve of the pages. */
+  bent?: boolean;
 }) {
-  const { page, left, right, over, trail, nav = true } = props;
+  const { page, left, right, over, trail, nav = true, bent = false } = props;
+  const sheet = useRef<HTMLElement>(null);
+  useBend(sheet, bent);
   return (
     <>
       <header className="top">
@@ -156,7 +161,7 @@ export function Spread(props: {
           </nav>
         )}
       </header>
-      <main className={`sheet p-${page}`}>
+      <main ref={sheet} className={`sheet p-${page}${bent ? ' bent' : ''}`}>
         <section className="page left">{left}</section>
         <section className="page right">{right}</section>
         {over}

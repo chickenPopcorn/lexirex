@@ -22,7 +22,7 @@ Use spoken US definitions until both a checked sentence and its audio are availa
 
 1. **Sign in** with Google, then **set up the book** once.
 2. **Home** offers two separate activities, Sort cards and Practice.
-3. **Sort cards** has no limit. He sorts as many or as few as he likes. Swipe the picture left to feed Rex a word he knows, or right to plant a word to learn. The page then turns to the next word by itself. There are no answer buttons and no back button. Tapping Rex or the seedling and the left and right arrow keys do the same. A grown-up can move a known word back later.
+3. **Sort cards** has no limit. He sorts as many or as few as he likes. Swipe the picture left to feed Rex a word he knows, or right to drop it on the stack of words to learn. The page then turns to the next word by itself. Rex and the stack show only while a card moves toward them. There are no answer buttons in view after the first two cards, and no back button. The left and right arrow keys do the same as a swipe. A grown-up can move a known word back later.
 4. **Practice** takes 10 words a day from the words to learn, or 5 or 15 when a grown-up changes it. Words in progress come first and the longest wait leads. Groups of two or three words go through Listen, Match and Spell. A right answer plays the word and the page then turns by itself, so there is no Next button. A wrong answer stays on the page.
 5. **Good night** shows the leaves earned that day. Practice then rests until tomorrow. Sorting stays open.
 6. **My words** shows each group of words. Looking at a word never changes it.
