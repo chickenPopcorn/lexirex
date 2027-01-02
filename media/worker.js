@@ -1,7 +1,8 @@
-// Only the grade-wide, content-addressed K assets belong under media/K/.
+// Only the content-addressed assets of a whole grade belong under media/<grade>/.
 // Book examples, progress and account identifiers never enter this bucket.
 const SITE = 'https://vocab.pollos.us';
-const OBJECT = /^\/media\/K\/[a-f0-9]{64}\.(webp|mp3)$/;
+const GRADE = '(K|[1-9]|1[0-2])';
+const OBJECT = new RegExp(`^/media/${GRADE}/[a-f0-9]{64}\\.(webp|mp3)$`);
 const enc = new TextEncoder();
 const cors = {
   'Access-Control-Allow-Origin': SITE,
@@ -12,7 +13,8 @@ const cors = {
   'Cache-Control': 'private, no-store',
 };
 const empty = (status) => new Response(null, { status, headers: cors });
-const grant = (exp) => enc.encode('talesaurus/media/K/v1/' + exp);
+// A link opens one grade only.
+const grant = (grade, exp) => enc.encode(`talesaurus/media/${grade}/v1/${exp}`);
 
 async function signingKey(env) {
   return crypto.subtle.importKey('raw', enc.encode(env.MEDIA_SECRET),
@@ -34,7 +36,9 @@ async function assigned(response) {
   return /^\s*\{\s*"deck"\s*:\s*\[\s*\{/.test(start);
 }
 
-async function session(request, env) {
+async function session(request, url, env) {
+  const grade = url.searchParams.get('grade') ?? 'K';
+  if (!new RegExp(`^${GRADE}$`).test(grade)) return empty(404);
   const auth = request.headers.get('Authorization');
   if (!auth?.startsWith('Bearer ')) return empty(401);
   // Use the caller's token and the publishable key. The database checks
@@ -42,16 +46,16 @@ async function session(request, env) {
   const response = await fetch(env.SUPABASE_URL + '/rest/v1/rpc/talesaurus_catalog', {
     method: 'POST', redirect: 'manual',
     headers: { Authorization: auth, apikey: env.SUPABASE_PUBLISHABLE_KEY, 'Content-Type': 'application/json' },
-    body: '{}',
+    body: grade === 'K' ? '{}' : JSON.stringify({ level: grade }),
   });
   if (!response.ok) return empty(response.status >= 500 ? 503 : 403);
   if (!await assigned(response)) return empty(403);
   const [index, plan] = await Promise.all([
-    env.MEDIA.get('motion/K/v1.json'), env.MEDIA.get('motion/K/plan-v1.json'),
+    env.MEDIA.get(`motion/${grade}/v1.json`), env.MEDIA.get(`motion/${grade}/plan-v1.json`),
   ]);
   if (!index) return empty(503);
   const exp = Math.floor(Date.now()/1000) + 3600;
-  const mac = await crypto.subtle.sign('HMAC', await signingKey(env), grant(exp));
+  const mac = await crypto.subtle.sign('HMAC', await signingKey(env), grant(grade, exp));
   const sig = btoa(String.fromCharCode(...new Uint8Array(mac)));
   // Both files are JSON that the publisher checked, so they pass through as text.
   const sheets = await index.text();
@@ -68,7 +72,7 @@ async function read(request, url, env) {
   if (!/^\d{10}$/.test(exp) || Number(exp)*1000 <= Date.now() ||
       !/^[A-Za-z0-9+/]{43}=$/.test(sig)) return empty(403);
   const mac = Uint8Array.from(atob(sig), (c) => c.charCodeAt(0));
-  if (!await crypto.subtle.verify('HMAC', await signingKey(env), mac, grant(exp))) return empty(403);
+  if (!await crypto.subtle.verify('HMAC', await signingKey(env), mac, grant(match[1], exp))) return empty(403);
   const path = url.pathname.slice(1);
   const head = request.method === 'HEAD';
   const range = request.headers.get('range');
@@ -76,7 +80,7 @@ async function read(request, url, env) {
     await env.MEDIA.get(path, range ? { range: request.headers } : {});
   if (!obj) return empty(404);
   const headers = new Headers(cors);
-  headers.set('Content-Type', match[1] === 'mp3' ? 'audio/mpeg' : 'image/webp');
+  headers.set('Content-Type', match[2] === 'mp3' ? 'audio/mpeg' : 'image/webp');
   headers.set('Accept-Ranges', 'bytes');
   headers.set('ETag', obj.httpEtag);
   headers.set('Cache-Control', 'private, max-age=' + Math.max(0, Number(exp)-Math.ceil(Date.now()/1000)));
@@ -99,7 +103,7 @@ export default {
     if (origin && origin !== SITE) return empty(403);
     try {
       if (request.method === 'OPTIONS') return empty(204);
-      if (url.pathname === '/session' && request.method === 'POST') return await session(request, env);
+      if (url.pathname === '/session' && request.method === 'POST') return await session(request, url, env);
       if (['GET','HEAD'].includes(request.method)) return await read(request, url, env);
       return empty(405);
     } catch {

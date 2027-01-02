@@ -19,7 +19,7 @@ The app lives in [src](../src). This folder keeps the private deck export and it
 
 ## Local preview
 
-Use Node 22 or later, Python 3.11 or later, and `npm ci`. Run `npm start` from the repository root, then open [the preview](http://127.0.0.1:52508/). Set `TALESAURUS_PORT` if that port is busy. The command first exports the [private K library](../assets/README.md) to ignored `.private/v0-catalog.json`. Its saved progress lives in ignored `.private/preview/`. The preview has two test identities and no access control, so it answers on loopback only. Never deploy it.
+Use Node 22 or later, Python 3.11 or later, and `npm ci`. Run `npm start` from the repository root, then open [the preview](http://127.0.0.1:52508/). Set `TALESAURUS_PORT` if that port is busy. The command first exports the [private K library](../assets/README.md) to ignored `.private/v0-catalog.json`. Another grade joins the preview once `.private/v0-catalog-1.json`, or the file for its own number, exists in the same format. Its saved progress lives in ignored `.private/preview/`. The preview has two test identities and no access control, so it answers on loopback only. Never deploy it.
 
 For Google sign-in and cloud progress with the private library on this computer, run `npm run start:google` and open [the signed-in app](http://127.0.0.1:52510/). The local server checks the signed-in user with the configured Supabase project. Only the verified user whose UUID matches `TALESAURUS_LOCAL_REVIEWER_ID` in the ignored `.env.local` receives the draft library. Other accounts follow the normal cloud lookup.
 
@@ -44,7 +44,7 @@ Sense IDs must match `^[a-z0-9._-]{1,96}$`. The exporter and the app reject othe
 ## Checks
 
 - `npm test` runs the word states, saving and media access, and the real SQL in embedded Postgres.
-- `npm run test:e2e` builds the app and drives it in Chromium with an invented deck and a pretend Supabase. It covers sign-in, swipes, the Rex bite, the match cords, every game and its automatic page turn, the full word list, offline use, conflicts, sign-out, reduced motion and six window sizes. Set `CHROMIUM_PATH` to use an installed Chrome.
+- `npm run test:e2e` builds the app and drives it in Chromium with an invented deck and a pretend Supabase. It covers sign-in, choosing a grade, swipes, the Rex bite, the match cords, every game and its automatic page turn, the full word list, offline use, conflicts, sign-out, reduced motion and six window sizes. Set `CHROMIUM_PATH` to use an installed Chrome.
 - `npm run lint` and `npm run format:check`.
 - `python3 -m unittest discover -s web/tests -v` checks release filtering on synthetic content.
 

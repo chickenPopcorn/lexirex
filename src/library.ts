@@ -2,6 +2,13 @@
 import { MEDIA } from './config';
 import type { Card, Motion } from './words';
 
+/** One school grade this account may read. */
+export interface Grade {
+  /** K, or 1 to 12. */
+  id: string;
+  label: string;
+  words: number;
+}
 export interface Manifest {
   deck: Card[];
   extras?: Record<string, string>;
@@ -28,7 +35,7 @@ interface Signed {
   error: string | null;
 }
 
-const ASSET = /^media\/K\/[a-f0-9]{64}\.(webp|mp3)$/;
+const ASSET = /^media\/(K|[1-9]|1[0-2])\/[a-f0-9]{64}\.(webp|mp3)$/;
 const MEDIA_KEYS = ['src', 'voice', 'meaningVoice'] as const;
 /** A new link changes only the part after the question mark. */
 const file = (link: string) => link.split('?')[0] ?? '';

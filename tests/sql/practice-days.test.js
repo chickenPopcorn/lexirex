@@ -11,6 +11,7 @@ import {
   queryAs,
   run,
   sql,
+  state,
   storage,
   x,
   y,
@@ -60,34 +61,6 @@ const signatures = async (db, name) =>
       [name],
     )
   ).rows.map((r) => r.id);
-
-// Rows, columns, checks, grants, functions and policies, read without the migration.
-async function state(db) {
-  const tables = {};
-  for (const { id, ...table } of (
-    await db.query(`select c.oid::regclass::text as id, c.relrowsecurity, c.relacl::text,
-      (select jsonb_agg(jsonb_build_array(attname,atttypid::regtype,attnotnull) order by attnum) from pg_attribute
-        where attrelid=c.oid and attnum>0 and not attisdropped) as columns,
-      (select jsonb_agg(conname||' '||pg_get_constraintdef(oid) order by conname) from pg_constraint
-        where conrelid=c.oid) as rules
-    from pg_class c where relkind='r' and relnamespace='talesaurus'::regnamespace`)
-  ).rows)
-    tables[id] = {
-      ...table,
-      data: (await db.query(`select to_jsonb(r) as row from ${id} r order by r::text`)).rows,
-    };
-  const functions = Object.fromEntries(
-    (
-      await db.query(`select oid::regprocedure::text as id,
-      pg_get_functiondef(oid) as body, proacl::text, pg_get_userbyid(proowner) as owner from pg_proc
-    where pronamespace='talesaurus'::regnamespace or (pronamespace='public'::regnamespace and proname ~ '^(talesaurus|lexirex)_')`)
-    ).rows.map(({ id, ...f }) => [id, f]),
-  );
-  const policies = (
-    await db.query("select * from pg_policies where schemaname='storage' order by policyname")
-  ).rows;
-  return { tables, functions, policies };
-}
 
 for (const contexts of [true, false])
   for (const retired of [false, true])

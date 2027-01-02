@@ -32,7 +32,7 @@ export const validSenseId = (id: unknown): id is string =>
   typeof id === 'string' && /^[a-z0-9._-]{1,96}$/.test(id);
 
 export function validChange(key: string, value: unknown): boolean {
-  if (key === 'grade') return value === 'K';
+  if (key === 'grade') return typeof value === 'string' && /^(K|[1-9]|1[0-2])$/.test(value);
   if (key === 'practice') return SIZES.some((n) => n === value);
   if (key === 'cursor') return validSenseId(value);
   return key.startsWith('known:') && validSenseId(key.slice(6)) && typeof value === 'boolean';
@@ -111,6 +111,11 @@ export class Progress {
   known(id: string): boolean | undefined {
     const value = this.fields['known:' + id]?.value;
     return typeof value === 'boolean' ? value : undefined;
+  }
+  /** The chosen grade. Nothing is chosen before the first visit ends. */
+  get grade(): string | undefined {
+    const value = this.fields.grade?.value;
+    return typeof value === 'string' ? value : undefined;
   }
   get size(): Size {
     const value = this.fields.practice?.value;

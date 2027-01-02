@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test as base, type Locator, type Page } from '@playwright/test';
-import { WORDS, fakeServer, signedIn, type FakeServer } from './fake-supabase';
+import { LATER, WORDS, fakeServer, signedIn, type FakeServer } from './fake-supabase';
 
 const test = base.extend<{ server: FakeServer; problems: string[] }>({
   server: [async ({ context }, provide) => provide(await fakeServer(context)), { auto: true }],
@@ -498,6 +498,87 @@ test('a grown-up changes the pace and moves a known word back', async ({ page, s
     .toEqual([false, 5]);
 });
 
+test('a grown-up opens another grade, and each grade keeps its own progress', async ({
+  page,
+  server,
+}) => {
+  server.sort({ cat: true, moon: true });
+  await open(page, '#grown-ups');
+  await page.locator('#root').getByRole('button', { name: 'Grade K · Change' }).click();
+  const grade = (name: string) => page.locator('#root .grades').getByRole('button', { name });
+  await expect(grade('Kindergarten ten words')).toHaveAttribute('aria-pressed', 'true');
+  await expect(grade('Grade 2 No words yet')).toBeDisabled();
+  await settle(page);
+
+  // The page turns back once the new cards are there.
+  await grade('Grade 1 three words').click();
+  await expect(page.getByRole('heading', { name: '0 of 3 words finished' })).toBeVisible();
+  await expect.poll(() => server.account.fields.grade?.value).toBe('1');
+  await page.goto('/#sort');
+  await expect(headword(page)).toHaveAccessibleName('ballet');
+  await expect(page.locator('#root .picture img')).toHaveAttribute('src', /\/media\/1\//);
+  await settle(page);
+  await page.keyboard.press('ArrowLeft');
+  await expect.poll(() => server.known('ballet')).toBe(true);
+
+  // The choice follows the account, and Kindergarten is as it was.
+  await page.reload();
+  await page.goto('/#list/all');
+  await expect(page.locator('#root .entry b')).toHaveText(LATER.toSorted());
+  await page.goto('/#grades');
+  await settle(page);
+  await grade('Kindergarten').click();
+  await expect(page.getByRole('heading', { name: '2 of 10 words finished' })).toBeVisible();
+  expect([server.known('ballet'), server.known('cat')]).toEqual([true, true]);
+});
+
+test('a grade that cannot load leaves the open one as it was', async ({ page, server }) => {
+  server.sort({ cat: true });
+  await open(page, '#grades');
+  server.down = true;
+  const first = page.locator('#root .grades').getByRole('button', { name: 'Grade 1' });
+  await first.click();
+  await expect(page.locator('#root').getByText('Couldn’t open that grade.')).toBeVisible();
+  await expect(first).toHaveAttribute('aria-pressed', 'false');
+  expect(server.account.fields.grade?.value).toBe('K');
+  server.down = false;
+  await first.click();
+  await expect(page.getByRole('heading', { name: '0 of 3 words finished' })).toBeVisible();
+});
+
+test('a grade chosen on another device waits until the child is back at Home', async ({
+  page,
+  server,
+}) => {
+  server.sort({});
+  await open(page, '#sort');
+  await settle(page);
+  server.account.fields.grade = { value: '1', id: 'other' };
+  await page.keyboard.press('ArrowLeft');
+  await expect.poll(() => server.known('sunflower')).toBe(true);
+  await expect(headword(page)).toHaveAccessibleName('cat');
+  await settle(page);
+  await page.locator('#root nav').getByRole('button', { name: 'Home' }).click();
+  await expect(sheet(page, 'home')).toBeVisible();
+  await expect.poll(() => server.asked.filter((path) => path.endsWith('_catalog')).length).toBe(2);
+  await settle(page);
+  await page.goto('/#list/all');
+  await expect(page.locator('#root .entry b')).toHaveText(LATER.toSorted());
+  expect(server.account.fields.grade.value).toBe('1');
+});
+
+test('the first visit can start in another grade', async ({ page, server }) => {
+  await signedIn(page);
+  await page.goto('/');
+  await expect(sheet(page, 'setup')).toBeVisible();
+  await page.getByRole('button', { name: 'Grade 1' }).click();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(sheet(page, 'home')).toBeVisible();
+  await expect.poll(() => server.account.fields.grade?.value).toBe('1');
+  await page.goto('/#sort');
+  await expect(headword(page)).toHaveAccessibleName('ballet');
+});
+
 test('a grown-up sees every word from A to Z, and the words in one stack', async ({
   page,
   server,
@@ -651,6 +732,7 @@ for (const [name, viewport] of [
         'shelf/know',
         'word/cat.n.01',
         'grown-ups',
+        'grades',
         'fix',
         'list/all',
         'list/learning',
@@ -661,6 +743,8 @@ for (const [name, viewport] of [
         const faults = await page.evaluate(() => {
           const out: string[] = [];
           if (document.documentElement.scrollWidth > innerWidth + 1) out.push('scrolls sideways');
+          for (const side of document.querySelectorAll('#root .page'))
+            if (side.scrollHeight > side.clientHeight + 1) out.push('runs off the page');
           const box = document.querySelector('#root .sheet')?.getBoundingClientRect();
           for (const node of document.querySelectorAll<HTMLElement>('#root button')) {
             const r = node.getBoundingClientRect();

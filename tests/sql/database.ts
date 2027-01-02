@@ -68,6 +68,28 @@ export const run = async (db: PGlite, ...names: string[]) => {
 export const [owner, other] = previewIds;
 export const [x, y, z] = ['cat.n.01', 'bat.n.01', 'hat.n.01'] as const;
 export const daily = 'migrations/010_daily_practice';
+export const graded = 'migrations/011_grades';
+
+/** One word in a grade, with its three files. The migrations leave that to the private import. */
+export async function addWord(db: PGlite, grade: string, id: string, ordinal = 1) {
+  const spelling = id.split('.')[0];
+  const sha256 = grade.padStart(64, '0').toLowerCase().replace('k', 'a');
+  await db.query('insert into talesaurus.words values($1) on conflict do nothing', [spelling]);
+  await db.query(
+    `insert into talesaurus.word_senses(id,spelling,ipa,gloss,alt) values($1,$2,'test','test','test')
+     on conflict do nothing`,
+    [id, spelling],
+  );
+  await db.query('insert into talesaurus.grade_words values($1,$2,$3)', [grade, id, ordinal]);
+  for (const slot of ['src', 'voice', 'meaningVoice']) {
+    const [type, mime] = slot === 'src' ? ['webp', 'image/webp'] : ['mp3', 'audio/mpeg'];
+    await db.query(
+      `insert into talesaurus.assets(grade,sense_id,slot,path,sha256,bytes,mime)
+       values($1,$2,$3,$4,$5,1,$6)`,
+      [grade, id, slot, `media/${grade}/${sha256}.${type}`, sha256, mime],
+    );
+  }
+}
 
 /** The live project after 008. The owner has a deck, saved words and two old rounds. */
 export async function live(
@@ -174,3 +196,33 @@ export const finish = (
     [learner, round, game, JSON.stringify(results), ...(day === undefined ? [] : [day])],
   );
 };
+
+// Rows, columns, checks, grants, functions and policies, read without the migration.
+export async function state(db: PGlite) {
+  const tables: Record<string, { data: unknown[]; [key: string]: unknown }> = {};
+  for (const { id, ...table } of (
+    await db.query<{
+      id: string;
+    }>(`select c.oid::regclass::text as id, c.relrowsecurity, c.relacl::text,
+      (select jsonb_agg(jsonb_build_array(attname,atttypid::regtype,attnotnull) order by attnum) from pg_attribute
+        where attrelid=c.oid and attnum>0 and not attisdropped) as columns,
+      (select jsonb_agg(conname||' '||pg_get_constraintdef(oid) order by conname) from pg_constraint
+        where conrelid=c.oid) as rules
+    from pg_class c where relkind='r' and relnamespace='talesaurus'::regnamespace`)
+  ).rows)
+    tables[id] = {
+      ...table,
+      data: (await db.query(`select to_jsonb(r) as row from ${id} r order by r::text`)).rows,
+    };
+  const functions = Object.fromEntries(
+    (
+      await db.query<{ id: string }>(`select oid::regprocedure::text as id,
+      pg_get_functiondef(oid) as body, proacl::text, pg_get_userbyid(proowner) as owner from pg_proc
+    where pronamespace='talesaurus'::regnamespace or (pronamespace='public'::regnamespace and proname ~ '^(talesaurus|lexirex)_')`)
+    ).rows.map(({ id, ...f }) => [id, f]),
+  );
+  const policies = (
+    await db.query("select * from pg_policies where schemaname='storage' order by policyname")
+  ).rows;
+  return { tables, functions, policies };
+}

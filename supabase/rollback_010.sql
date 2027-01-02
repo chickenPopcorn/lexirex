@@ -8,6 +8,9 @@ begin
   if to_regprocedure('public.talesaurus_practice(uuid)') is null then
     raise exception '010 is not applied. Nothing to roll back.';
   end if;
+  if to_regprocedure('public.talesaurus_grades()') is not null then
+    raise exception 'Run rollback_011.sql first';
+  end if;
 end $$;
 lock table talesaurus.practice_sessions, talesaurus.learners in access exclusive mode;
 -- A column that 010 does not know holds later data, which the old functions would hide or drop.

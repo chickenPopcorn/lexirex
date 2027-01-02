@@ -3,6 +3,7 @@ import { Learner, useView } from './learner';
 import {
   Cover,
   FixShelf,
+  GradePage,
   GrownUps,
   Home,
   Setup,
@@ -144,6 +145,13 @@ function Book({ learner, onSignOut }: { learner: Learner; onSignOut: () => void 
   useEffect(() => {
     if (lost) go({ page: 'home' }, true);
   }, [lost]);
+  // A grade chosen on another device opens between activities, never in the middle of one.
+  const between = route.page === 'home' || route.page === 'grown-ups';
+  const follow = view.moved && between;
+  useEffect(() => {
+    // Without a connection the open grade stays. The next visit to either page tries again.
+    if (follow) learner.follow().catch(() => {});
+  }, [learner, follow]);
 
   const page = () => {
     if (!view.deck.length)
@@ -168,6 +176,8 @@ function Book({ learner, onSignOut }: { learner: Learner; onSignOut: () => void 
         return <Words view={view} />;
       case 'shelf':
         return <WordShelf view={view} shelf={route.shelf} />;
+      case 'grades':
+        return <GradePage learner={learner} view={view} />;
       case 'fix':
         return <FixShelf learner={learner} view={view} />;
       case 'list':
