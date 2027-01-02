@@ -5,6 +5,8 @@ import { calm } from './turn';
 import type { Card } from './words';
 
 const PAUSE = 3000;
+/** A pose is painted this much smaller than the canvas, so that it has room to travel. */
+const POSE = 414 / 512;
 
 /** Play a card's reviewed animation over its still picture. Any problem leaves the still picture. */
 function animate(
@@ -17,6 +19,10 @@ function animate(
     canvas,
     motion && { [id]: motion },
   );
+  // The still picture of four poses is one of them. Show it at the size it has when it moves.
+  const [, , , from = '', action = ''] = plan[id] ?? [];
+  const posed = from !== '' && !['film', 'loop'].includes(action);
+  img.style.height = posed ? `calc(var(--high) * ${POSE})` : '';
   let frame = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let run = 0;

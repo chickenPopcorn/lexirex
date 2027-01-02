@@ -519,8 +519,8 @@ test('new words join after the last one, in any number', async (t) => {
     ['src', 'voice'].map((slot) => ({ ...pack.assets.find((a) => a.slot === slot), sense_id: id })),
   );
   const size = pack.cards.length;
-  await db.exec('begin;' + (await sql('append_k')));
-  await db.query('select pg_temp.append_k($1::jsonb,$2,0)', [
+  await db.exec('begin;' + (await sql('append_words')));
+  await db.query("select pg_temp.append_words('K',$1::jsonb,$2,0)", [
     JSON.stringify({ cards, assets }),
     size,
   ]);
@@ -538,9 +538,9 @@ test('new words join after the last one, in any number', async (t) => {
     'select left(public.talesaurus_catalog()::text, 32) as start',
   );
   assert.match(start, /^\{"deck": \[\{/);
-  await db.exec(await sql('append_k'));
+  await db.exec(await sql('append_words'));
   await assert.rejects(
-    db.query('select pg_temp.append_k($1::jsonb,$2,0)', [
+    db.query("select pg_temp.append_words('K',$1::jsonb,$2,0)", [
       JSON.stringify({ cards: [], assets: [] }),
       size + 37,
     ]),

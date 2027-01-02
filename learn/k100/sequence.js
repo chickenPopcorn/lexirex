@@ -848,6 +848,19 @@ function sketchWhileWaiting(sheet, t) {
 for (const [name, , , sheet, action, rects, offsetX, timing] of Object.values(plan)) {
   if (!sheet) continue;
   sheetOf[name] = sheet;
+  // A film is many evenly spaced drawings in one sheet, read in rows. One box
+  // describes them all: [columns, drawings, width, height]. A loop runs three times.
+  if (action === 'film' || action === 'loop') {
+    const [columns, count, width, height] = rects[0];
+    const turns = action === 'loop' ? 3 : 1;
+    const scale = 512 / Math.max(width, height);
+    stories[name] = t => {
+      const n = Math.min(turns*count - 1, Math.floor(t*turns*count)) % count;
+      region(sheet, [n%columns*width, Math.floor(n/columns)*height, width, height],
+        384 - width*scale/2, 256 - height*scale/2, width*scale, height*scale);
+    };
+    continue;
+  }
   // A reviewed sheet may need a different order or a shorter run of poses.
   // Reference the original cell indices so that registration stays attached.
   const [order, cuts] = timing ?? beats[action];

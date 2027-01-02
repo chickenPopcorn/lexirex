@@ -40,6 +40,24 @@ test('reused actions draw only their own pose in a newly generated sheet', () =>
   }
 });
 
+test('a film shows every drawing once, in reading order, and a loop three times', () => {
+  const at = (action, time) =>
+    sample(['film', 2400, 'A dancer', 'film-dancer', action, [[8, 46, 336, 336]]], time);
+  const drawing = ([{ box }]) => (box[1] / 336) * 8 + box[0] / 336;
+  const middle = (n, turns = 1) => (n + 0.5) / (46 * turns);
+  const order = Array.from({ length: 46 }, (_, n) => n);
+  assert.deepEqual(
+    order.map((n) => drawing(at('film', middle(n)))),
+    order,
+  );
+  assert.equal(drawing(at('film', 1)), 45);
+  for (const n of [0, 45, 46, 91, 92, 137]) assert.equal(drawing(at('loop', middle(n, 3))), n % 46);
+  assert.equal(drawing(at('loop', 1)), 45);
+  // Each drawing fills the canvas from top to bottom, as its still picture does.
+  const [draw] = at('film', 0.5);
+  assert.deepEqual([draw.x, draw.y, draw.w, draw.h].map(Math.round), [128, 0, 512, 512]);
+});
+
 test('the original paintings retain the runway, seed and planted toe offsets', () => {
   assert.deepEqual(sample(original['jet.n.01'])[0].box, [330, 227, 289, 33]);
   assert.deepEqual(sample(original['chick.n.01'])[0].box, [864, 267, 15, 9]);

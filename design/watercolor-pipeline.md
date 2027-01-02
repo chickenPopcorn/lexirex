@@ -56,6 +56,10 @@ A generic zoom, whole-body bob or pasted-on highlight is a weak substitute for a
 
 ## 4. Plan the frames
 
+**Use a film for smooth motion.** Four poses change about twice a second, which looks jumpy. A film is one sheet of sixteen drawings of one continuous movement in a grid of four by four. Give the four approved poses as the reference and ask for small, even steps between them. Line every drawing up by its parts that stand still. Two in-between frames can be computed from optical flow, because neighboring drawings are close. They fail between distant poses. Plan entries use the action `film`, or `loop` when the last drawing leads back into the first, and one box: columns, drawings, width and height.
+
+**Let a script move what must be exact.** A rolling ball, a sliding sock, a train behind a tunnel wall or a lamp that lights up keeps its shape only when a script moves one painted piece. Words, dates and ruler marks are also set by a script, because a painting cannot spell.
+
 **Specify identity and camera once.** Record the exact silhouette, markings, gaze, hand and foot counts, prop orientation, size, light and camera angle. Supply the original painting as the primary visual reference. State which extra references demonstrate mechanics only. A sequence crosses row boundaries in reading order unless the sheet explicitly contains independent rows.
 
 ```sh

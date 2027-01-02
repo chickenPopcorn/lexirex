@@ -960,6 +960,13 @@ test('the published site plays the painted animation through the media Worker', 
     'aria-label',
     'A cat turns.',
   );
+  // One of four poses becomes the still picture, so both must be drawn at one size.
+  const [still, moving] = await page.evaluate(() =>
+    ['img', 'canvas'].map(
+      (name) => document.querySelector('#root .painting ' + name)?.getBoundingClientRect().height,
+    ),
+  );
+  expect(still).toBeCloseTo(((moving ?? 0) * 414) / 512, 0);
   expect(server.asked).toContain('/session');
   expect(server.asked.some((path) => path.startsWith('/storage/v1/object/sign'))).toBe(false);
 });

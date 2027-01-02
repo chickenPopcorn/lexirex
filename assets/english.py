@@ -289,6 +289,28 @@ def regular_bases(word, pos):
             yield stem[:-1] + "ie", kind
 
 
+def close_bases(word, pos):
+    """Suggest the word inside a noun or adjective that may repeat its meaning.
+
+    Greeting repeats greet, and annoying repeats annoy. A building is not the act of building,
+    so the caller asks for a reason and never decides by spelling alone.
+    """
+    if pos not in ("n", "adj"):
+        return
+    if word.endswith("ing") or (pos == "adj" and word.endswith("ed")):
+        yield from (base for base, _ in regular_bases(word, "v"))
+    if pos == "adj":
+        for ending in ("er", "est"):
+            if word.endswith(ending):
+                stem = word[: -len(ending)]
+                yield stem
+                yield stem + "e"
+                if stem.endswith("i"):
+                    yield stem[:-1] + "y"
+                if len(stem) > 2 and stem[-1] == stem[-2]:
+                    yield stem[:-1]
+
+
 # Unpaired suffixes can be ambiguous (bus, need, sing, canvas). A suffix
 # suggests a review, never a reason to invent a new sense or recording.
 SINGULAR_S = set(

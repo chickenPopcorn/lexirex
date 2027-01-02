@@ -185,7 +185,7 @@ select to_regprocedure('public.talesaurus_finish(uuid,uuid,text,jsonb)') is null
 - `talesaurus_grades()` is new. It lists the grades the account may read in school order, each with its number of words.
 - `talesaurus_catalog` takes an optional `level`. Without one it answers for Kindergarten, so the earlier client and Worker keep working.
 - `talesaurus_sync` accepts any grade the account may read, and a known word or a position from any of them. `talesaurus_finish` and `talesaurus_practice` follow the same rule.
-- Grade 1 joins `grades`, and every account with Kindergarten may read it. It has no words yet, so the app shows it as closed. A later grade needs one row in `grades`, its rows in `deck_access`, and its words.
+- Grade 1 joins `grades`, and every account with Kindergarten may read it. The app shows a grade without words as closed. A later grade needs one row in `grades`, its rows in `deck_access`, and its words.
 
 Progress belongs to the word and not to the grade, so no learner row changes. The functions are rewritten from their live definitions. The script stops if a line it replaces is not where 010 left it.
 
@@ -204,3 +204,9 @@ select has_function_privilege('authenticated','public.talesaurus_grades()','exec
 ```
 
 **Roll back.** Redeploy the old client, then run [rollback_011.sql](rollback_011.sql) the same way. It restores the functions 010 left and returns every learner to Kindergarten. Known words and rounds stay. It refuses to run while another grade has words. Run it before `rollback_010.sql`.
+
+### Context phrases and Grade 1 words
+
+The live project went from 006 to 008, so it has no context phrases. [012](migrations/012_context_phrases.sql) adds the column, its apply function and one line of the catalog. It changes nothing where 007 was applied. Older clients ignore the new field, so it needs no rollback and can run before the new client ships.
+
+Then add the words with [append_words.sql](append_words.sql), as the [media guide](../media/README.md#adding-more-words) describes. A spelling may already teach another meaning in Kindergarten. Each sense belongs to one grade, so its progress never depends on the grade that is open.

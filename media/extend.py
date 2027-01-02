@@ -1,6 +1,6 @@
-"""Add reviewed words to the live Kindergarten deck: pictures, sounds, animation sheets and their plans.
+"""Add reviewed words to one grade of the live deck: pictures, sounds, animation sheets and their plans.
 
-Nothing here touches the database. The words appear only after append_k.sql runs, so upload first.
+Nothing here touches the database. The words appear only after append_words.sql runs, so upload first.
 Every folder this reads or writes is private.
 """
 import argparse
@@ -17,11 +17,12 @@ from http.client import HTTPException
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+from assets.context import validate_phrase
 from assets.division import validate_breaks
 from assets.store import SENSE_ID
-from media.publish import BUCKET, MOTION
+from media.publish import BUCKET
 
-PLAN = "motion/K/plan-v1.json"
+FILMS = ("film", "loop")
 WORKER = "https://talesaurus-media.rxie25.workers.dev/"
 PACE = 300 / 1100
 MIME = {"webp": "image/webp", "mp3": "audio/mpeg", "json": "application/json"}
@@ -33,7 +34,12 @@ def is_media(data, kind):
     return data[:3] == b"ID3" or data[:1] == b"\xff"
 
 
-def prepare(cards, root, index, held=()):
+def motion(grade):
+    """The sheet index and the animation plans of one grade."""
+    return f"motion/{grade}/v1.json", f"motion/{grade}/plan-v1.json"
+
+
+def prepare(cards, root, index, held=(), grade="K"):
     """Check every word and give each file its content address. Returns the pack, files, index and plan."""
     files, plan, index = {}, {}, dict(index)
     pack = {"cards": [], "assets": []}
@@ -46,7 +52,7 @@ def prepare(cards, root, index, held=()):
         if not is_media(data, kind):
             raise ValueError(f"{name} is not {kind}")
         digest = hashlib.sha256(data).hexdigest()
-        key = f"media/K/{digest}.{kind}"
+        key = f"media/{grade}/{digest}.{kind}"
         files[key] = str(path)
         return {"path": key, "sha256": digest, "bytes": len(data), "mime": MIME[kind]}
 
@@ -58,14 +64,18 @@ def prepare(cards, root, index, held=()):
         if not SENSE_ID.fullmatch(sid) or sid in seen or word in seen:
             raise ValueError(f"Invalid or repeated word {sid}")
         seen.update((sid, word))
-        story, duration, alt, sheet, _, boxes = card["plan"][:6]
+        story, duration, alt, sheet, action, boxes = card["plan"][:6]
         if not (card["ipa"].strip() and card["gloss"].strip() and alt.strip()):
             raise ValueError(f"Missing text for {sid}")
         if not 500 <= duration <= 10000 or not boxes or any(len(box) != 4 for box in boxes):
             raise ValueError(f"Check the animation of {sid}")
+        # A film has one box: how many columns, how many drawings, and the size of each.
+        if action in FILMS and (len(boxes) != 1 or min(boxes[0]) < 1 or boxes[0][1] > 96):
+            raise ValueError(f"Check the drawings of {sid}")
         pack["cards"].append({
             "id": sid, "spelling": word, "ipa": card["ipa"], "gloss": card["gloss"], "alt": alt,
             "wordBreaks": validate_breaks(word, card["wordBreaks"]),
+            **({"contextPhrase": validate_phrase(word, card["contextPhrase"])} if "contextPhrase" in card else {}),
             "ordinal": len(pack["cards"]) + 1,
         })
         for slot, field, kind in (("src", "poster", "webp"), ("voice", "voice", "mp3"),
@@ -120,10 +130,10 @@ def upload(folder, size=60):
             time.sleep(max(0, len(part) * PACE - (time.monotonic() - began)))
 
 
-def grant(secret, minutes=50):
+def grant(secret, minutes=50, grade="K"):
     """The same short signature the Worker gives a signed-in reader."""
     exp = int(time.time()) + 60 * minutes
-    mac = hmac.new(secret.encode(), f"talesaurus/media/K/v1/{exp}".encode(), hashlib.sha256)
+    mac = hmac.new(secret.encode(), f"talesaurus/media/{grade}/v1/{exp}".encode(), hashlib.sha256)
     return urlencode({"exp": exp, "sig": base64.b64encode(mac.digest()).decode()})
 
 
@@ -156,7 +166,8 @@ def main():
     make.add_argument("cards", type=Path, help="Final cards, with media paths relative to --root")
     make.add_argument("folder", type=Path)
     make.add_argument("--root", type=Path, required=True)
-    make.add_argument("--previous", type=Path, required=True, help="The installed motion index")
+    make.add_argument("--grade", default="K", choices=["K", *map(str, range(1, 13))])
+    make.add_argument("--previous", type=Path, help="The installed motion index, once the grade has one")
     make.add_argument("--hold", type=Path, help="JSON object of sense IDs to leave out, with reasons")
     for name, text in (("upload", "Send pictures, sounds and sheets"),
                        ("verify", "Read every file back through the Worker"),
@@ -168,8 +179,12 @@ def main():
     folder = args.folder
     if args.command == "prepare":
         held = json.loads(args.hold.read_text()) if args.hold else {}
-        pack, files, index, plan = prepare(json.loads(args.cards.read_text()), args.root,
-                                           json.loads(args.previous.read_text()), held)
+        if args.grade == "K" and not args.previous:
+            parser.error("Kindergarten has words already. Give the installed index with --previous")
+        pack, files, index, plan = prepare(
+            json.loads(args.cards.read_text()), args.root,
+            json.loads(args.previous.read_text()) if args.previous else {}, held, args.grade)
+        pack["grade"] = args.grade
         folder.mkdir(parents=True, exist_ok=True)
         for name, value in (("pack", pack), ("files", files), ("index", index), ("plan", plan)):
             (folder / f"{name}.json").write_text(
@@ -179,14 +194,16 @@ def main():
     elif args.command == "upload":
         upload(folder)
     elif args.command == "verify":
+        grade = json.loads((folder / "pack.json").read_text())["grade"]
         keys = list(json.loads((folder / "files.json").read_text()))
         secret = json.loads(args.secrets_file.read_text())["MEDIA_SECRET"]
-        problems = verify(keys, grant(secret))
+        problems = verify(keys, grant(secret, grade=grade))
         print(len(keys) - len(problems), "of", len(keys), "verified", *problems[:9], sep="\n")
         raise SystemExit(bool(problems))
     else:
         # Plans go first. A reader never gets a sheet index that is newer than its plans.
-        for key, name in ((PLAN, "plan"), (MOTION, "index")):
+        index, plan = motion(json.loads((folder / "pack.json").read_text())["grade"])
+        for key, name in ((plan, "plan"), (index, "index")):
             wrangler("object", "put", f"{BUCKET}/{key}", "--file", str(folder / f"{name}.json"),
                      "--content-type", MIME["json"])
             print(key, "published", flush=True)
